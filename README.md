@@ -2,18 +2,36 @@
 
 # Ginko
 
-Almost any widget you can think of, on your Android home screen.
+Ginko is an Android app for home screen widgets that you build like a tiny website. It's available in English and German.
 
-Each Ginko widget is a small web page: plain HTML, CSS and JavaScript. Whatever a web page can show, a widget can show, from a clock in exactly your style to a weather chart, your next appointments or a whole little Home Assistant dashboard with rooms, lights and scenes.
+**[Download for Android](https://github.com/hazymorning/Ginko/releases/latest)**
 
-Widgets can use the weather, your calendar, battery and alarm, and live data from Home Assistant. They take on your wallpaper's colors, follow dark mode and react to taps: open an app or a link, or switch a light. Four widgets come with the app to start from: Clock & Apps, Weather, Next up and Smart Home. Change them in the built-in editor with its live preview, or write your own.
+<br>
 
-If you'd rather not write the code yourself, describe the widget to an AI assistant and paste what it writes into the editor. A template is plain HTML, so this works well; give it the [template format](docs/WIDGET-FORMAT.md) so it knows what Ginko offers.
+Every widget in Ginko is a small web page: HTML for the content, CSS for the look and JavaScript for anything that changes. If you have ever made a website, this will feel familiar. Ginko shows the page as a widget on your home screen and keeps it up to date.
 
-**[Download the latest release](https://github.com/hazymorning/Ginko/releases/latest)** for Android 12 or newer, in English and German. Later versions install from Settings in the app.
+That's why almost any widget is possible, from a clock in your own design to a small Home Assistant dashboard with your rooms, lights and scenes. Four widgets come with the app, ready to use or to change in the editor: Clock & Apps, Weather, Next up and Smart Home.
+
+You don't have to write the code yourself. Since a widget is just HTML, an AI assistant can write one from a short description. Give it the [template format](docs/WIDGET-FORMAT.md) together with what you want, then paste the result into the editor.
+
+<br>
 
 <details>
-<summary>What a template looks like</summary>
+<summary><b>Features</b></summary>
+
+<br>
+
+- Editor with a live preview in every widget size
+- Tap an element in the preview to choose what it does on the home screen: open an app, a link or a phone number, or run a Home Assistant action
+- Weather for a place you choose, your next events, battery and alarm
+- Colors from your wallpaper, and dark mode
+- Home Assistant: finds your server on the local network, signs in with your account and shows live states
+- Templates can be imported from a file or a link, and shared
+- Until weather, calendar or Home Assistant are set up, the template list shows the widgets with sample data
+
+</details>
+<details>
+<summary><b>Example</b></summary>
 
 <br>
 
@@ -33,24 +51,46 @@ A clock that opens your alarms when tapped:
 </script>
 ```
 
-`window.widget` holds the time, the widget's size, the language, battery and next alarm, and, once you allow it, the weather and your events. `data-action` makes an element tappable. Everything a template can use is in the [template format](docs/WIDGET-FORMAT.md).
+`widget` holds the time, the widget's size, the language, battery and next alarm, and once you allow it, the weather and your events. `data-action` makes an element tappable. Everything a widget can use is described in the [template format](docs/WIDGET-FORMAT.md).
 
 </details>
-
 <details>
-<summary>Home Assistant</summary>
+<summary><b>Requirements</b></summary>
 
 <br>
 
-Ginko finds your Home Assistant on the local network and signs in with your account. A template can contain Home Assistant templates such as `{{ states('sensor.outdoor_temperature') }}`, which your server fills in, and with live updates on, the widget follows changes right away. Taps can run actions such as `ha:light.toggle`. Each action asks before it runs until you allow it; locks, alarms and garage doors ask every time.
+Android 12 or newer. Home Assistant is optional and needs an administrator account.
 
 </details>
-
 <details>
-<summary>Privacy and permissions</summary>
+<summary><b>Installation</b></summary>
 
 <br>
 
-No account, no ads, no analytics. A template gets your location, calendar, Home Assistant or internet access only once you allow it, and you can take that back at any time. Templates run JavaScript and can open other apps, so only import templates you trust. What the app sends where is in [PRIVACY.md](docs/PRIVACY.md).
+Download the APK from the [latest release](https://github.com/hazymorning/Ginko/releases/latest) and install it. Updates can be installed from the settings.
+
+</details>
+<details>
+<summary><b>Privacy</b></summary>
+
+<br>
+
+Ginko connects to Open-Meteo for the weather and the place search, to your Home Assistant, to GitHub for the update check, and to the hosts you allow a template. A template only gets your location, calendar or Home Assistant data once you allow it. No analytics, no ads, no tracking. Details are in [PRIVACY.md](docs/PRIVACY.md).
+
+</details>
+<details>
+<summary><b>Security</b></summary>
+
+<br>
+
+Templates run JavaScript and can open other apps, so only import templates you trust. Home Assistant actions ask before they run until you allow them; locks, alarms and garage doors ask every time. The Home Assistant login is kept encrypted on the phone, and only official Ginko updates can be installed.
+
+</details>
+<details>
+<summary><b>License</b></summary>
+
+<br>
+
+Ginko is free and open source (GPL-3.0).
 
 </details>
