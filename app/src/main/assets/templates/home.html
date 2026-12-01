@@ -81,16 +81,21 @@ body {
   .status .dot.alarm { background: var(--sys-error); }
   .note { font-size: var(--text-small); font-weight: 500; color: var(--ink-soft); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* The house: roof and walls drawn for its size, its rooms laid over the walls. */
+  /* The house: roof and body; its windows are the rooms, lit like the tiles while their lights are on. */
   .house { flex: none; position: relative; }
   .house svg { position: absolute; inset: 0; overflow: visible; }
   .house .roof { fill: var(--accent); stroke: var(--accent); stroke-linejoin: round; }
-  .house .walls { fill: color-mix(in srgb, var(--accent) 13%, transparent); }
-  .house .divider { stroke: color-mix(in srgb, var(--accent) 34%, transparent); stroke-width: 1; }
-  .rooms { position: absolute; display: grid; }
-  .room { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+  .house .body { fill: color-mix(in srgb, var(--accent) 10%, var(--sys-surface-container-highest)); }
+  .house .window { fill: var(--sys-surface-container-lowest); }
+  .house .window.lit { fill: var(--sys-primary-container); }
+  @media (prefers-color-scheme: dark) {
+    .house .window { fill: var(--sys-surface-container-low); }
+  }
+  .room { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
   .room b { font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
-  .room span { font-weight: 550; color: var(--ink-soft); line-height: 1.15; margin-top: 0.25em; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room span { font-weight: 550; color: var(--ink-soft); line-height: 1.15; margin-top: 0.2em; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room.lit b { color: var(--sys-on-primary-container); }
+  .room.lit span { color: color-mix(in srgb, var(--sys-on-primary-container) 75%, transparent); }
   .room .icon { color: var(--accent); }
 
   .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end; }
@@ -120,6 +125,8 @@ body {
     white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15;
   }
   .shortcuts.low .state { display: none; }
+  .shortcuts.low.stacked .shortcut { gap: 3px; padding: 4px; }
+  .shortcuts.low.stacked .glyph { width: 26px; height: 26px; font-size: 16px; }
 
   /* One row: the house beside the tiles. One column: the house above them. */
   [data-mode="row"] .content { flex-direction: row; align-items: stretch; }
@@ -199,22 +206,23 @@ body {
 {%- set hazards = states.binary_sensor | selectattr('attributes.device_class', 'in', ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'safety'])
     | selectattr('state', 'eq', 'on') | list -%}
 {%- set unlocked = states.lock | selectattr('state', 'in', ['unlocked', 'open', 'opening', 'jammed']) | list -%}
-{%- set openings = states.binary_sensor | selectattr('attributes.device_class', 'in', ['window', 'door', 'garage_door', 'opening'])
-    | selectattr('state', 'eq', 'on') | list -%}
+{#- Scenes used last come first; a state is the time a scene last ran. -#}
+{%- set scenes = states.scene | rejectattr('state', 'eq', 'unavailable') | rejectattr('entity_id', 'eq', before) | list -%}
+{%- set used = scenes | rejectattr('state', 'eq', 'unknown') | sort(attribute='state', reverse=true) | list -%}
 {%- set gates = states.cover | selectattr('attributes.device_class', 'in', ['garage', 'gate', 'door'])
     | selectattr('state', 'in', ['open', 'opening']) | list -%}
 {"time": {{ now().isoformat() | tojson }},
  "rooms": [{% for a in areas() %}{{ {'id': a, 'name': area_name(a)} | tojson }}{{ ',' if not loop.last }}{% endfor %}],
  "assigned": [{% for id in entities %}{{ pack(id) }}{{ ',' if not loop.last }}{% endfor %}],
  "lights": {{ each((states.light | rejectattr('state', 'in', gone) | rejectattr('attributes.entity_id', 'defined') | sort(attribute='name'))[:80], item) }},
- "scenes": {{ each((states.scene | rejectattr('state', 'eq', 'unavailable') | rejectattr('entity_id', 'eq', before) | sort(attribute='name'))[:30], item) }},
+ "scenes": {{ each((used + (scenes | selectattr('state', 'eq', 'unknown') | sort(attribute='name') | list))[:30], item) }},
  "temperatures": {{ each(indoor[:40], reading) }},
  "climates": {{ each((states.climate | rejectattr('state', 'in', gone) | list)[:20], climate) }},
  "outdoor": {{ ((outdoor | map(attribute='state') | first) if outdoor else (weather[0].attributes.get('temperature') if weather else none))
     | float(none) | tojson }},
  "restore": {{ (state_attr(before, 'entity_id') is not none) | tojson }},
  "alerts": [{% for s in hazards[:5] %}{{ alert(s, 'hazard') }},{% endfor %}{% for s in unlocked[:5] %}{{ alert(s, 'unlocked') }},{% endfor %}
-    {%- for s in (openings + gates)[:5] %}{{ alert(s, 'open') }},{% endfor %}null]}
+    {%- for s in gates[:5] %}{{ alert(s, 'open') }},{% endfor %}null]}
 </template>
 <script>
 // Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
@@ -250,7 +258,7 @@ const TEXTS = {
     lightsOn: (n) => (n === 1 ? '1 light on' : `${n} lights on`), lightsOff: 'All lights off',
     countOn: (n) => `${n} on`, allOff: 'All off', backOn: 'Turn back on', on: 'On', off: 'Off', open: 'Open',
     closed: 'Closed', unreachable: 'Unreachable', asOf: (t) => `as of ${t}`, since: (t) => `since ${t}`,
-    window: 'window open', door: 'door open', garage: 'garage door open', gate: 'gate open', opening: 'open',
+    door: 'door open', garage: 'garage door open', gate: 'gate open',
     unlocked: 'unlocked', jammed: 'jammed', moisture: 'water leak', smoke: 'smoke alarm', gas: 'gas alarm',
     carbon_monoxide: 'carbon monoxide', safety: 'alarm', connect: 'Connect Home Assistant', tapToConnect: 'Tap to connect',
     nothing: 'Nothing to switch yet', nothingDetail: 'Add lights or scenes in Home Assistant',
@@ -263,7 +271,7 @@ const TEXTS = {
     lightsOn: (n) => (n === 1 ? '1 Licht an' : `${n} Lichter an`), lightsOff: 'Alle Lichter aus',
     countOn: (n) => `${n} an`, allOff: 'Alle aus', backOn: 'Wieder an', on: 'An', off: 'Aus', open: 'Offen',
     closed: 'Zu', unreachable: 'Nicht erreichbar', asOf: (t) => `Stand ${t}`, since: (t) => `seit ${t}`,
-    window: 'Fenster offen', door: 'Tür offen', garage: 'Garagentor offen', gate: 'Tor offen', opening: 'offen',
+    door: 'Tür offen', garage: 'Garagentor offen', gate: 'Tor offen',
     unlocked: 'nicht abgeschlossen', jammed: 'blockiert', moisture: 'Wasser erkannt', smoke: 'Rauchalarm', gas: 'Gasalarm',
     carbon_monoxide: 'Kohlenmonoxid', safety: 'Alarm', connect: 'Home Assistant verbinden', tapToConnect: 'Zum Verbinden tippen',
     nothing: 'Noch nichts zu schalten', nothingDetail: 'Lege Lichter oder Szenen in Home Assistant an',
@@ -353,56 +361,78 @@ function roomTemperatures(ha) {
 }
 
 // Draws the house for its box and lays up to four rooms over its walls.
-function drawHouse(house, rooms, lightsOn) {
+// The house: a roof over the body, whose windows are the rooms (up to four, as the size allows),
+// lit while a light in the room is on; small houses show the indoor average instead.
+function drawHouse(house, rooms, ha) {
   const w = house.clientWidth, h = house.clientHeight;
-  const roof = Math.round(h * 0.36), eave = Math.max(4, Math.round(w * 0.055)), stroke = Math.max(2, h * 0.035);
-  const left = eave, right = w - eave, top = Math.round(roof * 0.86), bottom = h, r = Math.min(10, w * 0.08);
-  const chimney = `M${w * 0.7} ${roof * 0.62}V${roof * 0.16}h${w * 0.09}V${roof * 0.88}Z`;
-  const walls = `M${left} ${top}H${right}V${bottom - r}Q${right} ${bottom} ${right - r} ${bottom}H${left + r}Q${left} ${bottom} ${left} ${bottom - r}Z`;
-  const room = (MODE === 'grid' && h >= 120) ? 4 : (MODE === 'grid' && h >= 84) || MODE === 'mini' && w >= 120 ? 2 : 1;
-  const shown = rooms.filter((entry) => entry.temperature !== null).slice(0, room);
-  const cells = shown.length > 1 ? shown : null;
-  const columns = cells && cells.length > 1 ? 2 : 1;
-  const rows = cells ? Math.ceil(cells.length / columns) : 1;
-  const bodyTop = roof + stroke, bodyHeight = bottom - bodyTop, bodyWidth = right - left;
-  let lines = '';
-  if (cells) {
-    if (columns === 2) lines += `<path class="divider" d="M${w / 2} ${bodyTop + 4}V${bottom - 4}"/>`;
-    if (rows === 2) lines += `<path class="divider" d="M${left + 4} ${bodyTop + bodyHeight / 2}H${right - 4}"/>`;
-  }
-  house.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="roof" d="${chimney}"/>` +
-    `<path class="walls" d="${walls}"/>${lines}` +
-    `<path class="roof" stroke-width="${stroke}" d="M${stroke} ${roof}L${w / 2} ${stroke}L${w - stroke} ${roof}Z"/></svg>`;
-  const grid = make('div', 'rooms');
-  Object.assign(grid.style, {
-    left: left + 'px', width: bodyWidth + 'px', top: bodyTop + 'px', height: bodyHeight + 'px',
-    gridTemplateColumns: `repeat(${columns}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`,
+  const capacity = MODE === 'grid' && h >= 104 ? 4 : (MODE === 'grid' && h >= 76) || (MODE === 'mini' && w >= 120) ? 2 : 1;
+  const shown = rooms.filter((entry) => entry.temperature !== null).slice(0, capacity);
+  const windows = shown.length > 1 ? shown : null;
+  const lightsOn = ha.lights.filter((light) => light.state === 'on');
+  const lit = (room) => lightsOn.some((light) => light.area === room.id);
+
+  // A flatter roof leaves the windows room when there are four of them.
+  const roofH = Math.round(Math.min(h * (windows && windows.length > 2 ? 0.32 : 0.4), w * 0.42));
+  const corner = Math.max(2, w * 0.04), over = Math.max(3, w * 0.06), r = Math.min(10, w * 0.08);
+  const roof = `M${corner / 2} ${roofH - corner / 2}L${w / 2} ${corner / 2}L${w - corner / 2} ${roofH - corner / 2}Z`;
+  const chimney = w >= 90
+    ? `<rect class="roof" x="${w * 0.68}" y="${roofH * 0.16}" width="${w * 0.085}" height="${roofH * 0.6}" rx="1.5"/>`
+    : '';
+  const body = `<rect class="body" x="${over}" y="${roofH * 0.6}" width="${w - 2 * over}" height="${h - roofH * 0.6}" rx="${r}"/>`;
+
+  // Windows fill the wall below the roof, in one row or two.
+  const pad = Math.max(4, w * 0.045), gap = Math.max(3, w * 0.035);
+  const area = { x: over + pad, y: roofH + gap, w: w - 2 * (over + pad), h: h - roofH - gap - pad };
+  const columns = windows ? 2 : 1;
+  const rows = windows ? Math.ceil(windows.length / 2) : 1;
+  const cells = (windows || [null]).map((entry, index) => {
+    const wide = windows && windows.length === 3 && index === 2;
+    const cw = wide ? area.w : (area.w - (columns - 1) * gap) / columns;
+    const ch = (area.h - (rows - 1) * gap) / rows;
+    return { entry, x: area.x + (index % columns) * (cw + gap), y: area.y + Math.floor(index / columns) * (ch + gap), w: cw, h: ch };
   });
-  const cellHeight = bodyHeight / rows, cellWidth = bodyWidth / columns;
-  const entries = cells || [shown.length ? { name: shown.length === 1 && rooms.length === 1 ? shown[0].name : T.inside,
-    temperature: mean(rooms.map((entry) => entry.temperature).filter((value) => value !== null)) } : null];
-  entries.forEach((entry, index) => {
-    const cell = make('div', 'room');
-    if (cells && cells.length === 3 && index === 2) cell.style.gridColumn = 'span 2';
-    const size = Math.max(11, Math.min(cellHeight * (cells ? 0.36 : 0.42), cellWidth * (cells ? 0.3 : 0.27), 34));
-    if (entry) {
-      const value = make('b', '', degrees(entry.temperature, size >= 15 ? 1 : 0));
+  const radius = (cell) => Math.min(8, cell.h * 0.24, cell.w * 0.2);
+  const panes = windows
+    ? cells.map((cell) => `<rect class="window${lit(cell.entry) ? ' lit' : ''}" x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" rx="${radius(cell)}"/>`).join('')
+    : '';
+  house.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${chimney}${body}${panes}` +
+    `<path class="roof" stroke-width="${corner}" d="${roof}"/></svg>`;
+
+  for (const cell of cells) {
+    const element = make('div', 'room' + (cell.entry && lit(cell.entry) ? ' lit' : ''));
+    Object.assign(element.style, { left: cell.x + 'px', top: cell.y + 'px', width: cell.w + 'px', height: cell.h + 'px' });
+    if (windows) {
+      const size = Math.max(10.5, Math.min(cell.h * 0.4, cell.w * 0.3, 22));
+      const value = make('b', '', degrees(cell.entry.temperature, size >= 15 ? 1 : 0));
       value.style.fontSize = size.toFixed(1) + 'px';
-      cell.append(value);
-      if (cellHeight >= 34 && (cells || MODE !== 'row')) {
-        const label = make('span', '', shortName(entry.name));
-        label.style.fontSize = Math.max(9.5, Math.min(size * 0.52, 12.5)).toFixed(1) + 'px';
-        cell.append(label);
+      element.append(value);
+      if (cell.h >= 30) {
+        const label = make('span', '', shortName(cell.entry.name));
+        label.style.fontSize = Math.max(8.5, Math.min(size * 0.55, 11)).toFixed(1) + 'px';
+        element.append(label);
+      }
+    } else if (shown.length) {
+      // One reading for the house: the indoor average, or the only room's.
+      const temperature = mean(rooms.map((entry) => entry.temperature).filter((value) => value !== null));
+      const size = Math.max(11, Math.min(cell.h * 0.6, cell.w * 0.34, 30));
+      const value = make('b', '', degrees(temperature, size >= 15 ? 1 : 0));
+      value.style.fontSize = size.toFixed(1) + 'px';
+      element.append(value);
+      if (cell.h >= 34 && MODE !== 'row') {
+        const label = make('span', '', rooms.length === 1 ? shortName(rooms[0].name) : T.inside);
+        label.style.fontSize = Math.max(9, Math.min(size * 0.48, 12)).toFixed(1) + 'px';
+        element.append(label);
       }
     } else {
       // No temperatures in Home Assistant: the house says how many lights are on.
-      cell.innerHTML = icon(lightsOn ? 'lightbulb' : 'lightbulb_off');
-      cell.querySelector('.icon').style.fontSize = Math.min(cellHeight * 0.4, 26) + 'px';
-      if (lightsOn) cell.append(Object.assign(make('b', '', String(lightsOn)), { style: `font-size:${Math.min(cellHeight * 0.3, 20)}px;margin-top:2px` }));
+      element.innerHTML = icon(lightsOn.length ? 'lightbulb' : 'lightbulb_off');
+      element.querySelector('.icon').style.fontSize = Math.min(cell.h * 0.45, 26) + 'px';
+      if (lightsOn.length) {
+        element.append(Object.assign(make('b', '', String(lightsOn.length)), { style: `font-size:${Math.min(cell.h * 0.3, 18)}px;margin-top:2px` }));
+      }
     }
-    grid.append(cell);
-  });
-  house.append(grid);
+    house.append(element);
+  }
 }
 
 function statusOf(ha, stale) {
@@ -410,8 +440,8 @@ function statusOf(ha, stale) {
   const ORDER = { hazard: 0, unlocked: 1, open: 2 };
   const alert = [...ha.alerts].sort((a, b) => ORDER[a.type] - ORDER[b.type] || new Date(a.since) - new Date(b.since))[0];
   if (alert) {
-    const what = alert.type === 'unlocked' ? T.unlocked
-      : T[alert.kind === 'garage_door' ? 'garage' : alert.kind] || T.opening;
+    // Open garage doors and gates; contact sensors are left out, most of them are open on purpose.
+    const what = alert.type === 'unlocked' ? T.unlocked : T[alert.kind] || T.gate;
     const place = alert.type === 'unlocked' || !alert.area ? shortName(alert.name) : alert.area;
     const since = new Date(alert.since);
     const when = since.toDateString() === now.toDateString() ? clock.format(since) : dayMonth.format(since);
@@ -481,6 +511,9 @@ function entityTile(tile, entity) {
   else if (domain === 'cover') act(tile, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
+// The smallest tile that still shows its symbol and name.
+const MIN_TILE = 54;
+
 function layout() {
   const content = $('content');
   const box = content.getBoundingClientRect();
@@ -507,14 +540,28 @@ function layout() {
     tileH = rows ? Math.min(84, (room - (rows - 1) * 8) / rows) : 0;
   } else {
     // As wide as it is high or wider, so the house never turns into a tower.
-    houseW = Math.round(Math.min(innerW * (WC === 2 ? 0.5 : 0.46), (HC >= 4 ? 140 : 118) * 1.22));
-    houseH = Math.round(Math.min(houseW / 1.12, Math.max(WC === 2 ? 56 : 66, innerH * (WC === 2 ? 0.34 : 0.44))));
+    houseW = Math.round(Math.min(innerW * (WC === 2 ? 0.5 : HC >= 3 ? 0.5 : 0.46), HC >= 3 ? 180 : 144));
+    houseH = Math.round(Math.min(houseW / 1.1, Math.max(WC === 2 ? 56 : 66, innerH * (WC === 2 ? 0.34 : HC >= 3 ? 0.46 : 0.44))));
     houseW = Math.round(Math.min(houseW, houseH * 1.3));
     columns = WC;
-    const textBelow = WC === 2 ? (HC === 2 ? 28 : 46) : 0;
-    room = innerH - houseH - textBelow - gap;
-    rows = Math.max(1, Math.floor((room + 8) / 64));
-    tileH = Math.min(rows === 1 ? 92 : 84, (room - (rows - 1) * 8) / rows);
+    // Measured, not guessed: the status may take two lines, and a 2 × 2 cell is smaller on some
+    // phones. A row of tiles must fit whole, so the house shrinks first, then the notes give way.
+    const head = $('head');
+    const fits = () => {
+      Object.assign(house.style, { width: houseW + 'px', height: houseH + 'px' });
+      room = innerH - head.getBoundingClientRect().height - gap;
+      return room >= MIN_TILE;
+    };
+    while (!fits()) {
+      if (houseH > 48) {
+        houseH = Math.max(48, houseH - Math.ceil(MIN_TILE - room));
+        houseW = Math.round(Math.min(houseW, houseH * 1.3));
+      } else if (!$('note').hidden) $('note').hidden = true;
+      else if (!$('status').hidden) $('status').hidden = true;
+      else break;
+    }
+    rows = room >= MIN_TILE ? Math.max(1, Math.floor((room + 8) / 64)) : 0;
+    tileH = rows ? Math.min(rows === 1 ? 92 : 84, (room - (rows - 1) * 8) / rows) : 0;
   }
   Object.assign(house.style, { width: houseW + 'px', height: houseH + 'px' });
   const free = MODE === 'row' ? innerW - houseW - gap : innerW;
@@ -568,8 +615,6 @@ function render(ha) {
   const stale = now - new Date(ha.time) > 2 * 60 * 1000;
   const assigned = new Map(ha.assigned.map((entity) => [entity.id, entity]));
   const rooms = roomTemperatures(ha);
-  const lightsOn = ha.lights.filter((light) => light.state === 'on').length;
-
   $('title').textContent = T.home;
   const status = statusOf(ha, stale);
   const statusElement = $('status');
@@ -582,7 +627,7 @@ function render(ha) {
 
   const grid = layout();
   const capacity = grid.columns * grid.rows;
-  drawHouse($('house'), rooms, lightsOn);
+  drawHouse($('house'), rooms, ha);
 
   // Free tiles take rooms with lights and scenes, about half each; tiles chosen in the editor stay.
   const slots = [...document.querySelectorAll('.shortcut')].slice(0, capacity);
