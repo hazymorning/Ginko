@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rendered image with up to 24 tap areas positioned in pixels; LTR so start margins are left margins. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_0"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_1"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_2"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_3"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_4"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_5"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_6"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_7"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_8"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_9"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_10"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_11"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_12"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_13"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_14"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_15"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_16"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_17"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_18"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_19"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_20"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_21"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_22"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <FrameLayout
+        android:id="@+id/hotspot_23"
+        style="@style/Widget.Ginko.Hotspot" />
+
+    <!-- Shown instead of an image: while loading, before set-up, or when Home Assistant is missing. -->
+    <LinearLayout
+        android:id="@+id/widget_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_placeholder_background"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widgets"
+            android:tint="@color/widget_primary" />
+
+        <TextView
+            android:id="@+id/widget_placeholder_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:maxLines="3"
+            android:text="@string/widget_loading"
+            android:textColor="@color/widget_on_surface"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_error"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="4dp"
+        android:background="@drawable/widget_error_background"
+        android:contentDescription="@string/widget_error_description"
+        android:padding="4dp"
+        android:src="@drawable/ic_error"
+        android:visibility="gone" />
+</FrameLayout>

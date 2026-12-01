@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="widget-refresh" content="60">
+<meta name="widget-home-assistant" content="optional">
+<style>
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors,
+   big heavy numbers, small quiet labels. */
+:root {
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
+  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --ink: var(--sys-on-surface);
+  --ink-soft: var(--sys-on-surface-variant);
+  --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
+  --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
+  --on-control: var(--sys-on-secondary-container);
+  --accent: var(--sys-primary);
+  --radius: var(--sys-widget-radius, 28px);
+  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  --pad: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+  }
+}
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.panel {
+  position: fixed;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  overflow: hidden;
+  container-type: size;
+}
+.content {
+  position: absolute;
+  inset: 0;
+  padding: var(--pad);
+  box-sizing: border-box;
+}
+.hero {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.num { font-variant-numeric: tabular-nums; }
+.icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
+[hidden] { display: none !important; }
+</style>
+<style>
+  .content { display: grid; gap: 10px; }
+  .time { grid-area: time; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 0.18em; }
+  .time span { display: block; width: max-content; white-space: nowrap; text-box: trim-both cap alphabetic; }
+  .time .colon { display: inline; color: var(--accent); }
+  .time.stacked span + span { color: var(--accent); }
+  .date { grid-area: date; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  .date small { display: block; font-size: inherit; font-weight: 550; color: var(--ink-soft); margin-top: 4px; }
+  .info { grid-area: info; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px;
+    font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; }
+  .info li { display: flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; }
+  .info li > span { overflow: hidden; text-overflow: ellipsis; }
+  .info .icon, .info .ring { font-size: 17px; color: var(--ink-soft); }
+  .info .extra { font-weight: 550; color: var(--ink-faint); }
+  .info .low, .info .low .icon, .info .low .ring { color: var(--sys-error); }
+  .ring { width: 1em; height: 1em; flex: none; display: block; }
+  .ring .track { stroke: var(--hairline); }
+  .ring .level { stroke: currentColor; }
+  .charging .ring .level { stroke: var(--accent); }
+  .apps { grid-area: apps; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-width: 0; }
+  .app { --size: 44px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .app i { width: var(--size); height: var(--size); border-radius: 50%; background: var(--control); color: var(--on-control);
+    display: grid; place-items: center; }
+  .app img, .app i .icon { width: 58%; height: 58%; display: block; }
+  .app b { display: none; font-size: 11.5px; font-weight: 550; color: var(--ink-soft); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Layouts by cells; the script picks one (data-layout) from the widget's size. */
+  [data-layout="tiny"] { --pad: 8px; grid-template: "time" 1fr / 1fr; }
+  [data-layout="bar"] { --pad: 10px 16px; grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 14px; }
+  [data-layout="bar"] .date { align-self: center; text-align: left; }
+  [data-layout="dock"] { --pad: 10px 10px 10px 18px; grid-template: "time apps" 1fr / minmax(0, 1fr) auto; column-gap: 14px; }
+  [data-layout="dock"] .apps { align-items: center; gap: 6px; }
+  [data-layout="dock"] .app { --size: 42px; }
+  [data-layout="column"] { --pad: 12px 8px; grid-template: "time" 1fr "date" auto / 1fr; }
+  [data-layout="column"] .date { text-align: center; font-size: 12px; }
+  [data-layout="square"] { --pad: 14px 14px 12px; grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
+  [data-layout="square"] .app { --size: 32px; }
+  [data-layout="wide"] { --pad: 14px 16px 12px; grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
+  [data-layout="wide"] .info { align-self: center; }
+  [data-layout="wide"] .app { --size: 42px; }
+  [data-layout="tall"] { --pad: 16px 16px 14px; grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 12px; }
+  [data-layout="tall"] .app { --size: min(36px, calc((100cqw - 56px) / 4)); }
+  [data-layout="tall"] .apps { gap: 4px; }
+  [data-layout="large"], [data-layout="poster"] { --pad: 20px 20px 16px; grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 14px; }
+  [data-layout="large"] .info, [data-layout="poster"] .info { flex-direction: row; gap: 18px; font-size: 14.5px; justify-content: flex-start; }
+  [data-layout="large"] .info li, [data-layout="poster"] .info li { flex: none; }
+  [data-layout="large"] .date, [data-layout="poster"] .date { font-size: 14px; }
+  [data-layout="large"] .app, [data-layout="poster"] .app { --size: 46px; }
+  [data-layout="large"] .app b, [data-layout="poster"] .app b { display: block; }
+  [data-layout="poster"] { gap: 16px; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="content" id="content">
+    <div class="date" id="date"></div>
+    <div class="time hero" id="time" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Open clock"></div>
+    <ul class="info" id="info">
+      <li id="alarm" hidden data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Alarm"></li>
+      <li id="battery" data-action="intent" data-intent-action="android.intent.action.POWER_USAGE_SUMMARY" aria-label="Battery"></li>
+      <li id="room" hidden aria-label="Room temperature"></li>
+    </ul>
+    <nav class="apps" id="apps">
+      <div class="app" data-action="app:@phone" aria-label="Phone"></div>
+      <div class="app" data-action="app:@messages" aria-label="Messages"></div>
+      <div class="app" data-action="app:@camera" aria-label="Camera"></div>
+      <div class="app" data-action="app:@browser" aria-label="Browser"></div>
+    </nav>
+  </div>
+</main>
+<template id="ha">
+{%- set chosen = entities | select('match', 'sensor\.') | list -%}
+{%- if chosen -%}
+  {%- set room = chosen | first -%}
+{%- else -%}
+  {%- set indoor = states.sensor
+      | selectattr('attributes.device_class', 'eq', 'temperature')
+      | rejectattr('state', 'in', ['unknown', 'unavailable'])
+      | rejectattr('entity_id', 'search', 'aussen|außen|outdoor|outside|exterior|garten|garden|balkon|balcony|terrasse|terrace|patio|cpu|battery|akku|weather|wetter|forecast')
+      | map(attribute='entity_id') | list -%}
+  {%- set living = indoor | select('search', 'wohn|living') | list -%}
+  {%- set room = (living + indoor) | first | default(none) -%}
+{%- endif -%}
+{{ {'room': {'state': states(room), 'unit': state_attr(room, 'unit_of_measurement'),
+             'kind': state_attr(room, 'device_class'), 'name': state_attr(room, 'friendly_name')} if room else none} | tojson }}
+</template>
+<script>
+// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+const ICONS = {
+  'alarm': 'M512-450v-160q0-13-8.5-21.5T482-640q-13 0-21.5 8.5T452-610v172q0 6 2 11t7 10l118 118q9 9 21 9t21-9q9-9 9-21t-9-21L512-450ZM339.5-110q-65.5-28-114-76.5t-77-114Q120-366 120-441q0-74 28.5-139.5t77-114.5q48.5-49 114-77T479-800q74 0 139.5 28T733-695q49 49 77 114.5T838-441q0 75-28 140.5t-77 114Q684-138 618.5-110T479-82q-74 0-139.5-28ZM479-439ZM71-688q-9-9-8.5-21t9.5-21l121-117q9-8 21.5-7.5T235-846q9 9 8.5 21t-9.5 21L113-687q-9 8-21.5 7.5T71-688Zm816 0q-8 8-20.5 8.5T845-687L724-804q-9-8-9.5-20.5T723-846q8-8 20.5-8.5T765-847l121 117q9 8 9.5 20.5T887-688ZM479-142q125 0 212-87t87-212q0-125-87-212t-212-87q-125 0-212 87t-87 212q0 125 87 212t212 87Z',
+  'device_thermostat': 'M338.5-138.5Q280-197 280-280q0-51 23-96t68-67v-328q0-45.42 32-77.21Q435-880 480-880t77 31.79q32 31.79 32 77.21v328q45 22 68 67t23 96q0 83-58.5 141.5T480-80q-83 0-141.5-58.5ZM431-515h98v-53h-49v-39h49v-87h-49v-38.5h49V-771q0-20.83-14.12-34.91-14.13-14.09-35-14.09Q459-820 445-805.91q-14 14.08-14 34.91v256Z',
+  'water_drop': 'M251.5-174Q160-268 160-408q0-64 29-127t72.5-121q43.5-58 94-108.5T450-854q7-6 14.5-8.5T480-865q8 0 15.5 2.5T510-854q44 39 94.5 89.5t94 108.5Q742-598 771-535t29 127q0 140-91.5 234T480-80q-137 0-228.5-94ZM666-216.5Q740-293 740-408q0-79-66.5-179.5T480-800Q353-688 286.5-587.5T220-408q0 115 74 191.5T480-140q112 0 186-76.5ZM480-480Zm-1 272q16 0 24.5-5.5T512-230q0-11-8.5-17t-25.5-6q-42 0-85.5-26.5T337-373q-2-9-9-14.5t-15-5.5q-11 0-17 8.5t-4 17.5q15 84 71 121.5T479-208Z',
+  'bolt_fill': 'M360-360H217q-18 0-26.5-16t2.5-31l338-488q8-11 20-15t24 1q12 5 19 16t5 24l-39 309h176q19 0 27 17t-4 32L388-66q-8 10-20.5 13T344-55q-11-5-17.5-16T322-95l38-265Z',
+  'sensors': 'M140-480q0 63 21 117.5t58 99.5q8 10 8.5 22.5T219-219q-9 9-22.5 8.5T174-222q-45-52-69.5-117.5T80-480q0-75 24.5-140.5T174-738q9-11 22.5-11.5T219-741q9 9 8.5 21.5T219-697q-37 45-58 99.5T140-480Zm160 0q0 29 8.5 55.5T333-376q8 11 7.5 23.5T331-331q-9 9-21 8.5T290-333q-23-30-36.5-67.5T240-480q0-42 13.5-79.5T290-627q8-10 20.5-10.5T332-629q9 9 9.5 21.5T334-584q-16 22-25 48.5t-9 55.5Zm123.5 56.5Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5ZM660-480q0-29-8.5-55.5T627-584q-8-11-7.5-23.5T629-629q9-9 21-8.5t20 10.5q23 30 36.5 67.5T720-480q0 42-13.5 78.5T670-334q-8 10-20.5 10.5T628-332q-9-9-9.5-21t7.5-23q16-22 25-48.5t9-55.5Zm160 0q0-63-21-117.5T741-697q-8-10-8.5-23t8.5-22q9-9 23-8t22 12q45 53 69.5 118.5T880-480q0 74-24.5 139.5T786-222q-8 11-22 11.5t-23-8.5q-9-9-8.5-21.5T741-263q37-45 58-99.5T820-480Z',
+  'link': 'M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280Zm75-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h250q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H355Zm185 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H540q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H540Z',
+};
+// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
+const VW = widget.width, VH = widget.height;
+// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
+const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
+const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
+document.documentElement.dataset.w = WC;
+document.documentElement.dataset.h = HC;
+const locale = widget.locale;
+const now = new Date(widget.now);
+const CAP = 0.716; // cap height of Google Sans Flex in em
+const svg = (name, cls = 'icon') =>
+  `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// A system color as RRGGBB for /app-icon/…?tint=, or null.
+const tintOf = (name) => {
+  const value = cssVar(name);
+  return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
+};
+const minus = (text) => text.replace('-', '−');
+const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const text = (element, value) => { element.textContent = value; return element; };
+const make = (tag, cls, content) => {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (content !== undefined) element.textContent = content;
+  return element;
+};
+// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
+const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
+// The font size at which single-line text fits into width × height (height by cap height).
+function fitSize(element, width, height, lines = 1, gap = 0.18) {
+  element.style.fontSize = '100px';
+  const natural = Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+  const byWidth = 100 * width / natural;
+  const byHeight = height / (lines * CAP + (lines - 1) * gap);
+  return Math.max(8, Math.min(byWidth, byHeight));
+}
+const content = document.getElementById('content');
+const layout =
+  HC === 1 ? (WC === 1 ? 'tiny' : WC < 4 ? 'bar' : 'dock')
+  : WC === 1 ? 'column'
+  : HC === 2 ? (WC === 2 ? 'square' : 'wide')
+  : WC === 2 ? 'tall'
+  : HC === 3 ? 'large' : 'poster';
+content.dataset.layout = layout;
+const shows = (area) => ({
+  tiny: ['time'], bar: ['time', 'date'], dock: ['time', 'apps'], column: ['time', 'date'],
+  square: ['date', 'time', 'apps'], wide: ['date', 'time', 'info', 'apps'], tall: ['date', 'time', 'info', 'apps'],
+  large: ['date', 'time', 'info', 'apps'], poster: ['date', 'time', 'info', 'apps'],
+})[layout].includes(area);
+for (const id of ['date', 'info', 'apps']) if (!shows(id)) document.getElementById(id).remove();
+
+// Date: long where there is room, short where there is not.
+const date = document.getElementById('date');
+if (date) {
+  const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3);
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: short ? 'short' : 'long' }).format(now);
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : layout === 'bar' && WC === 2 ? 'short' : 'long' }).format(now);
+  if (layout === 'bar') {
+    date.innerHTML = '<span></span><small></small>';
+    text(date.firstChild, weekday);
+    text(date.lastChild, day);
+  } else if (layout === 'column') {
+    text(date, weekday.replace('.', '') + ' ' + day.replace('.', ''));
+  } else {
+    text(date, weekday + ', ' + day);
+  }
+}
+
+// Details: next alarm, battery, room temperature from Home Assistant.
+const info = document.getElementById('info');
+const wideInfo = layout === 'large' || layout === 'poster';
+if (info) {
+  if (widget.nextAlarm) {
+    const alarm = new Date(widget.nextAlarm);
+    const hours = (alarm - now) / 3600000;
+    const item = document.getElementById('alarm');
+    item.innerHTML = svg('alarm') + '<span></span>';
+    text(item.lastChild, (hours < 24 ? '' : new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(alarm) + ' ') + clock.format(alarm));
+    if (wideInfo && hours < 24) {
+      item.append(make('span', 'extra', hours < 1 ? `in ${Math.max(1, Math.round(hours * 60))} min` : `in ${Math.round(hours)} hr`));
+    }
+    item.hidden = false;
+  }
+  const level = Math.max(0, Math.min(100, widget.battery.level));
+  const battery = document.getElementById('battery');
+  const circumference = 2 * Math.PI * 7;
+  battery.innerHTML = `<svg class="ring" viewBox="0 0 18 18" aria-hidden="true"><circle class="track" cx="9" cy="9" r="7" fill="none" stroke-width="2.4"/>`
+    + `<circle class="level" cx="9" cy="9" r="7" fill="none" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 9 9)"`
+    + ` stroke-dasharray="${(circumference * level / 100).toFixed(2)} ${circumference.toFixed(2)}"/>`
+    + (widget.battery.charging ? `<path d="M9.6 4.5 6.2 9.6h2.4l-.4 3.9 3.4-5.1H9.2z" fill="var(--accent)"/>` : '') + '</svg><span></span>';
+  text(battery.lastChild, new Intl.NumberFormat(locale, { style: 'percent' }).format(level / 100));
+  if (wideInfo && widget.battery.charging) battery.append(make('span', 'extra', 'charging'));
+  battery.classList.toggle('charging', widget.battery.charging);
+  battery.classList.toggle('low', !widget.battery.charging && level <= 15);
+
+  let ha = null;
+  if (widget.homeAssistant) {
+    try {
+      ha = JSON.parse(document.getElementById('ha').content.textContent);
+    } catch (error) {
+      // Not the expected data (for example a template error): the value stays hidden.
+      console.warn('Home Assistant data unreadable: ' + error.message);
+    }
+  }
+  const sensor = ha && ha.room;
+  const value = sensor ? Number.parseFloat(sensor.state) : NaN;
+  if (Number.isFinite(value)) {
+    const room = document.getElementById('room');
+    const degrees = sensor.unit === '°C' || sensor.unit === '°F';
+    const number = minus(new Intl.NumberFormat(locale, { minimumFractionDigits: degrees ? 1 : 0, maximumFractionDigits: 1 }).format(value));
+    const icon = { temperature: 'device_thermostat', humidity: 'water_drop' }[sensor.kind] || 'sensors';
+    room.innerHTML = svg(icon) + '<span></span>';
+    text(room.lastChild, degrees ? number + '°' : number + (sensor.unit ? ' ' + sensor.unit : ''));
+    // The room: the sensor's name without its measurement words (German or English).
+    const name = (sensor.name || '').replace(/\b(temperatur|temperature|luftfeuchtigkeit|humidity|sensor)\b/gi, '').trim();
+    if (wideInfo && name) room.append(make('span', 'extra', name));
+    room.hidden = false;
+  }
+}
+
+// App buttons: the themed icon of the app each button opens, in the button's colors.
+const apps = document.getElementById('apps');
+if (apps) {
+  const tint = tintOf('--sys-on-secondary-container');
+  for (const button of apps.children) {
+    const action = button.dataset.action || '';
+    const target = action.startsWith('app:') ? action.slice(4).trim() : '';
+    const circle = make('i');
+    if (/^@?[\w.]+$/.test(target) && tint) {
+      const image = make('img');
+      image.alt = '';
+      image.src = `/app-icon/${target}?tint=${tint}`;
+      circle.append(image);
+    } else {
+      circle.innerHTML = svg('link');
+    }
+    button.replaceChildren(circle, make('b', '', button.getAttribute('aria-label') || ''));
+  }
+}
+
+// Details in one row: the additions go first when they do not fit, then the last details.
+fonts.then(() => {
+  if (!info || !wideInfo) return;
+  const extras = [...info.querySelectorAll('.extra')];
+  while (info.scrollWidth > info.clientWidth + 0.5 && extras.length) extras.pop().remove();
+  const items = [...info.children].filter((item) => !item.hidden);
+  while (info.scrollWidth > info.clientWidth + 0.5 && items.length > 1) items.pop().remove();
+});
+
+// The time, as large as its area allows once the font is there; stacked where that makes it larger.
+const time = document.getElementById('time');
+const [hours, minutes] = clock.format(now).split(':');
+fonts.then(() => {
+  const box = time.getBoundingClientRect();
+  const single = () => { time.innerHTML = '<span></span>'; time.firstChild.append(hours, make('span', 'colon', ':'), minutes); };
+  const stacked = () => { time.innerHTML = '<span></span><span></span>'; text(time.firstChild, hours); text(time.lastChild, minutes); };
+  single();
+  const one = fitSize(time, box.width, box.height, 1);
+  stacked();
+  const two = fitSize(time, box.width, box.height, 2);
+  const useStacked = layout === 'tiny' || layout === 'column' || ((layout === 'poster' || layout === 'tall') && two > one * 1.15);
+  if (useStacked) {
+    time.classList.add('stacked');
+    time.style.fontSize = two.toFixed(1) + 'px';
+  } else {
+    single();
+    time.style.fontSize = one.toFixed(1) + 'px';
+  }
+  time.style.alignItems = layout === 'tiny' || layout === 'column' ? 'center' : 'flex-start';
+});
+</script>
+</body>
+</html>

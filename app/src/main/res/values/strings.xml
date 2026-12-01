@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ginko</string>
+
+    <!-- Widget -->
+    <string name="widget_description">A widget made from your own HTML template</string>
+    <string name="widget_preview_time" translatable="false">09:41</string>
+    <string name="widget_preview_date">Friday, December 4</string>
+    <string name="widget_preview_chip">Your template</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_tap_to_set_up">Tap to set up</string>
+    <string name="widget_error_description">Error, show details</string>
+    <string name="widget_error_tap">Couldn’t update. Tap for details.</string>
+    <string name="widget_fault">Internal app error: %1$s</string>
+    <string name="widget_error_title">Couldn’t update widget</string>
+    <string name="widget_error_retry">Try again</string>
+    <string name="widget_error_edit">Edit template</string>
+    <string name="widget_needs_permission">Needs a permission. Tap to review.</string>
+    <string name="configure_title_new">Set up widget</string>
+    <string name="configure_title_edit">Customize widget</string>
+    <string name="configure_choose_hint">Choose a template for this widget.</string>
+    <string name="configure_edit">Edit</string>
+    <string name="configure_edit_copy">Edit a copy</string>
+    <plurals name="configure_shared">
+        <item quantity="one">Another widget shows this template and will change too when you edit it. Editing a copy changes only this widget.</item>
+        <item quantity="other">%d other widgets show this template and will change too when you edit it. Editing a copy changes only this widget.</item>
+    </plurals>
+
+    <!-- Hints shown when a tap action cannot be carried out -->
+    <string name="hint_invalid_action">Invalid action: %1$s</string>
+    <string name="hint_app_not_installed">App not installed: %1$s</string>
+    <string name="hint_no_default_app">No default app found for %1$s.</string>
+    <string name="hint_no_app_for_link">No app can open this link: %1$s</string>
+    <string name="hint_no_app_for_intent">No app can handle this action: %1$s</string>
+    <string name="hint_home_assistant_missing">Home Assistant isn’t set up.</string>
+    <string name="hint_app_internal">Templates can open Ginko’s screens only with ginko:// links: %1$s</string>
+    <string name="hint_action_unchecked">Can’t reach Home Assistant right now. The action didn’t run.</string>
+    <string name="hint_action_needs_confirmation">This action needs confirmation on every tap. Tap again.</string>
+    <string name="hint_action_not_allowed">This action is no longer allowed for this template. The app will ask on your next tap.</string>
+
+    <!-- Render errors -->
+    <string name="render_error_timeout">Timed out: the template didn’t finish within %1$d s.</string>
+    <string name="render_error_capture">Couldn’t capture the template’s image.</string>
+    <string name="render_error_crashed">The WebView process stopped unexpectedly.</string>
+    <string name="render_error_webview">No usable WebView available (%1$s).</string>
+    <string name="render_error_script">JavaScript error: %1$s (line %2$d)</string>
+    <string name="render_error_too_large">The widget image is larger than the system allows for widgets.</string>
+
+    <!-- Templates -->
+    <string name="template_copy_name">Copy of %1$s</string>
+    <string name="template_clock">Clock &amp; Apps</string>
+    <string name="template_weather">Weather</string>
+    <string name="template_next">Next up</string>
+    <string name="template_home">Smart Home</string>
+
+    <!-- Common actions -->
+    <string name="action_import">Import</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_share">Share as HTML file</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_save">Save</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_overwrite">Overwrite</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_insert">Insert</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_apply">Apply</string>
+    <string name="settings_place_title">Weather location</string>
+    <string name="settings_place_none">No location set yet</string>
+    <string name="place_search">Search for a location</string>
+    <string name="place_nothing_found">No results</string>
+    <string name="place_offline">No connection. Try again in a moment.</string>
+    <string name="place_failed">Search didn’t work. Try again in a moment.</string>
+    <string name="place_use_current">Use current location</string>
+    <string name="place_locating">Finding your location…</string>
+    <string name="place_location_failed">Couldn’t find your location. Is location turned on?</string>
+    <string name="place_location_denied">Without location access, this doesn’t work. Search by name instead.</string>
+    <string name="place_current">My location</string>
+    <string name="place_remove">Remove location</string>
+    <string name="place_attribution">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="settings_about_credits">Google Sans Flex font (SIL Open Font License) · Material Symbols icons (Apache License 2.0) · Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="permission_location">Use the weather location and forecast</string>
+    <string name="permission_calendar">Read calendar events</string>
+    <string name="event_untitled">(No title)</string>
+    <string name="weather_clear_day">Sunny</string>
+    <string name="weather_clear_night">Clear</string>
+    <string name="weather_mostly_clear_day">Mostly sunny</string>
+    <string name="weather_mostly_clear_night">Mostly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_heavy_rain">Heavy rain</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_heavy_snow">Heavy snow</string>
+    <string name="weather_showers">Rain showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+
+    <!-- Template list -->
+    <string name="templates_empty">Tap + to create a template or import an HTML file.</string>
+    <string name="templates_empty_title">No templates yet</string>
+    <string name="template_actions">Show template actions</string>
+    <string name="template_name_label">Name</string>
+    <string name="template_new_name">New template</string>
+    <string name="new_template_title">New template</string>
+    <string name="menu_open">Menu open</string>
+    <string name="menu_closed">Menu closed</string>
+    <string name="new_template_empty">Blank template</string>
+    <string name="template_imported_name">Imported template</string>
+    <string name="template_deleted">“%1$s” deleted</string>
+    <string name="template_unused">Not on any widget</string>
+    <plurals name="template_usage">
+        <item quantity="one">On %d widget</item>
+        <item quantity="other">On %d widgets</item>
+    </plurals>
+    <string name="first_widget_title">Add your first widget</string>
+    <string name="first_widget_text">Open a template’s menu and choose “Add to home screen”. Or touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
+    <string name="first_widget_text_launcher">Touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
+    <string name="template_reload_confirm">Reload “%1$s” from its URL? Your changes to the template will be lost, and you’ll need to allow everything except Home Assistant again.</string>
+    <string name="template_reloaded">“%1$s” reloaded</string>
+    <string name="template_share_title">Share template</string>
+    <string name="template_missing">This template no longer exists.</string>
+    <string name="template_add_to_home">Add to home screen</string>
+    <string name="pin_done">Widget added</string>
+    <string name="pin_unsupported">Your home screen can’t add widgets from apps. Touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
+    <string name="thumbnail_failed">Can’t show preview</string>
+    <string name="thumbnail_needs_permission">Permission needed</string>
+
+    <!-- Import -->
+    <string name="import_choice_text">Choose an HTML file on your device or load a template from a URL. Templates run JavaScript, so only import templates from sources you trust.</string>
+    <string name="import_from_file">File</string>
+    <string name="import_from_url">URL</string>
+    <string name="import_url_title">Import from URL</string>
+    <string name="import_url_label">URL (https)</string>
+    <string name="import_error_url">That isn’t a valid https URL.</string>
+    <string name="import_error_http">The server responded with status %1$d.</string>
+    <string name="import_error_size">The file is larger than 1 MB and can’t be imported.</string>
+    <string name="import_error_type">This URL returns a file that isn’t text.</string>
+    <string name="import_error_network">Couldn’t load the template: %1$s</string>
+    <string name="import_error_file">Couldn’t read the file.</string>
+
+    <!-- Editor -->
+    <string name="editor_unsaved">The template has unsaved changes.</string>
+    <string name="editor_unsaved_short">Unsaved changes</string>
+    <string name="editor_saved_short">Saved</string>
+    <string name="editor_widget_error_title">Widget error</string>
+    <string name="editor_conflict">The template was saved elsewhere in the meantime. Overwrite it with the version in this editor?</string>
+    <string name="editor_saved">Saved.</string>
+    <plurals name="editor_saved_widgets">
+        <item quantity="one">Saved. Updating the widget.</item>
+        <item quantity="other">Saved. Updating %d widgets.</item>
+    </plurals>
+    <string name="insert_app">App</string>
+    <string name="insert_link">Link</string>
+    <string name="insert_intent">Intent</string>
+    <string name="insert_label">Label</string>
+    <string name="insert_link_hint">For example: example.com, +49 170 1234567, name@example.com or an app link like geo:0,0?q=Berlin</string>
+    <string name="link_input_label">Link, phone number or email address</string>
+    <string name="link_input_result">Opens %1$s</string>
+    <string name="app_search">Search apps</string>
+    <string name="intent_attribute_action" translatable="false">data-intent-action</string>
+    <string name="intent_attribute_data" translatable="false">data-intent-data</string>
+    <string name="intent_attribute_package" translatable="false">data-intent-package</string>
+    <string name="intent_attribute_class" translatable="false">data-intent-class</string>
+    <string name="intent_attribute_extras">data-intent-extras (JSON)</string>
+    <string name="preview_size">%1$d × %2$d</string>
+    <string name="preview_description">Widget preview</string>
+    <string name="preview_hotspots">Tap areas: %1$d/%2$d</string>
+    <string name="preview_dark">Dark</string>
+    <string name="preview_light">Light</string>
+    <string name="preview_large">Large preview</string>
+    <string name="preview_needs_permission">Needs a permission. See above.</string>
+    <string name="hotspot_app">Open app: %1$s</string>
+    <string name="hotspot_default_app">Open app: %1$s (default app)</string>
+    <string name="app_role_phone">Phone</string>
+    <string name="app_role_messages">Messages</string>
+    <string name="app_role_camera">Camera</string>
+    <string name="app_role_browser">Browser</string>
+    <string name="hotspot_link">Open link: %1$s</string>
+    <string name="hotspot_intent">Intent: %1$s</string>
+    <string name="hotspot_refresh">Refresh widget</string>
+    <string name="hotspot_home_assistant">Home Assistant: %1$s</string>
+    <string name="hotspot_home_assistant_entity">Home Assistant: %1$s for %2$s</string>
+    <string name="hotspot_invalid">Invalid: %1$s</string>
+    <string name="preview_message_line">%1$s (line %2$d)</string>
+    <string name="preview_tap_hint">Tap an area of the preview to set its tap action.</string>
+    <string name="tap_title">When tapped</string>
+    <string name="tap_current">Currently: %1$s</string>
+    <string name="tap_current_none">Currently: nothing</string>
+    <string name="tap_current_entity">Currently: shows %1$s; a tap does nothing</string>
+    <string name="tap_app">Open app</string>
+    <string name="tap_link">Link, phone or email</string>
+    <string name="tap_home_assistant">Home Assistant</string>
+    <string name="tap_home_assistant_hint">A tap toggles lights, switches and the like, runs scenes and scripts, and presses buttons. Sensors, locks, alarm systems and other entities are display only: the template can show their value, but a tap does nothing.</string>
+    <string name="ha_entity_effect">%1$s · %2$s</string>
+    <string name="ha_effect_toggle">Toggle</string>
+    <string name="ha_effect_run">Run</string>
+    <string name="ha_effect_press">Press</string>
+    <string name="ha_effect_show">Display only</string>
+    <string name="tap_refresh">Refresh widget</string>
+    <string name="tap_refresh_label">Refresh</string>
+    <string name="tap_intent">Intent (advanced)</string>
+    <string name="tap_none">Do nothing</string>
+    <string name="tap_remove_entity">Show nothing</string>
+    <string name="tap_larger">Select a larger area</string>
+    <string name="tap_computed">This area is created by Home Assistant code or a script when the widget is shown, so you can only change it in the code.</string>
+    <string name="tap_outdated">The preview is updating. Tap again in a moment.</string>
+    <string name="tap_nothing">There’s nothing to tap here.</string>
+    <string name="tap_assigned">Tap action set. Save to apply.</string>
+    <string name="tap_assigned_entity">“%1$s” set for display only. Save to apply.</string>
+    <string name="tap_edit">Change what this area does</string>
+    <string name="needs_home_assistant">Needs Home Assistant</string>
+    <string name="warning_refresh_invalid">widget-refresh: “%1$s” isn’t a number of seconds, so it’s ignored.</string>
+    <string name="warning_ha_source">The preview shows the template without Home Assistant data. %1$s</string>
+    <string name="warning_ha_last_render">The preview shows the last known state from Home Assistant. %1$s</string>
+    <string name="warning_too_many_actions">More elements with data-action (%1$d) than tap areas (%2$d): only the first ones can be tapped in the widget.</string>
+    <string name="warning_invalid_action">Tap area %1$d: %2$s</string>
+    <string name="problem_unknown_type">unknown action “%1$s”</string>
+    <string name="problem_missing_target">the action has no target</string>
+    <string name="problem_unknown_app_role">unknown default app “@%1$s” (use @phone, @messages, @camera or @browser)</string>
+    <string name="problem_uri_without_scheme">the link needs a scheme such as https: or tel:</string>
+    <string name="problem_file_uri">other apps can’t open file: URIs</string>
+    <string name="problem_missing_intent_action">intent needs data-intent-action</string>
+    <string name="problem_class_without_package">data-intent-class needs data-intent-package</string>
+    <string name="problem_invalid_json">%1$s isn’t a JSON object of strings, numbers and booleans</string>
+    <string name="problem_ha_service">Home Assistant actions take the form ha:domain.action</string>
+    <string name="problem_ha_target">targets such as entity_id or area_id must be IDs (light.kitchen), given as a string or a list of strings; “all” must stand alone</string>
+    <string name="problem_too_large">the action’s attributes are too long (limit in bytes: %1$d)</string>
+
+    <!-- Permissions of templates -->
+    <string name="permission_title">Permission needed</string>
+    <string name="permission_item">• %1$s</string>
+    <string name="permission_home_assistant">Read data and images from Home Assistant</string>
+    <string name="permission_internet">Connect to %1$s</string>
+    <string name="permission_action_target">Run without asking: %1$s for %2$s</string>
+    <string name="permission_action_data">Run without asking: %1$s for %2$s with %3$s</string>
+    <string name="permission_any_temperature">any temperature</string>
+    <string name="permission_any_position">any position</string>
+    <string name="permission_any_value_and_data">%1$s and %2$s</string>
+    <string name="permission_hint">Only allow this for templates you trust.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_needed_message">This template needs a permission. See “Permission needed”.</string>
+    <string name="permissions_title">Permissions</string>
+    <string name="permissions_none">This template has no permissions.</string>
+    <string name="permissions_revoke">Revoke</string>
+    <string name="permissions_revoke_one">Revoke: %1$s</string>
+    <string name="permissions_action_direct">Runs on tap without asking</string>
+    <string name="permissions_hint">If the template needs a revoked permission again, the editor asks for it.</string>
+    <string name="ha_confirm_title">Run in Home Assistant?</string>
+    <string name="ha_confirm_template">From the template “%1$s”</string>
+    <string name="ha_confirm_entity">For: %1$s</string>
+    <string name="ha_confirm_data">Data: %1$s</string>
+    <string name="ha_confirm_remember">Run this action without asking from now on</string>
+    <string name="ha_confirm_any_temperature">Applies to any temperature.</string>
+    <string name="ha_confirm_any_position">Applies to any position.</string>
+    <string name="ha_confirm_secure">This action can unlock, open or disarm something. You’ll be asked to confirm it on every tap.</string>
+    <string name="ha_confirm_not_a_number">This action’s value isn’t a number, so it can’t be allowed. You’ll be asked to confirm it on every tap.</string>
+    <string name="ha_confirm_always">The app can’t tell for sure what this action affects. You’ll be asked to confirm it on every tap.</string>
+    <string name="ha_confirm_unchecked">Couldn’t reach Home Assistant, so the app couldn’t check this action. You’ll be asked to confirm it on every tap.</string>
+    <string name="ha_target_all">all</string>
+    <string name="ha_confirm_run">Run</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_weather">Weather</string>
+    <string name="settings_section_updates">Widget updates</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_licenses">Licenses</string>
+    <string name="settings_privacy_text">What the app does with your data</string>
+    <string name="settings_live_updates">Live updates</string>
+    <string name="settings_live_updates_text">Updates widgets that use widget-refresh or Home Assistant every minute and as soon as something changes, while the screen is on. Shows a silent notification. Without live updates, widgets update every 15 minutes.</string>
+    <string name="settings_live_updates_blocked">Android blocked live updates from starting in the background. They start the next time you open the app, or right away if battery optimization is off for the app.</string>
+    <string name="settings_battery">Battery optimization</string>
+    <string name="settings_battery_optimized">On: Android may delay background updates and stop live updates from starting after a restart.</string>
+    <string name="settings_battery_exempt">Off for Ginko.</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_updates">Check for updates</string>
+
+    <!-- Privacy -->
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_no_tracking">Ginko has no ads and no analytics, tracking or crash reporting services.</string>
+    <string name="privacy_no_account">The app doesn’t need an account and doesn’t send any data to the developer.</string>
+    <string name="privacy_sandbox">Templates run in isolation: they can only connect to internet hosts you allow for each template.</string>
+    <string name="privacy_shared_data">The app shares events, location, weather and Home Assistant data only with templates that have permission for them.</string>
+    <string name="privacy_location">The app gets your approximate location only when you tap “Use current location”, never in the background.</string>
+    <string name="privacy_weather">For the weather, Open-Meteo receives your location rounded to about a kilometer.</string>
+    <string name="privacy_home_assistant">Your Home Assistant access is stored encrypted on your device and never goes into a backup.</string>
+    <string name="privacy_local_http">The app connects to Home Assistant over unencrypted http only on your local network.</string>
+    <string name="privacy_backup">Only your templates and widget assignments go into Android’s cloud backup, and only when it’s end-to-end encrypted.</string>
+
+    <!-- Live updates -->
+    <string name="live_updates_channel">Live updates</string>
+    <string name="live_updates_notification">Updating widgets</string>
+
+    <!-- Home Assistant -->
+    <string name="ha_error_unreachable">Can’t reach Home Assistant: %1$s</string>
+    <string name="ha_error_local_network">No access to the local network. In Ginko’s app permissions, allow “Nearby devices”.</string>
+    <string name="ha_error_unauthorized">The Home Assistant token is invalid or has expired.</string>
+    <string name="ha_error_not_admin">This account isn’t an administrator. Home Assistant renders templates only for administrators.</string>
+    <string name="ha_error_template">Error in Home Assistant template: %1$s</string>
+    <string name="ha_error_http">Home Assistant responded with status %1$d.</string>
+    <string name="ha_error_unexpected">Home Assistant sent an unexpected response.</string>
+    <string name="ha_error_plain_http">Home Assistant is set up with http, but %1$s currently points to %2$s, outside your local network. The app won’t send the token there unencrypted. Use https or your local network.</string>
+    <string name="ha_action_failed">Couldn’t run the Home Assistant action: %1$s</string>
+    <string name="settings_ha_title">Home Assistant</string>
+    <string name="settings_ha_not_connected">Not connected</string>
+    <string name="settings_ha_text">Optional: for templates with Home Assistant data and for ha: actions. Sign in with a Home Assistant administrator account.</string>
+    <string name="settings_ha_searching">Looking for Home Assistant on your network…</string>
+    <string name="settings_ha_search">Search your network</string>
+    <string name="settings_ha_search_again">Search again</string>
+    <string name="settings_ha_none_found">No Home Assistant found on your network. Enter the address manually.</string>
+    <string name="settings_ha_search_failed">Can’t search your network. Enter the address manually.</string>
+    <string name="settings_ha_sign_in">Sign in</string>
+    <string name="settings_ha_sign_in_insecure">Outside your local network, sign in only over https. With http, your password and access would cross the internet unencrypted.</string>
+    <string name="settings_ha_with_token">Connect with token</string>
+    <string name="settings_ha_connected">Connected to %1$s</string>
+    <string name="settings_ha_connected_as">Connected to %1$s as %2$s</string>
+    <string name="settings_ha_sign_out">Sign out</string>
+    <string name="settings_ha_not_revoked">Signed out. Home Assistant couldn’t be reached, so the app’s access is still listed in your Home Assistant profile under Security.</string>
+    <string name="ha_login_title">Sign in to Home Assistant</string>
+    <string name="ha_login_working">Setting up access…</string>
+    <string name="ha_login_cancelled">Sign-in was canceled.</string>
+    <string name="ha_login_page_gone">The sign-in page closed unexpectedly.</string>
+    <string name="ha_login_retry">Try again</string>
+    <string name="ha_login_token_name">Ginko (%1$s, %2$s)</string>
+    <string name="ha_error_rejected">Home Assistant rejected the request: %1$s</string>
+    <string name="settings_ha_url">Address, such as http://homeassistant.local:8123</string>
+    <string name="settings_ha_token">Long-lived access token</string>
+    <string name="settings_ha_test">Test connection</string>
+    <string name="settings_ha_save">Save</string>
+    <string name="settings_ha_testing">Testing connection…</string>
+    <string name="settings_ha_ok">Connected.</string>
+    <string name="settings_ha_saved">Saved.</string>
+    <string name="settings_ha_insecure">Without encryption, the token would cross the internet in plain text. Use https or an address on your local network.</string>
+    <string name="settings_ha_invalid_url">That isn’t a valid http or https address.</string>
+    <string name="settings_ha_token_missing">Enter a token.</string>
+    <string name="settings_ha_token_invalid">The token contains spaces or invalid characters.</string>
+    <string name="settings_ha_token_unreadable">The saved token can’t be decrypted on this device. Enter it again.</string>
+    <string name="insert_ha">HA action</string>
+    <string name="insert_ha_value">HA value</string>
+    <string name="insert_ha_search">Search entities</string>
+</resources>

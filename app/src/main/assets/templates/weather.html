@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors,
+   big heavy numbers, small quiet labels. */
+:root {
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
+  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --ink: var(--sys-on-surface);
+  --ink-soft: var(--sys-on-surface-variant);
+  --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
+  --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
+  --on-control: var(--sys-on-secondary-container);
+  --accent: var(--sys-primary);
+  --radius: var(--sys-widget-radius, 28px);
+  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  --pad: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+  }
+}
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.panel {
+  position: fixed;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  overflow: hidden;
+  container-type: size;
+}
+.content {
+  position: absolute;
+  inset: 0;
+  padding: var(--pad);
+  box-sizing: border-box;
+}
+.hero {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.num { font-variant-numeric: tabular-nums; }
+.icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
+[hidden] { display: none !important; }
+</style>
+<style>
+  .content { display: flex; flex-direction: column; gap: 12px; }
+  .now { display: flex; align-items: center; gap: 10px; }
+  .now .icon { font-size: 34px; color: var(--accent); }
+  .temp { font-size: 50px; white-space: nowrap; }
+  .temp span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
+  .summary { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .summary div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+  .condition { font-size: 14px; font-weight: 600; }
+  .range { font-size: 13px; font-weight: 550; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .range b { font-weight: 650; color: var(--ink-soft); }
+  .place { font-size: 12px; font-weight: 500; color: var(--ink-faint); display: none; }
+  .stale { color: var(--sys-error); }
+  .chart { flex: 1 1 auto; min-height: 0; position: relative; }
+  .chart svg { position: absolute; inset: 0; overflow: visible; }
+  .chart text { font-family: inherit; font-size: 11px; font-weight: 550; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .chart .extreme { font-size: 12px; font-weight: 650; fill: var(--ink-soft); }
+  .chart .rain { font-size: 11px; font-weight: 650; fill: var(--sys-tertiary); }
+  .chart .sun { font-size: 11px; font-weight: 600; fill: var(--ink-soft); }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .day-name { font-size: 12px; font-weight: 550; color: var(--ink-soft); line-height: 1; }
+  .day .icon { font-size: 22px; color: var(--ink-soft); }
+  .day-temps { display: flex; flex-direction: column; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .day-temps b, .day-range b { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .day-temps span, .day-range span { font-size: 13px; font-weight: 550; color: var(--ink-faint); }
+  .day-range { display: flex; flex-direction: column; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .day-range b, .day-range span { text-box: trim-both cap alphabetic; }
+  .track { position: relative; width: 6px; height: 40px; border-radius: 3px; background: var(--hairline); }
+  .track i { position: absolute; left: 0; right: 0; border-radius: 3px; background: var(--accent); }
+  .empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 16px; box-sizing: border-box; text-align: center; line-height: 1.3;
+  }
+  .empty .icon { font-size: 30px; color: var(--accent); }
+  .empty strong { font-size: 15px; font-weight: 650; display: block; }
+  .empty span { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 8px 16px; }
+  [data-w="1"] .empty { flex-direction: column; gap: 5px; padding: 6px; text-align: center; }
+  [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
+  [data-w="1"] .empty strong { font-size: 11.5px; }
+  [data-w="1"] .empty .icon, [data-h="1"] .empty .icon { font-size: 24px; }
+
+  .rain { font-size: 12.5px; font-weight: 600; color: var(--sys-tertiary); }
+  .strip { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--slots), 1fr); align-items: center; min-width: 0; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+  .slot small { font-size: 10.5px; font-weight: 550; color: var(--ink-faint); }
+  .slot .icon { font-size: 18px; color: var(--ink-soft); }
+  .slot b { font-size: 12.5px; font-weight: 650; }
+  .days { display: flex; flex-direction: column; gap: 8px; }
+  .days div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .days small { font-size: 12px; font-weight: 550; color: var(--ink-soft); }
+  .days .icon { font-size: 18px; color: var(--ink-soft); }
+  .days b { font-weight: 650; min-width: 4.2em; text-align: right; }
+  .days b span { font-weight: 550; color: var(--ink-faint); }
+  [data-layout="narrow"] .days { border-top: 1px solid var(--hairline); padding-top: 10px; }
+
+  /* One cell: the symbol above the temperature. */
+  [data-layout="tiny"] { --pad: 6px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
+  [data-layout="tiny"] .now { flex-direction: column; gap: 3px; }
+  [data-layout="tiny"] .now .icon { font-size: 20px; }
+  [data-layout="tiny"] .summary, [data-layout="tiny"] .chart, [data-layout="tiny"] .week { display: none; }
+  /* 2 × 1: symbol, temperature, condition and today's range. */
+  [data-layout="pill"] { --pad: 8px 16px; flex-direction: row; align-items: center; }
+  [data-layout="pill"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
+  [data-layout="pill"] .now .icon { font-size: 24px; }
+  [data-layout="pill"] .summary { gap: 5px; }
+  [data-layout="pill"] .condition { display: none; }
+  [data-layout="pill"] .range { font-size: 12.5px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  [data-layout="pill"] .range .separator { display: none; }
+  [data-layout="pill"] .chart, [data-layout="pill"] .week, [data-layout="pill"] .place { display: none; }
+  /* 3 × 1: the next hours as symbols. */
+  [data-layout="strip"] { --pad: 8px 14px 8px 16px; flex-direction: row; align-items: center; gap: 14px; }
+  [data-layout="strip"] .now { gap: 7px; }
+  [data-layout="strip"] .now .icon { font-size: 24px; }
+  [data-layout="strip"] .summary, [data-layout="strip"] .chart, [data-layout="strip"] .week { display: none; }
+  /* 4 × 1: the temperature beside a slim curve of the next hours. */
+  [data-layout="row"] { --pad: 9px 16px 7px 16px; flex-direction: row; align-items: stretch; gap: 16px; }
+  [data-layout="row"] .now { gap: 7px; }
+  [data-layout="row"] .now .icon { font-size: 26px; }
+  [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
+  /* One column: symbol, temperature, range, condition; taller ones the next days. */
+  [data-layout="column"] { --pad: 14px 8px; align-items: center; text-align: center; gap: 10px; }
+  [data-layout="column"] .now { flex-direction: column; gap: 6px; }
+  [data-layout="column"] .now .icon { font-size: 26px; }
+  [data-layout="column"] .summary { margin: 0; text-align: center; gap: 5px; }
+  [data-layout="column"] .condition { font-size: 12px; white-space: normal; }
+  [data-layout="column"] .range { display: flex; flex-direction: column; gap: 4px; }
+  [data-layout="column"] .range .separator, [data-layout="column"] .chart, [data-layout="column"] .week { display: none; }
+  [data-layout="column"] .days { align-self: stretch; }
+  [data-layout="column"] .days div { grid-template-columns: 1fr auto; }
+  [data-layout="column"] .days small { text-align: left; }
+  /* 2 × 2 and taller: the next twelve hours. */
+  [data-layout="narrow"] { --pad: 15px 15px 12px; gap: 10px; }
+  [data-layout="narrow"] .now { gap: 8px; }
+  [data-layout="narrow"] .now .icon { font-size: 28px; }
+  [data-layout="narrow"] .condition, [data-layout="narrow"] .week { display: none; }
+  [data-layout="narrow"] .range { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  [data-layout="narrow"] .range .separator { display: none; }
+  [data-layout="regular"] { --pad: 16px 16px 12px; }
+  [data-layout="regular"] .week { display: none; }
+  /* Large (4 × 3): sunrise and sunset on the curve, the week below. */
+  [data-layout="large"] { --pad: 18px 18px 16px; gap: 12px; }
+  [data-layout="large"] .now .icon { font-size: 32px; }
+  [data-layout="tall"] { --pad: 20px 20px 18px; gap: 18px; }
+  [data-layout="tall"] .now .icon { font-size: 38px; }
+  [data-layout="tall"] .place { display: block; }
+  [data-layout="tall"] .day { gap: 9px; }
+  [data-layout="tall"] .day .icon { font-size: 24px; }
+</style>
+</head>
+<body>
+<main class="panel" data-action="refresh" aria-label="Refresh weather">
+  <div class="content" id="content">
+    <div class="now">
+      <svg class="icon" id="now-icon" viewBox="0 -960 960 960" aria-hidden="true"><path/></svg>
+      <div class="temp hero" id="temp"></div>
+      <div class="summary">
+        <div class="condition" id="condition"></div>
+        <div class="range" id="range"></div>
+        <div class="rain" id="rain" hidden></div>
+        <div class="place" id="place"></div>
+      </div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="week" id="week"></div>
+  </div>
+</main>
+<script>
+// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+const ICONS = {
+  'clear_day_fill': 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
+  'bedtime_fill': 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
+  'partly_cloudy_day_fill': 'm749-169-63-63q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l63 63q9 9 9 21.5t-9 21.5q-9 9-21.5 9t-21.5-9Zm-509-11q-58 0-99-41t-41-99q0-58 41-99t99-41q39 0 71.5 21t47.5 57l18 41h44q33 0 56 24t23 57q0 33-23.5 56.5T420-180H240Zm318-73q0-61-41-104.5T416-401q-20-56-68-89t-108-30q14-88 82.5-144T480-720q100 0 170 70t70 170q0 78-44.5 140T558-253Zm242-197q-13 0-21.5-8.5T770-480q0-13 8.5-21.5T800-510h90q13 0 21.5 8.5T920-480q0 13-8.5 21.5T890-450h-90ZM233-685l-64-64q-9-9-9-21t9-21q9-9 21-9t21 9l64 64q9 9 9 21t-9 21q-9 9-21 9t-21-9Zm452 0q-9-9-9-21.5t9-21.5l63-63q9-9 21.5-9t21.5 9q9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm-226.5-93.5Q450-787 450-800v-90q0-13 8.5-21.5T480-920q13 0 21.5 8.5T510-890v90q0 13-8.5 21.5T480-770q-13 0-21.5-8.5Z',
+  'partly_cloudy_night_fill': 'M240-450q51 0 93.5 27.5T396-347l7 17h19q45 0 76.5 32t31.5 78q0 46-32.5 78T420-110H240q-70 0-120-50T70-280q0-71 50-120.5T240-450Zm321-72q66 66 145.5 93.5T877-407q8-1 14 2.5t11 8.5q5 5 6.5 12t-.5 15q-38 130-142.5 209.5T524-80h-8q35-24 54.5-61t19.5-79q0-66-42-113t-105-55q-30-56-84-89t-119-33q-32 0-62.5 8.5T120-476v-8q0-142 79-240.5T408-866q8-2 15.5-1t12.5 6q5 5 9 11t3 14q-5 91 21 169.5T561-522Z',
+  'cloud_fill': 'M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z',
+  'foggy_fill': 'M720-205q-14 0-24.5-10.5T685-240q0-14 10.5-24.5T720-275q14 0 24.5 10.5T755-240q0 14-10.5 24.5T720-205ZM280-80q-14 0-24.5-10.5T245-115q0-14 10.5-24.5T280-150q14 0 24.5 10.5T315-115q0 14-10.5 24.5T280-80Zm-40-125q-14 0-24.5-10.5T205-240q0-14 10.5-24.5T240-275h360q14 0 24.5 10.5T635-240q0 14-10.5 24.5T600-205H240ZM400-80q-14 0-24.5-10.5T365-115q0-14 10.5-24.5T400-150h280q14 0 24.5 10.5T715-115q0 14-10.5 24.5T680-80H400ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+  'rainy_light_fill': 'M193-493q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l100 200q5 11 1 23.5T193-493Zm140 280q-11 6-22.5 1.5T293-227l-80-160q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T267-414l80 160q5 11 1 23t-15 18Zm82-200q-11 6-23 2t-17-15L235-706q-5-11-1.5-23.5T248-747q11-5 23-1.5t18 14.5l140 280q5 11 1 23.5T415-413Zm87-200q-11 6-23 2t-18-15l-39-81q-5-11-1.5-22.5T435-747q11-5 22.5-1.5T475-734l40 80q5 11 1.5 23T502-613Zm.5 401q-11.5-4-17.5-15l-40-80q-5-11-1.5-22.5T458-347q11-5 23-1t18 15l40 79q5 11 1 22.5T525-214q-11 6-22.5 2Zm209.5-2q-11 6-23 2t-18-15L531-507q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T585-534l140 280q5 11 1.5 22.5T712-214Zm61-239q-11 6-22.5 1.5T733-467L613-707q-5-11-1.5-22.5T626-747q11-5 23-1.5t18 14.5l120 240q5 11 1 23.5T773-453Zm120 240q-11 6-22.5 1.5T853-227l-60-120q-5-11-1.5-22.5T806-387q11-5 23-1.5t18 14.5l60 120q5 11 1 23.5T893-213Z',
+  'rainy_fill': 'M558-83q-11 5-23.5 1T517-97l-69-138q-5-11-1.5-23.5T461-276q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T558-83Zm240-1q-11 5-23.5 1T757-98l-69-138q-5-11-1.5-23.5T701-277q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T798-84Zm-480 0q-11 5-23.5 1.5T277-97l-69-138q-5-11-1-23.5t15-17.5q11-5 23.5-1.5T263-263l69 139q5 11 1 23t-15 17Zm-28-256q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+  'rainy_heavy_fill': 'M333-213q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l240 480q5 11 1 23t-15 18Zm187 0q-11 6-23 2t-17-15L240-706q-5-11-1.5-23.5T253-747q11-5 23-1.5t17 14.5l241 480q5 11 1 23t-15 18Zm187-1q-11 6-23 2t-17-15L427-707q-5-11-1.5-23t14.5-17q11-5 23-1.5t17 14.5l241 480q5 11 1 22.5T707-214Zm163.5 2q-12.5-4-17.5-15L613-707q-5-11-1-23t15-17q11-5 23-1.5t17 14.5l240 480q5 11 1.5 23.5T894-213q-11 5-23.5 1Z',
+  'weather_mix_fill': 'M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Zm-12-136q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+  'weather_snowy_fill': 'M231.5-221.64q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T408.36-91.5Q396.72-80 379.86-80T351.5-91.64Zm120-130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm240 0q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm-120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T648.36-91.5Q636.72-80 619.86-80T591.5-91.64ZM290-380q-86.86 0-148.43-61.52Q80-503.04 80-589.83 80-669 136.5-731 193-793 277-799q32-56 84.5-88.5T480.42-920q90.58 0 152.08 57.5Q694-805 708-720q79 4 125.5 53.5T880-550.38Q880-480 830.42-430 780.83-380 710-380H290Z',
+  'snowing_heavy_fill': 'M178.5-218.68q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-640-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Z',
+  'thunderstorm_fill': 'M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+  'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
+  'cloud_off_fill': 'M248-171q-88 0-148-59T40-377q0-80 50.5-134T217-577q2-14 6.5-31.5T236-640L91-785q-9-9-9-21t9-21q9-9 21-9t21 9l707 707q9 9 9 21t-9 21q-9 9-21.5 9T797-78l-94-93H248Zm606-31L316-733q36-29 77.5-42.5T478-789q111 0 190.5 79T748-520v21q72-1 122 45t50 117q0 35-16.5 73.5T854-202Z',
+  'wb_twilight': 'M792-670q9 9 9 21t-9 21l-43 43q-9.07 9-21.53 9-12.47 0-21.34-9.05-9.13-9.06-8.63-21.5Q698-619 707-628l43-42q9-8 21-8.5t21 8.5ZM110-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q97.25-230 110-230h740q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H110Zm391.5-621.38q8.5 8.63 8.5 21.38v60q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-60q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62ZM169-672q9-9 21-9t21 9l44 44q9 9.07 9 21.53 0 12.47-9 21.86-9 8.61-21.5 8.11T212-586l-43-44q-8-9-8.5-21t8.5-21Zm99 292h424q-19-71-77-115.5T480-540q-77 0-135 44.5T268-380Zm-68 60q0-117 81.5-198.5T480-600q117 0 198.5 81.5T760-320H200Zm280-60Z',
+};
+const CONDITION_ICONS = {
+  'clear': ['clear_day_fill', 'bedtime_fill'], 'mostly-clear': ['clear_day_fill', 'bedtime_fill'],
+  'partly-cloudy': ['partly_cloudy_day_fill', 'partly_cloudy_night_fill'], 'overcast': ['cloud_fill'],
+  'fog': ['foggy_fill'], 'drizzle': ['rainy_light_fill'], 'rain': ['rainy_fill'], 'heavy-rain': ['rainy_heavy_fill'],
+  'freezing-rain': ['weather_mix_fill'], 'snow': ['weather_snowy_fill'], 'heavy-snow': ['snowing_heavy_fill'],
+  'showers': ['rainy_fill'], 'snow-showers': ['weather_snowy_fill'], 'thunderstorm': ['thunderstorm_fill'],
+};
+const iconOf = (condition, isDay = true) => {
+  const names = CONDITION_ICONS[condition] || ['cloud_fill'];
+  return names[isDay ? 0 : names.length - 1];
+};
+// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
+const VW = widget.width, VH = widget.height;
+// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
+const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
+const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
+document.documentElement.dataset.w = WC;
+document.documentElement.dataset.h = HC;
+const locale = widget.locale;
+const now = new Date(widget.now);
+const CAP = 0.716; // cap height of Google Sans Flex in em
+const svg = (name, cls = 'icon') =>
+  `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// A system color as RRGGBB for /app-icon/…?tint=, or null.
+const tintOf = (name) => {
+  const value = cssVar(name);
+  return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
+};
+const minus = (text) => text.replace('-', '−');
+const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const text = (element, value) => { element.textContent = value; return element; };
+const make = (tag, cls, content) => {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (content !== undefined) element.textContent = content;
+  return element;
+};
+// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
+const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
+// The font size at which single-line text fits into width × height (height by cap height).
+function fitSize(element, width, height, lines = 1, gap = 0.18) {
+  element.style.fontSize = '100px';
+  const natural = Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+  const byWidth = 100 * width / natural;
+  const byHeight = height / (lines * CAP + (lines - 1) * gap);
+  return Math.max(8, Math.min(byWidth, byHeight));
+}
+const degrees = (value) => Math.round(value).toString().replace('-', '\u2212') + '°';
+// Times of the forecast are local to its place: read them from the text, not in the phone's zone.
+const hhmm = (iso) => iso.slice(11, 16);
+const content = document.getElementById('content');
+const mode =
+  HC === 1 ? (WC === 1 ? 'tiny' : WC === 2 ? 'pill' : WC === 3 ? 'strip' : 'row')
+  : WC === 1 ? 'column'
+  : WC === 2 ? 'narrow'
+  : HC === 2 ? 'regular' : HC === 3 ? 'large' : 'tall';
+content.dataset.layout = mode;
+const HOURS = { row: 12, narrow: 12, regular: WC === 3 ? 18 : 24, large: 24, tall: 24 };
+const panel = document.querySelector('.panel');
+
+function message(icon, title, short, detail, action, label) {
+  content.innerHTML = `<div class="empty">${svg(icon)}<div><strong></strong><span></span></div></div>`;
+  text(content.querySelector('strong'), WC === 1 ? short : title);
+  text(content.querySelector('span'), detail);
+  panel.dataset.action = action;
+  panel.setAttribute('aria-label', label);
+}
+
+const weather = widget.weather;
+if (!widget.location) {
+  message('location_on_fill', 'Set location', 'Location', 'for the weather', 'url:ginko://settings/location', 'Set location for the weather');
+} else if (!weather) {
+  message('cloud_off_fill', 'No weather data yet', 'Load', widget.location.name, 'refresh', 'Load weather');
+} else {
+  render(weather);
+}
+
+function render(weather) {
+  const current = weather.current;
+  const today = weather.daily[0];
+  document.querySelector('#now-icon path').setAttribute('d', ICONS[iconOf(current.condition, current.isDay)]);
+  const temp = document.getElementById('temp');
+  temp.replaceChildren(make('span', '', degrees(current.temperature)));
+  document.getElementById('condition').textContent = current.label;
+  if (today) {
+    document.getElementById('range').innerHTML =
+      `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
+  }
+  // An old forecast says how old it is instead of the place.
+  const place = document.getElementById('place');
+  const updated = new Date(weather.updated);
+  if (now - updated > 3 * 3600 * 1000) {
+    const day = now - updated > 20 * 3600 * 1000 ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(updated) + ' ' : '';
+    place.textContent = 'As of ' + day + new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(updated);
+    place.classList.add('stale');
+    place.style.display = 'block';
+    if (mode === 'regular' || mode === 'narrow' || mode === 'pill') document.getElementById('condition').style.display = 'none';
+  } else {
+    place.textContent = weather.place;
+  }
+  // Rain or snow in the coming hours, in words.
+  const rain = document.getElementById('rain');
+  const sentence = rainSentence(weather.hourly);
+  if (sentence && (mode === 'regular' || mode === 'large' || mode === 'tall')) {
+    text(rain, sentence);
+    rain.hidden = false;
+    if (mode === 'regular') document.getElementById('range').style.display = 'none';
+  }
+  // The temperature at the size of its layout; a long one on a narrow widget loses the symbol first.
+  const sizes = { tiny: 26, pill: 30, strip: 30, row: 32, column: 34, narrow: 32, regular: 36, large: 34, tall: 42 };
+  temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
+  fonts.then(() => {
+    const row = document.querySelector('.now');
+    if (mode === 'tiny' || mode === 'column') {
+      temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, content.clientWidth - 14, sizes[mode])).toFixed(1) + 'px';
+      return;
+    }
+    if (row.scrollWidth > row.clientWidth) document.getElementById('now-icon').style.display = 'none';
+    let size = parseFloat(getComputedStyle(temp).fontSize);
+    while (row.scrollWidth > row.clientWidth && size > 24) temp.style.fontSize = (size -= 2) + 'px';
+  });
+  if (mode === 'strip') drawStrip(weather.hourly);
+  if (mode === 'column' && HC >= 3) drawDays(weather.daily.slice(1, HC >= 4 ? 5 : 3));
+  if (mode === 'narrow' && HC >= 3) drawDays(weather.daily.slice(1, HC >= 4 ? 6 : 4));
+  const week = document.getElementById('week');
+  if (mode === 'large' || mode === 'tall') drawWeek(week, weather.daily);
+  else week.remove();
+  if (HOURS[mode]) fonts.then(() => drawChart(weather.hourly.slice(0, HOURS[mode]), weather.daily));
+  else document.getElementById('chart').remove();
+}
+
+// "Rain from 09:00", "Rain until 13:00", "Snow from 06:00 tomorrow"; nothing when the next day stays dry.
+function rainSentence(hourly) {
+  const LIKELY = 50;
+  const wet = (hour) => (hour.precipitationProbability || 0) >= LIKELY;
+  const first = hourly.findIndex(wet);
+  if (first < 0) return null;
+  const snow = /snow/.test(hourly[first].condition);
+  const word = snow ? 'Snow' : 'Rain';
+  const hourOf = (hour) => hhmm(hour.time);
+  const tomorrow = (hour) => hour.time.slice(0, 10) !== widget.now.slice(0, 10) ? ' tomorrow' : '';
+  if (first === 0) {
+    let last = 0;
+    while (last + 1 < hourly.length && wet(hourly[last + 1])) last += 1;
+    if (last + 1 >= hourly.length) return word + ' all day';
+    return word + ' until ' + hourOf(hourly[last + 1]) + tomorrow(hourly[last + 1]);
+  }
+  return word + ' from ' + hourOf(hourly[first]) + tomorrow(hourly[first]);
+}
+
+// The next hours as symbols (every third hour).
+function drawStrip(hourly) {
+  const strip = make('div', 'strip');
+  const slots = hourly.filter((hour, index) => index > 0 && index % 3 === 0).slice(0, 4);
+  strip.style.setProperty('--slots', slots.length);
+  for (const hour of slots) {
+    const slot = make('div', 'slot');
+    slot.innerHTML = '<small></small>' + svg(iconOf(hour.condition, hour.isDay)) + '<b></b>';
+    text(slot.firstChild, String(Number(hour.time.slice(11, 13))).padStart(2, '0'));
+    text(slot.lastChild, degrees(hour.temperature));
+    strip.append(slot);
+  }
+  content.append(strip);
+}
+
+// One column: the next days as rows.
+function drawDays(days) {
+  const list = make('div', 'days');
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  for (const day of days) {
+    const row = make('div');
+    row.innerHTML = '<small></small>' + svg(iconOf(day.condition)) + '<b></b>';
+    text(row.firstChild, weekday.format(new Date(day.date + 'T12:00:00')).replace('.', ''));
+    if (mode === 'column') {
+      text(row.lastChild, degrees(day.max));
+      row.querySelector('.icon').remove();
+    } else {
+      row.lastChild.innerHTML = `${degrees(day.max)} <span>${degrees(day.min)}</span>`;
+    }
+    list.append(row);
+  }
+  content.append(list);
+}
+
+function drawWeek(week, daily) {
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  // "Today" in the device's language, like the weekdays.
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
+  const todayName = relative.charAt(0).toLocaleUpperCase(locale) + relative.slice(1);
+  const days = daily.slice(0, 7);
+  const tall = mode === 'tall';
+  const weekLow = Math.min(...days.map((day) => day.min)), weekHigh = Math.max(...days.map((day) => day.max));
+  const BAR = 40;
+  const offset = (value) => (weekHigh - value) / Math.max(weekHigh - weekLow, 1) * BAR;
+  week.innerHTML = days.map((day, index) => {
+    const name = index === 0 ? todayName : weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
+    let temps = `<div class="day-temps"><b>${degrees(day.max)}</b><span>${degrees(day.min)}</span></div>`;
+    if (tall) {
+      const top = offset(day.max), bottom = Math.max(offset(day.min), top + 6);
+      temps = `<div class="day-range"><b>${degrees(day.max)}</b><div class="track">`
+        + `<i style="top:${top.toFixed(1)}px;height:${(bottom - top).toFixed(1)}px"></i></div><span>${degrees(day.min)}</span></div>`;
+    }
+    return `<div class="day"><div class="day-name">${name}</div>${svg(iconOf(day.condition))}${temps}</div>`;
+  }).join('');
+}
+
+// Monotone cubic interpolation (Fritsch-Carlson): smooth, without bumps between the hours.
+function monotone(points) {
+  const n = points.length, dx = [], slope = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(points[i + 1][0] - points[i][0]);
+    slope.push((points[i + 1][1] - points[i][1]) / dx[i]);
+  }
+  const m = [slope[0]];
+  for (let i = 1; i < n - 1; i++) m.push(slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
+  m.push(slope[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / slope[i], b = m[i + 1] / slope[i], h = Math.hypot(a, b);
+    if (h > 3) { m[i] = 3 * a / h * slope[i]; m[i + 1] = 3 * b / h * slope[i]; }
+  }
+  const path = () => {
+    let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = points[i], [x1, y1] = points[i + 1], h = dx[i] / 3;
+      d += `C${(x0 + h).toFixed(1)},${(y0 + m[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - m[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    }
+    return d;
+  };
+  // The curve's height at x, for marks that sit on it.
+  const at = (x) => {
+    const i = Math.max(0, Math.min(n - 2, points.findIndex((point, index) => index < n - 1 && x <= points[index + 1][0])));
+    const t = (x - points[i][0]) / dx[i], t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * points[i][1] + (t3 - 2 * t2 + t) * dx[i] * m[i]
+      + (-2 * t3 + 3 * t2) * points[i + 1][1] + (t3 - t2) * dx[i] * m[i + 1];
+  };
+  return { path, at };
+}
+
+function drawChart(hourly, daily) {
+  const chart = document.getElementById('chart');
+  if (hourly.length < 2) { chart.remove(); return; }
+  const width = chart.clientWidth, height = chart.clientHeight;
+  const compact = mode === 'row', withSun = mode === 'large' || mode === 'tall';
+  const measure = document.createElement('canvas').getContext('2d');
+  const textWidth = (text, font) => { measure.font = font + ' "Google Sans Flex"'; return measure.measureText(text).width; };
+  const step = width / hourly.length;
+  const xOf = (index) => step * (index + 0.5);
+  // From the bottom: hour labels, rain bars (only when rain is likely), the curve.
+  const RAIN = 20;
+  const rainy = !compact && hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
+  const rainBottom = height - (compact ? 11 : 13) - (compact ? 3 : 6);
+  const rainMax = rainy ? Math.round(Math.max(8, Math.min(16, height * 0.15))) : 0;
+  const top = compact ? 14 : 18;
+  const bottom = rainBottom - rainMax - (compact ? 3 : rainy ? 9 : 4);
+  const temps = hourly.map((hour) => hour.temperature);
+  const low = Math.min(...temps), high = Math.max(...temps);
+  // At most 9 px per degree, so small changes do not look dramatic on tall widgets.
+  const scale = Math.min((bottom - top) / Math.max(high - low, 1), 9);
+  const middle = (top + bottom) / 2;
+  const yOf = (value) => middle - (value - (high + low) / 2) * scale;
+  const points = temps.map((value, index) => [xOf(index), yOf(value)]);
+  const curve = monotone(points);
+  const last = points[points.length - 1];
+  // Labels go where they touch nothing: other labels, marks and the curve itself.
+  const boxes = [];
+  for (let x = points[0][0]; x <= last[0]; x += 3) {
+    const y = curve.at(x);
+    boxes.push({ x0: x - 1.5, x1: x + 1.5, y0: y - 2, y1: y + 2, margin: 1.5 });
+  }
+  const free = (box) => box.x0 >= -4 && box.x1 <= width + 4 && box.y0 >= -8 && box.y1 <= height
+    && boxes.every((other) => {
+      const m = other.margin ?? box.gap ?? 4;
+      return box.x1 + m < other.x0 || box.x0 - m > other.x1 || box.y1 + Math.min(m, 3) < other.y0 || box.y0 - Math.min(m, 3) > other.y1;
+    });
+  const label = (text, cls, font, candidates, gap = 4) => {
+    const w = textWidth(text, font), size = parseFloat(font.split(' ')[1]);
+    for (const [x, y, anchor] of candidates) {
+      const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+      const box = { x0, x1: x0 + w, y0: y - size * 0.74, y1: y, gap };
+      if (!free(box)) continue;
+      boxes.push(box);
+      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${text}</text>`;
+    }
+    return '';
+  };
+  const anchorOf = (x) => x < 14 ? 'start' : x > width - 14 ? 'end' : 'middle';
+  const nudge = (x) => (anchorOf(x) === 'start' ? x - 3 : anchorOf(x) === 'end' ? x + 3 : x);
+  const around = (x, y) => [[nudge(x), y - 9, anchorOf(x)], [nudge(x), y + 17, anchorOf(x)]];
+  let marks = '', texts = '';
+  // Rain chances as a soft area along the bottom; the most likely hour gets its number.
+  let peak = null;
+  if (rainy) {
+    const chances = hourly.map((hour) => hour.precipitationProbability || 0);
+    const rainPoints = chances.map((chance, index) => [xOf(index), rainBottom - rainMax * chance / 100]);
+    const rain = monotone(rainPoints);
+    const shape = rain.path();
+    marks += `<path d="${shape}L${last[0].toFixed(1)},${rainBottom}L${points[0][0].toFixed(1)},${rainBottom}Z" fill="var(--sys-tertiary)" opacity="0.42"/>`;
+    for (let x = points[0][0]; x <= last[0]; x += 3) {
+      const y = rain.at(x);
+      if (y < rainBottom - 1) boxes.push({ x0: x - 1.5, x1: x + 1.5, y0: y - 2, y1: rainBottom, margin: 1.5 });
+    }
+    const most = Math.max(...chances);
+    const index = chances.indexOf(most);
+    peak = { chance: most, index, y: rainPoints[index][1] };
+  }
+  // The temperature: a soft fill below the curve, the curve, a dot at the present hour.
+  const line = curve.path();
+  const floor = (bottom + rainBottom) / 2;
+  marks += `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`
+    + `<path d="${line}L${last[0].toFixed(1)},${floor.toFixed(1)}L${points[0][0].toFixed(1)},${floor.toFixed(1)}Z" fill="url(#fade)"/>`
+    + `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="${compact ? 2.25 : 2.75}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const dot = (x, y, r, fill, ring) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
+  marks += dot(points[0][0], points[0][1], compact ? 3.5 : 4.5, 'var(--accent)', 'var(--sys-surface-container-low)');
+  boxes.push({ x0: points[0][0] - 6, x1: points[0][0] + 6, y0: points[0][1] - 6, y1: points[0][1] + 6, margin: 1 });
+  // Sunrise and sunset on the curve, with their times.
+  const suns = [];
+  if (withSun) {
+    const startMillis = new Date(hourly[0].time).getTime();
+    for (const day of daily) {
+      for (const time of [day.sunrise, day.sunset]) {
+        if (!time) continue;
+        const x = xOf((new Date(time).getTime() - startMillis) / 3600000);
+        if (x < points[0][0] + 10 || x > last[0] - 2) continue;
+        suns.push([x, curve.at(x), hhmm(time)]);
+      }
+    }
+  }
+  const baseline = height - 1;
+  texts += label('Now', '', '550 11px', [[xOf(0) - 3, baseline, 'start']], 14);
+  for (const [x, y, text] of suns) {
+    const time = label(text, 'sun', '650 11px', [[nudge(x), baseline, anchorOf(x)]], 6);
+    if (!time) continue;
+    texts += time;
+    marks += `<line x1="${x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(baseline - 13).toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1.25" stroke-dasharray="1.5 3" stroke-linecap="round"/>`
+      + dot(x, y, 3.25, 'var(--sys-surface-container-low)', 'var(--ink-soft)');
+    boxes.push({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5, margin: 1 }, { x0: x - 1, x1: x + 1, y0: y, y1: baseline - 12, margin: 2 });
+  }
+  // Hours: every few hours after "Now".
+  const every = step * 3 >= 30 ? 3 : step * 4 >= 30 ? 4 : 6;
+  hourly.forEach((hour, index) => {
+    if (index > 0 && Number(hour.time.slice(11, 13)) % every === 0) {
+      const x = xOf(index);
+      texts += label(hour.time.slice(11, 13), '', '550 11px', [[nudge(x), baseline, anchorOf(x)]], 9);
+    }
+  });
+  // The highest and lowest temperature where they occur; the present one is the big number.
+  const highIndex = temps.indexOf(high), lowIndex = temps.lastIndexOf(low);
+  if (high - low >= 1) {
+    if (highIndex > 0) {
+      const [x, y] = points[highIndex];
+      texts += label(degrees(high), 'extreme', '650 12px', around(x, y), 8);
+    }
+    if (lowIndex > 0) {
+      const [x, y] = points[lowIndex];
+      texts += label(degrees(low), 'extreme', '650 12px', compact ? around(x, y) : around(x, y).reverse(), 8);
+    }
+  }
+  if (peak) {
+    const x = xOf(peak.index);
+    texts += label(`${peak.chance}%`, 'rain', '650 11px',
+      [[nudge(x), peak.y - 4, anchorOf(x)], [x + 10, peak.y + 4, 'start'], [x - 10, peak.y + 4, 'end']]);
+  }
+  chart.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${marks}${texts}</svg>`;
+}
+</script>
+</body>
+</html>

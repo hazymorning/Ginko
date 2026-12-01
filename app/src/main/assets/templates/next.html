@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="widget-refresh" content="60">
+<style>
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors,
+   big heavy numbers, small quiet labels. */
+:root {
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
+  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --ink: var(--sys-on-surface);
+  --ink-soft: var(--sys-on-surface-variant);
+  --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
+  --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
+  --on-control: var(--sys-on-secondary-container);
+  --accent: var(--sys-primary);
+  --radius: var(--sys-widget-radius, 28px);
+  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  --pad: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+  }
+}
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.panel {
+  position: fixed;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  overflow: hidden;
+  container-type: size;
+}
+.content {
+  position: absolute;
+  inset: 0;
+  padding: var(--pad);
+  box-sizing: border-box;
+}
+.hero {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.num { font-variant-numeric: tabular-nums; }
+.icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
+[hidden] { display: none !important; }
+</style>
+<style>
+  .content { display: flex; flex-direction: column; gap: 12px; }
+  .head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .next { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .when { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  .countdown { margin: 10px 0 11px; white-space: nowrap; }
+  .countdown span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
+  .title { font-size: 17px; font-weight: 650; line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+  .meta { font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .place { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .place span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .place .icon { font-size: 15px; color: var(--ink-faint); }
+  .add { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--control); color: var(--on-control); display: grid; place-items: center; }
+  .add .icon { font-size: 20px; }
+  .now { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; min-width: 0; }
+  .now span { overflow: hidden; text-overflow: ellipsis; }
+  .now i { flex: 0 0 34px; height: 4px; border-radius: 2px; background: var(--hairline); position: relative; overflow: hidden; }
+  .now i b { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 2px; }
+  .timeline { position: relative; height: 30px; flex: none; }
+  .timeline .track { position: absolute; left: 0; right: 0; top: 4px; height: 8px; border-radius: 4px; background: var(--hairline); }
+  .timeline .block { position: absolute; top: 4px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink-soft) 55%, transparent); }
+  .timeline .block.main { background: var(--accent); }
+  .timeline .tick { position: absolute; top: 18px; transform: translateX(-50%); font-size: 10.5px; font-weight: 550; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .timeline .tick:first-of-type { transform: none; }
+  .later { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; border-top: 1px solid var(--hairline); padding-top: 6px; }
+  .row { flex: none; display: grid; grid-template-columns: 4.3em minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 5px 0; }
+  .row-time { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row-time.all-day { font-weight: 550; color: var(--ink-soft); }
+  .row-title { font-size: 14px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-day { font-size: 12px; font-weight: 550; color: var(--ink-faint); white-space: nowrap; }
+  .chips { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+  .chip { flex: 0 1 auto; min-width: 0; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 12px; background: var(--control); color: var(--on-control);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compact { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-width: 0; }
+  .compact .big { white-space: nowrap; }
+  .compact .big span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
+  .compact small { font-size: 11.5px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 14px; box-sizing: border-box; text-align: center; line-height: 1.3; }
+  .empty .icon { font-size: 28px; color: var(--accent); }
+  .empty .add-event { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px 8px 10px; border-radius: 18px; font-size: 13px; }
+  .empty .add-event .icon { font-size: 18px; color: var(--on-control); }
+  .empty strong { font-size: 15px; font-weight: 650; display: block; }
+  .empty span { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; }
+  [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
+  [data-w="1"] .empty { flex-direction: column; gap: 5px; padding: 6px; text-align: center; }
+  [data-w="1"] .empty strong { font-size: 11.5px; }
+  [data-w="1"] .empty .icon { font-size: 24px; }
+  .week { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--hairline); padding-top: 10px; }
+  .week div { display: flex; flex-direction: column; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .week small { font-size: 10.5px; font-weight: 600; color: var(--ink-faint); }
+  .week b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 650; }
+  .week .today b { background: var(--accent); color: var(--sys-on-primary); }
+  .week i { display: flex; gap: 3px; height: 5px; }
+  .week i u { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); }
+
+  [data-layout="tiny"] { --pad: 6px; justify-content: center; }
+  [data-layout="bar"] { --pad: 8px 16px 8px 18px; flex-direction: row; align-items: center; gap: 14px; }
+  [data-layout="bar"] .compact { flex: none; gap: 5px; }
+  [data-layout="bar"] .side { flex: 1 1 auto; min-width: 0; }
+  [data-layout="bar"] .title { -webkit-line-clamp: 1; font-size: 15px; }
+  [data-layout="bar"] .meta { margin-top: 4px; font-size: 12px; }
+  [data-layout="column"] { --pad: 12px 8px; justify-content: center; }
+  [data-layout="column"] .title { font-size: 13px; text-align: center; -webkit-line-clamp: 4; }
+  [data-layout="square"] { --pad: 14px 14px 12px; }
+  [data-layout="square"] .countdown { margin: 9px 0 10px; }
+  [data-layout="square"] .title { font-size: 15px; }
+  [data-layout="square"] .meta { font-size: 12px; }
+  [data-layout="wide"] { --pad: 14px 16px; flex-direction: row; gap: 16px; }
+  [data-layout="wide"] .head { flex: 1 1 auto; min-width: 0; }
+  [data-layout="wide"] .side { flex: 0 0 38%; display: flex; flex-direction: column; justify-content: center; gap: 6px; border-left: 1px solid var(--hairline); padding-left: 14px; min-width: 0; }
+  [data-layout="wide"] .side .label { font-size: 12px; font-weight: 550; color: var(--ink-faint); }
+  [data-layout="wide"] .side .row-time { font-size: 13px; color: var(--accent); }
+  [data-layout="wide"] .side .row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  [data-layout="tall"], [data-layout="large"], [data-layout="poster"] { --pad: 18px 18px 12px; }
+  [data-layout="large"] .title, [data-layout="poster"] .title { font-size: 19px; }
+  [data-layout="large"] .meta, [data-layout="poster"] .meta { font-size: 14px; }
+  [data-layout="tall"] .title { font-size: 16px; }
+  [data-layout="tall"] .row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
+  [data-layout="tall"] .row-time { font-size: 12px; color: var(--accent); }
+  [data-layout="tall"] .row-day { display: none; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="content" id="content"></div>
+</main>
+<script>
+// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+const ICONS = {
+  'event_available': 'm433-313 163-163q9-9 21-8.5t21 9.5q9 9 9 21.2 0 12.19-9 20.8L454-249q-9 9-21 9t-21-9l-96-95q-9-8.61-9-20.8 0-12.2 9-21.2t21-8.5q12 .5 21 8.5l75 73ZM180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm0-490h600v-130H180v130Zm0 0v-130 130Z',
+  'calendar_month': 'M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm0-490h600v-130H180v130Zm0 0v-130 130Zm300 230q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z',
+  'add': 'M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z',
+  'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
+};
+// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
+const VW = widget.width, VH = widget.height;
+// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
+const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
+const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
+document.documentElement.dataset.w = WC;
+document.documentElement.dataset.h = HC;
+const locale = widget.locale;
+const now = new Date(widget.now);
+const CAP = 0.716; // cap height of Google Sans Flex in em
+const svg = (name, cls = 'icon') =>
+  `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// A system color as RRGGBB for /app-icon/…?tint=, or null.
+const tintOf = (name) => {
+  const value = cssVar(name);
+  return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
+};
+const minus = (text) => text.replace('-', '−');
+const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const text = (element, value) => { element.textContent = value; return element; };
+const make = (tag, cls, content) => {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (content !== undefined) element.textContent = content;
+  return element;
+};
+// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
+const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
+// The font size at which single-line text fits into width × height (height by cap height).
+function fitSize(element, width, height, lines = 1, gap = 0.18) {
+  element.style.fontSize = '100px';
+  const natural = Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+  const byWidth = 100 * width / natural;
+  const byHeight = height / (lines * CAP + (lines - 1) * gap);
+  return Math.max(8, Math.min(byWidth, byHeight));
+}
+const content = document.getElementById('content');
+const panel = document.querySelector('.panel');
+const layout =
+  HC === 1 ? (WC === 1 ? 'tiny' : 'bar')
+  : WC === 1 ? 'column'
+  : HC === 2 ? (WC === 2 ? 'square' : 'wide')
+  : WC === 2 ? 'tall'
+  : HC === 3 ? 'large' : 'poster';
+content.dataset.layout = layout;
+const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+const shortDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+const calendarAt = (date) => 'url:content://com.android.calendar/time/' + date.getTime();
+const eventAction = (event) => 'url:content://com.android.calendar/events/' + event.id;
+const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+// All-day events are dates and start at local midnight; one that began before today counts as today.
+const startOf = (event) => {
+  const start = new Date(event.allDay ? event.start + 'T00:00:00' : event.start);
+  return event.allDay && start < dayStart(now) ? dayStart(now) : start;
+};
+const endOf = (event) => new Date(event.allDay ? event.end + 'T00:00:00' : event.end);
+const daysFromToday = (date) => Math.round((dayStart(date) - dayStart(now)) / 86400000);
+// "Today" and "Tomorrow" in the device's language, like the weekdays.
+const relativeDay = (days) => {
+  const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
+  return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+};
+const todayName = relativeDay(0), tomorrowName = relativeDay(1);
+const dayName = (date, long = true) => {
+  const days = daysFromToday(date);
+  if (days === 0) return todayName;
+  if (days === 1) return tomorrowName;
+  return days < 7 && long ? weekdayLong.format(date) : shortDate.format(date);
+};
+const titleOf = (event) => (event.title && event.title.trim()) || '(No title)';
+const minutesUntil = (date) => Math.round((date - now) / 60000);
+const action = (element, value, label) => {
+  element.dataset.action = value;
+  element.setAttribute('aria-label', label);
+  return element;
+};
+
+function message(icon, title, short, detail, value, label, withAdd = false) {
+  content.innerHTML = `<div class="empty">${svg(icon)}<div><strong></strong><span></span></div></div>`;
+  text(content.querySelector('strong'), WC === 1 ? short : title);
+  text(content.querySelector('span'), detail);
+  action(panel, value, label);
+  // A free week: a button for a new event where there is room for it.
+  if (withAdd && HC >= 2 && WC >= 2) {
+    const add = make('div', 'chip add-event');
+    add.innerHTML = svg('add') + '<span>New event</span>';
+    add.dataset.action = 'intent';
+    add.dataset.intentAction = 'android.intent.action.INSERT';
+    add.dataset.intentData = 'content://com.android.calendar/events';
+    add.setAttribute('aria-label', 'New event');
+    content.querySelector('.empty').append(add);
+  }
+}
+
+// "in 25 min", "in 2 hr 10 min", "in 5 hr", or the day.
+function countdown(start) {
+  const minutes = minutesUntil(start);
+  if (daysFromToday(start) > 0) return dayName(start);
+  if (minutes < 1) return 'Now';
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  if (hours < 3 && rest > 0) return `in ${hours} hr ${rest} min`;
+  return `in ${Math.round(minutes / 60)} hr`;
+}
+// The same for one cell: a big part and a small one.
+function compactCountdown(event) {
+  const start = startOf(event);
+  const minutes = minutesUntil(start);
+  const days = daysFromToday(start);
+  if (event.allDay) return [days === 0 ? todayName : days === 1 ? tomorrowName : weekdayShort.format(start).replace('.', ''), 'All day'];
+  if (days > 0) return days === 1 ? [clock.format(start), tomorrowName] : [weekdayShort.format(start).replace('.', ''), clock.format(start)];
+  if (minutes < 1) return ['Now', clock.format(start)];
+  if (minutes < 60) return [String(minutes), 'min'];
+  return [`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`, 'hr'];
+}
+
+const events = widget.events;
+if (events === null) {
+  message('calendar_month', 'Show events', 'Calendar', 'Tap to allow calendar access', 'url:ginko://permission/calendar', 'Allow calendar access');
+} else {
+  const lastsUntilToday = (event) => event.allDay && dayStart(endOf(event)) > dayStart(now);
+  const upcoming = events.filter((event) => startOf(event) > now || lastsUntilToday(event));
+  const timed = upcoming.filter((event) => !event.allDay);
+  const allDay = upcoming.filter((event) => event.allDay);
+  const running = events.filter((event) => !event.allDay && startOf(event) <= now && endOf(event) > now);
+  const next = timed[0] || allDay[0];
+  if (!next) {
+    message('event_available', 'No events', 'Free', 'in the next 7 days', calendarAt(now), 'Open calendar', true);
+  } else {
+    render(next, upcoming.filter((event) => event !== next), running, allDay);
+  }
+}
+
+function render(next, rest, running, allDay) {
+  const start = startOf(next);
+  action(panel, eventAction(next), 'Open event: ' + titleOf(next));
+  if (layout === 'tiny' || layout === 'column' || layout === 'bar') {
+    const [big, small] = WC === 4 && layout === 'bar'
+      ? [
+        next.allDay ? dayName(start) : countdown(start),
+        // On a later day the countdown already is the day.
+        next.allDay ? 'All day' : (daysFromToday(start) > 0 ? '' : dayName(start) + ' · ') + clock.format(start),
+      ]
+      : compactCountdown(next);
+    const compact = make('div', 'compact');
+    const number = make('div', 'big hero');
+    number.append(make('span', '', big));
+    compact.append(number, make('small', '', small));
+    if (WC === 4 && layout === 'bar') compact.style.alignItems = 'flex-start';
+    // An all-day event in a short row: the day, and the title below it instead of "All day".
+    const titleBelow = layout === 'bar' && WC < 4 && next.allDay;
+    if (titleBelow) {
+      compact.lastChild.textContent = titleOf(next);
+      compact.style.alignItems = 'flex-start';
+      compact.style.flex = '1 1 auto';
+      compact.style.minWidth = '0';
+      compact.lastChild.style.cssText = 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--ink);';
+      content.append(compact);
+    } else if (layout === 'bar') {
+      const side = make('div', 'side');
+      const where = (next.location || '').trim();
+      // On a later day the compact part already shows the time.
+      const timeShown = WC === 4 || next.allDay || daysFromToday(start) > 0;
+      const meta = timeShown ? where : clock.format(start) + (where ? ' · ' + where : '');
+      side.append(make('div', 'title', titleOf(next)));
+      if (meta) side.append(make('div', 'meta', meta));
+      content.append(compact, side);
+    } else {
+      content.append(compact);
+      if (layout === 'column') content.append(make('div', 'title', titleOf(next)));
+    }
+    fonts.then(() => {
+      const box = content.getBoundingClientRect();
+      const width = titleBelow ? box.width - 36 : layout === 'bar' ? (WC === 4 ? box.width * 0.5 : Math.min(box.width * 0.42, 120)) : box.width - 12;
+      const height = layout === 'column' ? 46 : layout === 'tiny' || titleBelow ? box.height * 0.4 : WC === 4 ? box.height * 0.42 : box.height * 0.5;
+      number.style.fontSize = fitSize(number, width, height).toFixed(1) + 'px';
+    });
+    return;
+  }
+
+  // The event: when, the countdown, title and place.
+  const head = make('div', 'head');
+  const box = make('div', 'next');
+  const days = daysFromToday(start);
+  const when = next.allDay ? 'All day'
+    : days > 0 ? clock.format(start)
+    : (WC <= 2 ? '' : todayName + ' · ') + clock.format(start);
+  box.append(make('div', 'when', when));
+  const hero = make('div', 'countdown hero');
+  hero.append(make('span', '', next.allDay ? dayName(start) : countdown(start)));
+  box.append(hero, make('div', 'title', titleOf(next)));
+  const metaParts = [];
+  if (!next.allDay) metaParts.push(clock.format(start) + '–' + clock.format(endOf(next)));
+  const location = (next.location || '').trim();
+  if (location && (layout === 'large' || layout === 'poster' || layout === 'tall')) {
+    const place = make('div', 'meta place');
+    place.innerHTML = svg('location_on_fill') + '<span></span>';
+    text(place.lastChild, location);
+    action(place, 'url:geo:0,0?q=' + encodeURIComponent(location), 'Show location on map');
+    if (metaParts.length) box.append(make('div', 'meta', metaParts.join(' · ')));
+    box.append(place);
+  } else {
+    if (location) metaParts.push(location);
+    if (metaParts.length) box.append(make('div', 'meta', metaParts.join(' · ')));
+  }
+  head.append(box);
+  if (layout !== 'square') {
+    const add = make('div', 'add');
+    add.innerHTML = svg('add');
+    add.dataset.action = 'intent';
+    add.dataset.intentAction = 'android.intent.action.INSERT';
+    add.dataset.intentData = 'content://com.android.calendar/events';
+    add.setAttribute('aria-label', 'New event');
+    head.append(add);
+  }
+  content.append(head);
+
+  // 4 × 2: the event after it beside it.
+  if (layout === 'wide' && VW >= 340) {
+    const after = rest[0];
+    if (after) {
+      const side = make('div', 'side');
+      const when = startOf(after);
+      const label = daysFromToday(when) === 0 ? '' : dayName(when, false) + ' · ';
+      side.append(make('div', 'label', 'After that'), make('div', 'row-time', label + (after.allDay ? 'All day' : clock.format(when))), make('div', 'row-title', titleOf(after)));
+      action(side, eventAction(after), 'Open event: ' + titleOf(after));
+      content.append(side);
+    }
+  }
+
+  if (layout === 'large' || layout === 'poster' || layout === 'tall') {
+    // What is going on right now, with how much of it is left.
+    const current = running[0];
+    if (current && current !== next) {
+      const line = make('div', 'now');
+      const share = Math.min(1, Math.max(0, (now - startOf(current)) / (endOf(current) - startOf(current))));
+      line.innerHTML = `<i><b style="width:${(share * 100).toFixed(0)}%"></b></i><span></span>`;
+      text(line.lastChild, `Now: ${titleOf(current)} · until ${clock.format(endOf(current))}`);
+      action(line, eventAction(current), 'Open event: ' + titleOf(current));
+      content.append(line);
+    }
+    // The next twelve hours: when there is something on.
+    if (WC >= 3) {
+      const hours = 12, span = hours * 3600000, from = now.getTime();
+      const line = make('div', 'timeline');
+      line.innerHTML = '<div class="track"></div>';
+      for (const event of [...running, ...rest, next]) {
+        if (event.allDay) continue;
+        const a = Math.max(startOf(event).getTime(), from), b = Math.min(endOf(event).getTime(), from + span);
+        if (b <= a) continue;
+        const block = make('div', 'block' + (event === next ? ' main' : ''));
+        block.style.left = ((a - from) / span * 100).toFixed(2) + '%';
+        block.style.width = Math.max(1.5, (b - a) / span * 100).toFixed(2) + '%';
+        line.append(block);
+      }
+      const first = new Date(from);
+      first.setMinutes(0, 0, 0);
+      for (let hour = 0; hour <= hours; hour += 3) {
+        const at = new Date(first.getTime() + hour * 3600000);
+        const position = (at - from) / span;
+        if (position < 0.04 || position > 0.97) continue;
+        const tick = make('div', 'tick', String(at.getHours()).padStart(2, '0'));
+        tick.style.left = (position * 100).toFixed(2) + '%';
+        line.append(tick);
+      }
+      const label = make('div', 'tick', 'Now');
+      label.style.left = '0';
+      line.insertBefore(label, line.children[1]);
+      // Only when something happens in these hours.
+      if (line.querySelector('.block')) content.append(line);
+    }
+    // Further events: the day once, at its first event.
+    const list = make('div', 'later');
+    let shownDay = daysFromToday(start);
+    for (const event of rest.filter((event) => !event.allDay || event !== next)) {
+      const when = startOf(event);
+      const row = make('div', 'row');
+      const time = make('span', 'row-time' + (event.allDay ? ' all-day' : ''), event.allDay ? 'All day' : clock.format(when));
+      const day = daysFromToday(when) !== shownDay ? (daysFromToday(when) === 0 ? todayName : dayName(when, false)) : '';
+      shownDay = daysFromToday(when);
+      if (layout === 'tall' && daysFromToday(when) !== 0) time.textContent = dayName(when, false) + ' · ' + time.textContent;
+      row.append(time, make('span', 'row-title', titleOf(event)), make('span', 'row-day', day));
+      action(row, eventAction(event), 'Open event: ' + titleOf(event));
+      list.append(row);
+    }
+    if (list.children.length) content.append(list);
+    // The week ahead: a dot per event and day.
+    if (layout !== 'tall' && VH >= 330) {
+      const week = make('div', 'week');
+      const days = [...Array(7)].map((_, index) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + index));
+      for (const [index, day] of days.entries()) {
+        const count = widget.events.filter((event) => {
+          const from = dayStart(startOf(event)), to = endOf(event);
+          return from <= day && (event.allDay ? to > day : dayStart(to) >= day && to > day);
+        }).length;
+        const cell = make('div', index === 0 ? 'today' : '');
+        cell.append(make('small', '', weekdayShort.format(day).replace('.', '').slice(0, 2)), make('b', '', String(day.getDate())));
+        const dots = make('i');
+        for (let dot = 0; dot < Math.min(count, 3); dot += 1) dots.append(make('u'));
+        cell.append(dots);
+        cell.dataset.action = calendarAt(new Date(day.getTime() + 8 * 3600000));
+        cell.setAttribute('aria-label', 'Open calendar on ' + shortDate.format(day));
+        week.append(cell);
+      }
+      content.append(week);
+    }
+  }
+
+  // Sizes once the font is there: the countdown as wide as its space; rows that do not fit go.
+  fonts.then(() => {
+    const room = box.getBoundingClientRect().width;
+    const sizes = { square: [40, 32], wide: [44, 36], tall: [42, 34], large: [56, 44], poster: [60, 48] }[layout] || [44, 36];
+    hero.style.fontSize = Math.min(sizes[0] / CAP * CAP, fitSize(hero, room, sizes[1])).toFixed(1) + 'px';
+    const list = content.querySelector('.later');
+    if (list) {
+      const bottom = list.getBoundingClientRect().bottom;
+      for (const row of [...list.children].reverse()) {
+        if (row.getBoundingClientRect().bottom <= bottom + 0.5) break;
+        row.remove();
+      }
+      if (!list.children.length) list.remove();
+    }
+  });
+}
+</script>
+</body>
+</html>

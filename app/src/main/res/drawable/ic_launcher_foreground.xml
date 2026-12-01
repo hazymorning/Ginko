@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget among app icons on a home screen grid, inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F2F6F8"
+        android:pathData="M39.75,31H51.75A8.75,8.75 0,0 1,60.5 39.75V51.75A8.75,8.75 0,0 1,51.75 60.5H39.75A8.75,8.75 0,0 1,31 51.75V39.75A8.75,8.75 0,0 1,39.75 31Z" />
+    <path
+        android:fillColor="#91AFC3"
+        android:pathData="M64,37.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M64,54a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M31,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M47.5,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M64,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z" />
+</vector>

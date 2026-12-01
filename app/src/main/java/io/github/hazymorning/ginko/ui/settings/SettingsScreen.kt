@@ -1,0 +1,403 @@
+package io.github.hazymorning.ginko.ui.settings
+
+import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.settings.HomeAssistantSettings
+import io.github.hazymorning.ginko.ui.common.BackButton
+import io.github.hazymorning.ginko.ui.common.FieldShape
+import io.github.hazymorning.ginko.ui.common.Group
+import io.github.hazymorning.ginko.ui.common.GroupCard
+import io.github.hazymorning.ginko.ui.common.GroupItem
+import io.github.hazymorning.ginko.ui.common.GroupSwitchItem
+import io.github.hazymorning.ginko.ui.common.GroupTitle
+import io.github.hazymorning.ginko.ui.common.Loader
+import io.github.hazymorning.ginko.ui.common.screenBarColors
+import io.github.hazymorning.ginko.ui.common.withoutBottom
+import kotlinx.coroutines.launch
+
+/** The settings as connected groups: weather, Home Assistant, updates, and about the app. */
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onSignIn: (String) -> Unit,
+    onOpenPrivacy: () -> Unit,
+    /** Opens the place dialog right away, for a weather widget's "choose place" tap. */
+    openPlace: Boolean = false,
+    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val blocked by viewModel.liveServiceBlocked.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val background = MaterialTheme.colorScheme.background
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = { BackButton(onBack) },
+                colors = screenBarColors(background),
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding.withoutBottom())
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = padding.calculateBottomPadding() + 32.dp),
+        ) {
+            GroupTitle(stringResource(R.string.settings_section_weather))
+            PlaceSection(viewModel, settings.place, openPlace)
+            GroupTitle(stringResource(R.string.settings_ha_title))
+            HomeAssistantSection(viewModel, settings.homeAssistant, onSignIn)
+            GroupTitle(stringResource(R.string.settings_section_updates))
+            Group {
+                GroupSwitchItem(
+                    index = 0,
+                    count = 2,
+                    headline = stringResource(R.string.settings_live_updates),
+                    checked = settings.liveUpdates,
+                    onCheckedChange = viewModel::setLiveUpdates,
+                    icon = R.drawable.ic_update,
+                    supporting = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.settings_live_updates_text))
+                            if (blocked && settings.liveUpdates) {
+                                Text(
+                                    stringResource(R.string.settings_live_updates_blocked),
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                )
+                            }
+                        }
+                    },
+                )
+                BatteryOptimization(index = 1, count = 2)
+            }
+            GroupTitle(stringResource(R.string.settings_section_about))
+            About(onOpenPrivacy)
+        }
+    }
+}
+
+/** The installed version with the release page, the privacy summary, and the credits. */
+@Composable
+private fun About(onOpenPrivacy: () -> Unit) {
+    val context = LocalContext.current
+    Group {
+        GroupItem(
+            index = 0,
+            count = 3,
+            headline = stringResource(R.string.settings_about_version, stringResource(R.string.app_version)),
+            supporting = stringResource(R.string.settings_about_updates),
+            icon = R.drawable.ic_info,
+            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, RELEASES_URL.toUri())) },
+            trailing = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+        )
+        GroupItem(
+            index = 1,
+            count = 3,
+            headline = stringResource(R.string.privacy_title),
+            supporting = stringResource(R.string.settings_privacy_text),
+            icon = R.drawable.ic_privacy,
+            onClick = onOpenPrivacy,
+            trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+        )
+        GroupItem(
+            index = 2,
+            count = 3,
+            headline = stringResource(R.string.settings_about_licenses),
+            supporting = stringResource(R.string.settings_about_credits),
+            icon = R.drawable.ic_license,
+        )
+    }
+}
+
+private const val RELEASES_URL = "https://github.com/hazymorning/Ginko/releases/latest"
+
+@Composable
+private fun BatteryOptimization(index: Int, count: Int) {
+    val context = LocalContext.current
+    var exempt by remember { mutableStateOf(false) }
+    // The user changes this in the system settings, so it is read again on every return.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        exempt = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    }
+    GroupItem(
+        index = index,
+        count = count,
+        headline = stringResource(R.string.settings_battery),
+        supporting =
+            stringResource(
+                if (exempt) R.string.settings_battery_exempt else R.string.settings_battery_optimized,
+            ),
+        // While Android may delay updates, the hint stands out a little.
+        supportingColor = if (exempt) Color.Unspecified else MaterialTheme.colorScheme.tertiary,
+        icon = R.drawable.ic_energy,
+        onClick = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
+        trailing = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+    )
+}
+
+@Composable
+private fun HomeAssistantSection(
+    viewModel: SettingsViewModel,
+    stored: HomeAssistantSettings?,
+    onSignIn: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    // Saved, because the permission dialog can outlive this composition, across a rotation for one.
+    var pending by rememberSaveable { mutableStateOf<NetworkAction?>(null) }
+    val runNow: (NetworkAction) -> Unit = { action ->
+        when (action) {
+            NetworkAction.DISCOVER -> viewModel.discover()
+            NetworkAction.SIGN_IN -> viewModel.prepareSignIn()
+            NetworkAction.TEST -> viewModel.test()
+            NetworkAction.SAVE -> viewModel.save()
+        }
+    }
+    // Android 17: the local network, searching it included, needs ACCESS_LOCAL_NETWORK. Whatever
+    // the answer, the action runs; a refusal then shows as a clear error.
+    val localNetwork =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            pending?.let(runNow)
+            pending = null
+        }
+    val run: (NetworkAction) -> Unit = { action ->
+        scope.launch {
+            val ask =
+                if (action == NetworkAction.DISCOVER) {
+                    viewModel.discoveryNeedsPermission()
+                } else {
+                    viewModel.needsLocalNetworkPermission()
+                }
+            if (ask) {
+                pending = action
+                localNetwork.launch(LOCAL_NETWORK_PERMISSION)
+            } else {
+                runNow(action)
+            }
+        }
+    }
+    // The navigation callback stays in the screen, so a configuration change cannot leave a stale one.
+    LaunchedEffect(viewModel.signInTarget) {
+        viewModel.signInTarget?.let { target ->
+            viewModel.signInOpened()
+            onSignIn(target)
+        }
+    }
+    Group {
+        if (stored != null) {
+            GroupItem(
+                index = 0,
+                count = 2,
+                headline =
+                    if (stored.userName.isNullOrBlank()) {
+                        stringResource(R.string.settings_ha_connected, stored.url)
+                    } else {
+                        stringResource(R.string.settings_ha_connected_as, stored.url, stored.userName)
+                    },
+                icon = R.drawable.ic_home,
+            )
+            GroupItem(
+                index = 1,
+                count = 2,
+                headline = stringResource(R.string.settings_ha_sign_out),
+                icon = R.drawable.ic_logout,
+                onClick = viewModel::signOut,
+            )
+        } else {
+            val servers = viewModel.servers
+            val count = servers.size + 3
+            GroupItem(
+                index = 0,
+                count = count,
+                headline = stringResource(R.string.settings_ha_not_connected),
+                supporting = stringResource(R.string.settings_ha_text),
+                icon = R.drawable.ic_home,
+            )
+            servers.forEachIndexed { index, server ->
+                GroupItem(
+                    index = index + 1,
+                    count = count,
+                    headline = server.name,
+                    supporting = server.url,
+                    icon = R.drawable.ic_dns,
+                    onClick = { viewModel.select(server) },
+                    trailing =
+                        if (viewModel.url.trim() == server.url) {
+                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                        } else {
+                            null
+                        },
+                )
+            }
+            DiscoveryItem(viewModel, index = servers.size + 1, count = count) { run(NetworkAction.DISCOVER) }
+            GroupCard(index = count - 1, count = count) {
+                OutlinedTextField(
+                    value = viewModel.url,
+                    onValueChange = { viewModel.url = it },
+                    label = { Text(stringResource(R.string.settings_ha_url)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    shape = FieldShape,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { run(NetworkAction.SIGN_IN) }) {
+                        Text(stringResource(R.string.settings_ha_sign_in))
+                    }
+                    TextButton(onClick = { viewModel.tokenEntry = !viewModel.tokenEntry }) {
+                        Text(stringResource(R.string.settings_ha_with_token))
+                    }
+                }
+                if (viewModel.tokenEntry) TokenEntry(viewModel, run)
+            }
+        }
+    }
+    Status(viewModel.status)
+}
+
+/** Searching the local network for Home Assistant, and what the search found. */
+@Composable
+private fun DiscoveryItem(viewModel: SettingsViewModel, index: Int, count: Int, onDiscover: () -> Unit) {
+    when (val state = viewModel.discoveryState) {
+        SettingsViewModel.DiscoveryState.Running -> {
+            GroupItem(
+                index = index,
+                count = count,
+                headline = stringResource(R.string.settings_ha_searching),
+                icon = R.drawable.ic_wifi_find,
+                trailing = { Loader(size = 20.dp) },
+            )
+        }
+
+        SettingsViewModel.DiscoveryState.Idle -> {
+            GroupItem(
+                index = index,
+                count = count,
+                headline = stringResource(R.string.settings_ha_search),
+                icon = R.drawable.ic_wifi_find,
+                onClick = onDiscover,
+            )
+        }
+
+        SettingsViewModel.DiscoveryState.Done, SettingsViewModel.DiscoveryState.Failed -> {
+            val nothing =
+                when {
+                    viewModel.servers.isNotEmpty() -> null
+
+                    state == SettingsViewModel.DiscoveryState.Failed -> stringResource(
+                        R.string.settings_ha_search_failed,
+                    )
+
+                    else -> stringResource(R.string.settings_ha_none_found)
+                }
+            GroupItem(
+                index = index,
+                count = count,
+                headline = stringResource(R.string.settings_ha_search_again),
+                supporting = nothing,
+                icon = R.drawable.ic_wifi_find,
+                onClick = onDiscover,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Status(status: HomeAssistantStatus) {
+    val (text, color) =
+        when (status) {
+            HomeAssistantStatus.Idle -> return
+
+            HomeAssistantStatus.Working -> {
+                stringResource(R.string.settings_ha_testing) to
+                    MaterialTheme.colorScheme.onSurfaceVariant
+            }
+
+            is HomeAssistantStatus.Done -> status.message to MaterialTheme.colorScheme.primary
+
+            is HomeAssistantStatus.Failed -> status.message to MaterialTheme.colorScheme.error
+        }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+    )
+}
+
+@Composable
+private fun TokenEntry(viewModel: SettingsViewModel, run: (NetworkAction) -> Unit) {
+    OutlinedSecureTextField(
+        state = viewModel.token,
+        label = { Text(stringResource(R.string.settings_ha_token)) },
+        supportingText = {
+            if (viewModel.storedTokenUnreadable) Text(stringResource(R.string.settings_ha_token_unreadable))
+        },
+        shape = FieldShape,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (viewModel.insecure) {
+        Text(
+            stringResource(R.string.settings_ha_insecure),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { run(NetworkAction.TEST) }) { Text(stringResource(R.string.settings_ha_test)) }
+        Button(onClick = { run(NetworkAction.SAVE) }) { Text(stringResource(R.string.settings_ha_save)) }
+    }
+}
+
+/** What the Home Assistant section does on the local network, possibly after Android asked for it. */
+private enum class NetworkAction { DISCOVER, SIGN_IN, TEST, SAVE }
+
+private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"

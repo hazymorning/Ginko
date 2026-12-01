@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="widget-home-assistant" content="optional">
+<style>
+/* Four tones from the wallpaper: the card, its tiles, a color for "on" and one strong accent
+   (the active scene). Hints get a small dot, controls inside tiles are circles. */
+:root {
+  --card: var(--sys-surface-container-low);
+  --tile: var(--sys-surface-container-highest);
+  --on: var(--sys-primary-container);
+  --on-ink: var(--sys-on-primary-container);
+  --accent: var(--sys-primary);
+  --on-accent: var(--sys-on-primary);
+  --ink: var(--sys-on-surface);
+  --ink-soft: var(--sys-on-surface-variant);
+  --dot: var(--sys-tertiary);
+  --alarm: var(--sys-error);
+  --hairline: color-mix(in srgb, var(--sys-on-surface) 12%, transparent);
+  --radius: var(--sys-widget-radius, 28px);
+  --tile-radius: 22px;
+  --pad: 20px;
+  --gap: 16px;
+  --hero: 64px;
+  --circle: 96px;
+  --tile-h: 60px;
+  --bulb: 36px;
+  --scene-h: 56px;
+  --control-h: 104px;
+  --knob: min(48px, calc(((100vw - 2 * var(--pad) - 8px) / 2 - 74px) / 2));
+  --light-cols: 2;
+  --scene-cols: 4;
+  --control-cols: 2;
+}
+:root[data-size="mid"] {
+  --pad: 16px; --gap: 14px; --hero: 52px; --circle: 80px; --tile-h: 56px; --bulb: 28px;
+  --scene-h: 52px; --control-h: 92px; --knob: 40px; --control-cols: 1;
+}
+:root[data-size="slim"] {
+  --pad: 14px; --gap: 12px; --hero: 40px; --circle: 58px; --tile-h: 52px; --bulb: 30px;
+  --scene-h: 50px; --control-h: 92px; --knob: 36px; --light-cols: 1; --scene-cols: 2; --control-cols: 1;
+}
+html, body { margin: 0; height: 100%; }
+body { font-family: "Google Sans Flex", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.card {
+  position: fixed; inset: 0; box-sizing: border-box; padding: var(--pad); border-radius: var(--radius);
+  background: var(--card); display: flex; flex-direction: column; gap: var(--gap); overflow: hidden;
+}
+.icon {
+  width: 1em; height: 1em; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icon.filled path:first-child { fill: currentColor; }
+.num { font-variant-numeric: tabular-nums; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
+.dot.alarm { background: var(--alarm); }
+[hidden] { display: none !important; }
+
+/* Top: read. Text straight on the card along one left edge. */
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
+.head-text { grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; }
+.place { font-size: 14px; font-weight: 450; line-height: 18px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.temps { display: flex; align-items: baseline; gap: 12px; margin-top: 3px; white-space: nowrap; }
+.hero { font-size: var(--hero); font-weight: 300; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.outdoor { font-size: 14px; font-weight: 450; color: var(--ink-soft); }
+.hint { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; white-space: nowrap; }
+.hint.below { grid-column: 1 / -1; grid-row: 3; }
+.hint .what { font-size: 15px; font-weight: 500; line-height: 20px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hint .when { font-size: 13px; font-weight: 450; color: var(--ink-soft); flex: none; }
+.count {
+  grid-column: 2; grid-row: 1 / span 2;
+  width: var(--circle); height: var(--circle); border-radius: 50%; flex: none; box-sizing: border-box;
+  background: var(--on); color: var(--on-ink); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; line-height: 1;
+}
+.count.idle { background: var(--tile); color: var(--ink-soft); }
+.count .n { font-size: calc(var(--circle) * 0.34); font-weight: 450; font-variant-numeric: tabular-nums; }
+.count .icon { font-size: calc(var(--circle) * 0.3); }
+.count .label { font-size: 13px; font-weight: 500; margin-top: calc(var(--circle) * 0.06); white-space: nowrap; }
+
+.rooms { display: flex; flex-direction: column; }
+.room {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+.room-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.room-name { font-size: 16px; font-weight: 450; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-state {
+  font-size: 13.5px; line-height: 18px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; overflow: hidden; min-width: 0;
+}
+.room-state .dot { width: 6px; height: 6px; }
+.room-state span { overflow: hidden; text-overflow: ellipsis; }
+.room-temp { font-size: 20px; font-weight: 400; flex: none; font-variant-numeric: tabular-nums; }
+.status { display: flex; align-items: center; gap: 14px; min-height: 34px; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; }
+.status .item { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.status .item span { overflow: hidden; text-overflow: ellipsis; }
+.status .icon { font-size: 16px; }
+.status .stand { margin-left: auto; flex: none; align-self: stretch; padding-left: 8px; }
+
+/* Bottom: operate. Everything is a tile. */
+.operate { display: flex; flex-direction: column; gap: var(--gap); margin-top: auto; }
+.controls { display: grid; grid-template-columns: repeat(var(--control-cols), minmax(0, 1fr)); gap: 8px; }
+.control {
+  height: var(--control-h); box-sizing: border-box; border-radius: var(--tile-radius); background: var(--tile);
+  padding: 12px 7px 7px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+}
+.control.wide { grid-column: 1 / -1; }
+.control-title { font-size: 13.5px; line-height: 18px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); }
+.control-title b { font-weight: 500; color: var(--ink); margin-right: 5px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.knob { width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--card); color: var(--ink); display: grid; place-items: center; flex: none; }
+.knob .icon { font-size: 20px; }
+.value { font-size: 21px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.lights { display: grid; grid-template-columns: repeat(var(--light-cols), minmax(0, 1fr)); gap: 8px; }
+.tile {
+  height: var(--tile-h); box-sizing: border-box; border-radius: var(--tile-radius); background: var(--tile); color: var(--ink);
+  display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; min-width: 0;
+}
+.tile .bulb {
+  width: var(--bulb); height: var(--bulb); border-radius: 50%; background: var(--card); color: var(--ink-soft);
+  display: grid; place-items: center; flex: none;
+}
+.tile .bulb .icon { font-size: calc(var(--bulb) * 0.5); }
+.tile .bulb img { width: 60%; height: 60%; }
+.tile.on { background: var(--on); color: var(--on-ink); }
+.tile.on .bulb { color: var(--on-ink); }
+.tile-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tile-name { font-size: 15px; font-weight: 500; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-state { font-size: 13px; line-height: 16px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.scenes { display: grid; grid-template-columns: repeat(var(--scene-cols), minmax(0, 1fr)); gap: 8px; }
+.scene {
+  height: var(--scene-h); box-sizing: border-box; border-radius: var(--tile-radius); background: var(--tile); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; min-width: 0;
+}
+.scene .icon { font-size: 20px; }
+.scene span { font-size: 13.5px; font-weight: 500; line-height: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene.active { background: var(--accent); color: var(--on-accent); }
+
+/* Narrow widths: the outdoor temperature moves next to "Home", the circle loses its label. */
+:root[data-size="mid"] .scene span { font-size: 12px; }
+:root[data-size="mid"] .tile { gap: 8px; padding: 0 8px 0 9px; }
+:root[data-size="mid"] .tile-name { font-size: 13.5px; }
+:root[data-size="slim"] .tile-name { font-size: 14px; }
+:root[data-size="slim"] .count .label { display: none; }
+:root[data-size="slim"] .room-name { font-size: 14.5px; }
+:root[data-size="slim"] .room-temp { font-size: 17px; }
+:root[data-size="slim"] .hint { grid-column: 1 / -1; grid-row: 3; }
+:root[data-size="slim"] .hint .when, :root[data-size="slim"] .status .item { display: none; }
+:root[data-size="slim"] .tile { gap: 9px; padding: 0 10px 0 9px; }
+/* One cell: only the circle, as large as fits. */
+:root[data-size="tiny"] .card { padding: 6px; justify-content: center; align-items: center; }
+:root[data-size="tiny"] .count .label { font-size: 11px; }
+/* Low and wide: one row of tiles. */
+:root[data-size="strip"] { --pad: 10px; --tile-h: 56px; --scene-h: 56px; }
+:root[data-size="strip"] .operate { margin: auto 0; }
+
+.message {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  text-align: center; line-height: 1.3;
+}
+.message .icon { font-size: 28px; color: var(--accent); }
+.message strong { font-size: 16px; font-weight: 500; }
+.message span { font-size: 13.5px; color: var(--ink-soft); }
+:root[data-size="tiny"] .message span { display: none; }
+:root[data-size="tiny"] .message strong { font-size: 12px; }
+/* One row: the symbol beside the two lines of text. */
+:root[data-size="strip"] .message {
+  display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center;
+  column-gap: 12px; row-gap: 2px; text-align: left;
+}
+:root[data-size="strip"] .message .icon { grid-row: span 2; align-self: center; }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <header class="head">
+    <div class="head-text">
+      <div class="place" id="place">Home</div>
+      <div class="temps"><span class="hero" id="indoor"></span><span class="outdoor" id="outdoor"></span></div>
+    </div>
+    <div class="hint" id="hint" data-action="app:io.homeassistant.companion.android" aria-label="Open Home Assistant"></div>
+    <div class="count" id="count" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
+  </header>
+  <div class="reading" id="reading">
+    <div class="rooms" id="rooms"></div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="operate" id="operate">
+    <div class="controls" id="controls">
+      <div class="control"></div><div class="control"></div>
+    </div>
+    <div class="lights" id="lights">
+      <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>
+    </div>
+    <div class="scenes" id="scenes">
+      <div class="scene"></div><div class="scene"></div><div class="scene"></div><div class="scene"></div>
+    </div>
+  </div>
+</main>
+<template id="ha">
+{%- set gone = ['unavailable', 'unknown'] -%}
+{%- set outside = 'aussen|außen|outdoor|outside|exterior|garten|garden|balkon|balcony|terrasse|terrace|patio|cpu|battery|akku|weather|wetter|forecast' -%}
+{%- set before = 'scene.ginko_lights_before' -%}
+{%- macro pack(id) -%}
+{{ {'id': id, 'name': state_attr(id, 'friendly_name') or id, 'state': states(id), 'area': area_name(id),
+    'brightness': state_attr(id, 'brightness'), 'kind': state_attr(id, 'device_class'),
+    'unit': state_attr(id, 'unit_of_measurement'), 'current': state_attr(id, 'current_temperature'),
+    'target': state_attr(id, 'temperature'), 'action': state_attr(id, 'hvac_action'),
+    'min': state_attr(id, 'min_temp'), 'max': state_attr(id, 'max_temp'), 'step': state_attr(id, 'target_temp_step'),
+    'position': state_attr(id, 'current_position'), 'features': state_attr(id, 'supported_features')} | tojson }}
+{%- endmacro -%}
+{%- macro light(s) -%}
+{{ {'id': s.entity_id, 'name': s.name, 'on': s.state == 'on', 'brightness': s.attributes.get('brightness'),
+    'area': area_name(s.entity_id), 'updated': s.last_updated.isoformat()} | tojson }}
+{%- endmacro -%}
+{%- macro climate(s) -%}
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_name(s.entity_id),
+    'current': s.attributes.get('current_temperature'), 'target': s.attributes.get('temperature'),
+    'action': s.attributes.get('hvac_action'), 'min': s.attributes.get('min_temp'),
+    'max': s.attributes.get('max_temp'), 'step': s.attributes.get('target_temp_step')} | tojson }}
+{%- endmacro -%}
+{%- macro cover(s) -%}
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_name(s.entity_id),
+    'kind': s.attributes.get('device_class'), 'position': s.attributes.get('current_position'),
+    'features': s.attributes.get('supported_features')} | tojson }}
+{%- endmacro -%}
+{%- macro reading(s) -%}
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_name(s.entity_id),
+    'unit': s.attributes.get('unit_of_measurement')} | tojson }}
+{%- endmacro -%}
+{%- macro alert(s, type) -%}
+{{ {'type': type, 'id': s.entity_id, 'name': s.name, 'kind': s.attributes.get('device_class'), 'state': s.state,
+    'area': area_name(s.entity_id), 'since': s.last_changed.isoformat()} | tojson }}
+{%- endmacro -%}
+{%- macro each(items, render) -%}[{% for s in items %}{{ render(s) }}{{ ',' if not loop.last }}{% endfor %}]{%- endmacro -%}
+{%- set temperatures = states.sensor | selectattr('attributes.device_class', 'eq', 'temperature') | rejectattr('state', 'in', gone) | list -%}
+{%- set indoor = temperatures | rejectattr('entity_id', 'search', outside) | rejectattr('name', 'search', outside, true) | list -%}
+{%- set outdoor = temperatures | selectattr('entity_id', 'search', 'aussen|außen|outdoor|outside|exterior') | list
+    + temperatures | selectattr('name', 'search', 'aussen|außen|outdoor|outside|exterior', true) | list -%}
+{%- set weather = states.weather | rejectattr('state', 'in', gone) | list -%}
+{%- set hazards = states.binary_sensor | selectattr('attributes.device_class', 'in', ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'safety'])
+    | selectattr('state', 'eq', 'on') | list -%}
+{%- set unlocked = states.lock | selectattr('state', 'in', ['unlocked', 'open', 'opening', 'jammed']) | list -%}
+{%- set openings = states.binary_sensor | selectattr('attributes.device_class', 'in', ['window', 'door', 'garage_door', 'opening'])
+    | selectattr('state', 'eq', 'on') | list -%}
+{%- set gates = states.cover | selectattr('attributes.device_class', 'in', ['garage', 'gate', 'door'])
+    | selectattr('state', 'in', ['open', 'opening']) | list -%}
+{"time": {{ now().isoformat() | tojson }},
+ "areas": {{ areas() | map('area_name') | list | tojson }},
+ "assigned": [{% for id in entities %}{{ pack(id) }}{{ ',' if not loop.last }}{% endfor %}],
+ "lightsOn": {{ states.light | selectattr('state', 'eq', 'on') | rejectattr('attributes.entity_id', 'defined') | list | count }},
+ "lights": {{ each((states.light | rejectattr('state', 'in', gone) | rejectattr('attributes.entity_id', 'defined') | sort(attribute='name'))[:60], light) }},
+ "restore": {{ (state_attr(before, 'entity_id') is not none) | tojson }},
+ "indoor": {{ each(indoor[:40], reading) }},
+ "humidities": {{ each((states.sensor | selectattr('attributes.device_class', 'eq', 'humidity') | rejectattr('state', 'in', gone)
+    | rejectattr('entity_id', 'search', outside) | list)[:40], reading) }},
+ "outdoor": {{ ((outdoor | map(attribute='state') | first) if outdoor else (weather[0].attributes.get('temperature') if weather else none))
+    | float(none) | tojson }},
+ "climates": {{ each((states.climate | rejectattr('state', 'in', gone) | sort(attribute='name'))[:20], climate) }},
+ "covers": {{ each((states.cover | selectattr('attributes.device_class', 'in', ['awning', 'blind', 'curtain', 'shade', 'shutter'])
+    | rejectattr('state', 'in', gone) | sort(attribute='name') | list)[:20], cover) }},
+ "locks": {{ each((states.lock | rejectattr('state', 'in', gone) | sort(attribute='name'))[:10], reading) }},
+ "power": {{ each((states.sensor | selectattr('attributes.device_class', 'eq', 'power') | rejectattr('state', 'in', gone) | list)[:30], reading) }},
+ "scenes": {{ each((states.scene | rejectattr('state', 'eq', 'unavailable') | rejectattr('entity_id', 'eq', before) | sort(attribute='name'))[:40], reading) }},
+ "alerts": [{% for s in hazards[:10] %}{{ alert(s, 'hazard') }},{% endfor %}{% for s in unlocked[:10] %}{{ alert(s, 'unlocked') }},{% endfor %}
+    {%- for s in (openings + gates)[:10] %}{{ alert(s, 'open') }},{% endfor %}null]}
+</template>
+<script>
+// Lucide icons (ISC License, lucide.dev), viewBox 0 0 24 24.
+const ICONS = {
+  'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'lock-open': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  'zap': '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  'rotate-cw': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  'minus': '<path d="M5 12h14"/>',
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'chevron-up': '<path d="m18 15-6-6-6 6"/>',
+  'sunrise': '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
+  'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  'lamp': '<path d="M8 2h8l4 10H4L8 2Z"/><path d="M12 12v6"/><path d="M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2H8Z"/>',
+  'square-play': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 6 4-6 4Z"/>',
+  'tv': '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+  'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  'coffee': '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  'book-open': '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  'party-popper': '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"/><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+  'sofa': '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/><path d="M12 4v9"/>',
+  'power': '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+  'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  'undo-2': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  'unplug': '<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
+  'house': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  'link': '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+};
+const icon = (name, filled = false) =>
+  `<svg class="icon${filled ? ' filled' : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+// Sizes: the concept's layout from four columns, narrower layouts below, the circle alone in one cell.
+const VW = widget.width, VH = widget.height;
+const SIZE = VW < 130 || (VH < 120 && VW < 220) ? 'tiny' : VH < 120 ? 'strip' : VW < 220 ? 'slim' : VW < 300 ? 'mid' : 'full';
+document.documentElement.dataset.size = SIZE;
+if (SIZE === 'tiny') document.documentElement.style.setProperty('--circle', Math.min(VW, VH) - 12 + 'px');
+if (SIZE === 'strip') {
+  const row = Math.max(32, Math.min(56, VH - 20));
+  for (const name of ['--tile-h', '--scene-h']) document.documentElement.style.setProperty(name, row + 'px');
+  document.documentElement.style.setProperty('--bulb', Math.min(36, row - 12) + 'px');
+}
+const locale = widget.locale;
+const now = new Date(widget.now);
+const OPEN_APP = 'app:io.homeassistant.companion.android';
+// What a tap calls, apart from the circle, whose "all lights off" stands in the markup.
+const ACTIONS = {
+  lightToggle: 'ha:light.toggle', lightsOn: 'ha:light.turn_on', lightsOff: 'ha:light.turn_off',
+  toggle: (domain) => `ha:${domain}.toggle`, scene: 'ha:scene.turn_on', script: 'ha:script.turn_on',
+  temperature: 'ha:climate.set_temperature', position: 'ha:cover.set_cover_position',
+  open: 'ha:cover.open_cover', close: 'ha:cover.close_cover', restore: 'ha:scene.turn_on',
+};
+// The lights as they were before the last "all off" (the app keeps them in this scene).
+const BEFORE = 'scene.ginko_lights_before';
+const card = document.getElementById('card');
+const $ = (id) => document.getElementById(id);
+const make = (tag, cls, text) => {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+const number = (value, digits = 1) =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value).replace('-', '−');
+const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' });
+const numeric = (value) => {
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
+const domainOf = (id) => id.split('.')[0];
+const act = (element, action, entity, label, data) => {
+  element.dataset.action = action;
+  if (entity) element.dataset.entity = entity; else delete element.dataset.entity;
+  if (data) element.dataset.data = JSON.stringify(data); else delete element.dataset.data;
+  element.setAttribute('aria-label', label);
+};
+const quiet = (element) => {
+  delete element.dataset.action;
+  delete element.dataset.entity;
+  delete element.dataset.data;
+};
+// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
+const fonts = document.fonts.load('400 20px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
+
+// "since 14:05", "since yesterday", "since 11/27"
+function since(iso) {
+  const time = new Date(iso);
+  const day = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((day(now) - day(time)) / 86400000);
+  if (days <= 0) return 'since ' + clock.format(time);
+  return days === 1 ? 'since yesterday' : 'since ' + dayMonth.format(time);
+}
+// "Hallway light" and "Licht Flur" are "Hallway" and "Flur" on a tile (device words in English or German).
+function shortName(name) {
+  return name.replace(/\b(licht|lichter|light|lights|lampe|lamp|schalter|switch|steckdose|plug|heizung|heating|thermostat|klima|climate|rollo|rollos|rollladen|shade|shades|shutter|shutters|jalousie|blind|blinds|markise|awning|vorhang|curtain|curtains|szene|scene|schloss|lock|sensor)\b/gi, '')
+    .replace(/\s{2,}/g, ' ').trim() || name;
+}
+
+function message(iconName, title, detail, action, label) {
+  card.replaceChildren();
+  const box = make('div', 'message');
+  box.innerHTML = icon(iconName);
+  box.append(make('strong', '', title), make('span', '', detail));
+  card.append(box);
+  card.dataset.action = action;
+  card.setAttribute('aria-label', label);
+}
+
+function render(ha) {
+  const areaRank = new Map(ha.areas.map((name, index) => [name, index]));
+  const byArea = (a, b) => (areaRank.get(a.area) ?? 1e3) - (areaRank.get(b.area) ?? 1e3);
+  const assigned = new Map(ha.assigned.map((entity) => [entity.id, entity]));
+  const stale = now - new Date(ha.time) > 2 * 60 * 1000;
+
+  // Rooms: temperature (sensors of the room, else its thermostat), thermostat, humidity, what is open.
+  const rooms = new Map();
+  const room = (area) => {
+    if (!rooms.has(area)) rooms.set(area, { area, temperatures: [], climate: null, humidity: null, open: [] });
+    return rooms.get(area);
+  };
+  for (const sensor of ha.indoor) {
+    const value = numeric(sensor.state);
+    if (sensor.area && value !== null) room(sensor.area).temperatures.push(value);
+  }
+  for (const climate of ha.climates) if (climate.area) room(climate.area).climate ??= climate;
+  for (const sensor of ha.humidities) if (sensor.area && numeric(sensor.state) !== null) room(sensor.area).humidity ??= numeric(sensor.state);
+  for (const alert of ha.alerts) if (alert.type === 'open' && alert.area) room(alert.area).open.push(alert);
+  const roomTemperature = (entry) => mean(entry.temperatures) ?? numeric(entry.climate?.current);
+  const measured = [...rooms.values()].filter((entry) => roomTemperature(entry) !== null).sort(byArea);
+
+  head(ha, measured, roomTemperature, stale, assigned);
+  roomRows(measured, roomTemperature);
+  statusLine(ha);
+  controls(ha, byArea, assigned);
+  lights(ha, byArea, assigned);
+  scenes(ha, assigned);
+  const hidden = { tiny: ['.head-text', '#hint', '#reading', '#operate'], strip: ['.head', '#reading', '#controls'] }[SIZE] || [];
+  for (const selector of hidden) document.querySelector(selector)?.remove();
+  for (const section of ['rooms', 'status', 'controls', 'lights', 'scenes']) {
+    if ($(section) && !$(section).children.length) $(section).remove();
+  }
+  if (!card.querySelector('.room, .control, .tile, .scene') && !ha.lights.length) {
+    message('house', 'No devices', 'Home Assistant has no lights, scenes, or rooms', OPEN_APP, 'Open Home Assistant');
+  }
+}
+
+function valueOf(entity) {
+  return numeric(entity.current) ?? numeric(entity.state) ?? numeric(entity.target);
+}
+
+function head(ha, measured, roomTemperature, stale, assigned) {
+  // Indoor: the sensor given to the number in the editor, else the mean over the rooms, else over all sensors.
+  const indoorElement = $('indoor');
+  const chosen = assigned.get(indoorElement.dataset.entity);
+  const indoor = chosen ? valueOf(chosen)
+    : mean(measured.map(roomTemperature)) ?? mean(ha.indoor.map((sensor) => numeric(sensor.state)).filter((value) => value !== null));
+  if (indoor !== null) indoorElement.textContent = number(indoor) + '°'; else indoorElement.remove();
+  const outdoorElement = $('outdoor');
+  const outdoorChosen = assigned.get(outdoorElement.dataset.entity);
+  const outdoor = outdoorChosen ? numeric(outdoorChosen.state) ?? numeric(outdoorChosen.target) : ha.outdoor;
+  if (outdoor !== null && outdoor !== undefined) {
+    const text = 'outside ' + number(outdoor, 0) + '°';
+    const toPlace = () => { outdoorElement.remove(); $('place').textContent = SIZE === 'slim' ? text : 'Home · ' + text; };
+    if (SIZE === 'full' && indoor !== null) {
+      outdoorElement.textContent = text;
+      // Beside a wide indoor temperature it would run under the circle: up to the place line then.
+      fonts.then(() => { if (outdoorElement.parentElement.scrollWidth > outdoorElement.parentElement.clientWidth) toPlace(); });
+    } else {
+      toPlace();
+    }
+  } else {
+    outdoorElement.remove();
+  }
+
+  // The hint line only speaks up for something out of the ordinary: an alarm, an unlocked lock, something open.
+  const hint = $('hint');
+  const ORDER = { hazard: 0, unlocked: 1, open: 2 };
+  const alerts = [...ha.alerts].sort((a, b) => ORDER[a.type] - ORDER[b.type] || new Date(a.since) - new Date(b.since));
+  if (stale) {
+    hint.innerHTML = '<span class="dot alarm"></span><span class="what">Unreachable</span><span class="when"></span>';
+    hint.querySelector('.when').textContent = 'as of ' + clock.format(new Date(ha.time));
+  } else if (alerts.length) {
+    const first = alerts[0];
+    hint.innerHTML = `<span class="dot${first.type === 'hazard' ? ' alarm' : ''}"></span><span class="what"></span><span class="when"></span>`;
+    hint.querySelector('.what').textContent = alertText(first);
+    hint.querySelector('.when').textContent = since(first.since) + (alerts.length > 1 ? ` · +${alerts.length - 1}` : '');
+  } else {
+    hint.remove();
+  }
+
+  // The circle: how many lights are on; a tap turns them all off, the next one brings them back.
+  const count = $('count');
+  const on = ha.lightsOn;
+  if (!ha.lights.length) {
+    count.remove();
+  } else if (on) {
+    count.innerHTML = '<span class="n"></span><span class="label"></span>';
+    count.querySelector('.n').textContent = on;
+    count.querySelector('.label').textContent = on === 1 ? 'light on' : 'lights on';
+  } else if (ha.restore) {
+    count.classList.add('idle');
+    count.innerHTML = icon('undo-2') + '<span class="label">Restore</span>';
+    act(count, ACTIONS.restore, BEFORE, 'Turn lights back on');
+  } else {
+    count.classList.add('idle');
+    count.innerHTML = '<span class="n">0</span><span class="label">lights on</span>';
+    quiet(count);
+  }
+}
+
+function alertText(alert) {
+  const name = shortName(alert.name);
+  if (alert.type === 'hazard') {
+    const what = { smoke: 'smoke alarm', moisture: 'water leak', gas: 'gas alarm', carbon_monoxide: 'CO alarm' }[alert.kind];
+    return what && alert.area ? `${alert.area} ${what}` : `${alert.name}: alarm`;
+  }
+  if (alert.type === 'unlocked') return alert.state === 'jammed' ? `${name} jammed` : `${name} unlocked`;
+  if (alert.kind === 'garage_door' || alert.kind === 'garage') return 'Garage door open';
+  if (alert.kind === 'gate') return 'Gate open';
+  const thing = { window: 'window', door: 'door' }[alert.kind];
+  return thing && alert.area ? `${alert.area} ${thing} open` : `${alert.name} open`;
+}
+
+function roomRows(measured, roomTemperature) {
+  const rooms = $('rooms');
+  for (const entry of measured.slice(0, 4)) {
+    const row = make('div', 'room');
+    act(row, OPEN_APP, null, 'Open ' + entry.area + ' in Home Assistant');
+    const text = make('div', 'room-text');
+    text.append(make('div', 'room-name', entry.area));
+    const state = roomState(entry);
+    if (state.text) {
+      const line = make('div', 'room-state');
+      if (state.dot) line.append(make('span', 'dot'));
+      line.append(make('span', '', state.text));
+      text.append(line);
+    }
+    row.append(text, make('div', 'room-temp', number(roomTemperature(entry)) + '°'));
+    rooms.append(row);
+  }
+}
+
+function roomState(entry) {
+  const climate = entry.climate;
+  const target = numeric(climate?.target);
+  const opening = entry.open.find((alert) => alert.kind === 'window') || entry.open[0];
+  if (opening && climate && (climate.state === 'off' || ['idle', 'off'].includes(climate.action))) return { text: 'Heating paused', dot: true };
+  if (opening) return { text: { window: 'Window open', door: 'Door open' }[opening.kind] || 'Open', dot: true };
+  if (climate) {
+    if (climate.action === 'heating' && target !== null) return { text: 'Heating to ' + number(target) + '°' };
+    if (climate.action === 'cooling' && target !== null) return { text: 'Cooling to ' + number(target) + '°' };
+    if (climate.state === 'off') return { text: 'Heating off' };
+    if (target !== null) return { text: 'Set to ' + number(target) + '°' };
+  }
+  if (entry.humidity !== null) return { text: 'Humidity ' + Math.round(entry.humidity) + '%' };
+  return { text: '' };
+}
+
+function statusLine(ha) {
+  const status = $('status');
+  // The front door (by its German or English name), else the first lock.
+  const lock = ha.locks.find((entry) => /haust(ü|ue)r|wohnungst(ü|ue)r|eingang|front|entrance|main/i.test(entry.name + ' ' + entry.id)) || ha.locks[0];
+  if (lock) {
+    const words = { locked: 'locked', unlocked: 'unlocked', open: 'open', opening: 'opening', jammed: 'jammed', locking: 'locking', unlocking: 'unlocking' };
+    const item = make('div', 'item');
+    item.innerHTML = icon(lock.state === 'locked' ? 'lock' : 'lock-open');
+    item.append(make('span', '', shortName(lock.name) + ' ' + (words[lock.state] || lock.state)));
+    status.append(item);
+  }
+  // The whole house's power: a sensor named like it (in German or English), else the largest reading.
+  const watts = (sensor) => {
+    const value = numeric(sensor.state);
+    if (value === null) return null;
+    return /^kw$/i.test(sensor.unit || '') ? value * 1000 : value;
+  };
+  const readings = ha.power.filter((sensor) => watts(sensor) !== null);
+  const house = readings.find((sensor) => /haus|house|home|gesamt|total|verbrauch|consumption|grid|netz|zähler|meter/i.test(sensor.name + ' ' + sensor.id))
+    || [...readings].sort((a, b) => Math.abs(watts(b)) - Math.abs(watts(a)))[0];
+  if (house) {
+    const value = watts(house);
+    const item = make('div', 'item num');
+    item.innerHTML = icon('zap');
+    item.append(make('span', '', Math.abs(value) >= 1000 ? number(value / 1000) + ' kW' : Math.round(value) + ' W'));
+    status.append(item);
+  }
+  const stand = make('div', 'item stand num');
+  stand.append(make('span', '', 'As of ' + clock.format(new Date(ha.time))));
+  stand.insertAdjacentHTML('beforeend', icon('rotate-cw'));
+  act(stand, 'refresh', null, 'Refresh');
+  status.append(stand);
+}
+
+function controls(ha, byArea, assigned) {
+  const slots = [...document.querySelectorAll('.control')];
+  const used = new Set(slots.map((slot) => slot.dataset.entity).filter(Boolean));
+  // Free slots get the first thermostat and the first blinds, in the order of the rooms.
+  const auto = [
+    [...ha.climates].sort(byArea).find((entry) => !used.has(entry.id) && numeric(entry.target) !== null),
+    [...ha.covers].sort(byArea).find((entry) => !used.has(entry.id)),
+  ].filter(Boolean);
+  for (const slot of slots) {
+    const entity = slot.dataset.entity ? assigned.get(slot.dataset.entity) : auto.shift();
+    if (!entity) { slot.remove(); continue; }
+    if (domainOf(entity.id) === 'climate') climateControl(slot, entity);
+    else if (domainOf(entity.id) === 'cover' && SAFE_COVERS.includes(entity.kind)) coverControl(slot, entity);
+    else if (domainOf(entity.id) === 'cover') coverState(slot, entity);
+    else slot.remove();
+  }
+  const left = document.querySelectorAll('.control');
+  if (left.length === 1) left[0].classList.add('wide');
+}
+
+function controlTitle(slot, what, entity) {
+  const title = make('div', 'control-title');
+  title.append(make('b', '', what), entity.area || shortName(entity.name));
+  slot.append(title);
+}
+
+function stepper(slot, value, down, up) {
+  const row = make('div', 'stepper');
+  const knob = (name, step) => {
+    const element = make('div', 'knob');
+    element.innerHTML = icon(name);
+    if (step) act(element, step.action, step.entity, step.label, step.data); else element.style.visibility = 'hidden';
+    return element;
+  };
+  row.append(knob(down.icon, down.step), make('div', 'value', value), knob(up.icon, up.step));
+  slot.append(row);
+}
+
+function climateControl(slot, entity) {
+  quiet(slot);
+  controlTitle(slot, 'Heating', entity);
+  const target = numeric(entity.target);
+  if (entity.state === 'off' || target === null) {
+    act(slot, OPEN_APP, null, 'Open heating in Home Assistant');
+    stepper(slot, 'Off', { icon: 'minus' }, { icon: 'plus' });
+    return;
+  }
+  const step = numeric(entity.step) || 0.5;
+  const min = numeric(entity.min) ?? 7, max = numeric(entity.max) ?? 30;
+  const to = (value) => Math.round(Math.min(max, Math.max(min, value)) / step) * step;
+  const change = (value, label) => (value === target ? null : {
+    action: ACTIONS.temperature, entity: entity.id, label: label + ' to ' + number(value) + '°', data: { temperature: value },
+  });
+  stepper(slot, number(target) + '°',
+    { icon: 'minus', step: change(to(target - step), 'Turn down') },
+    { icon: 'plus', step: change(to(target + step), 'Turn up') });
+}
+
+const SAFE_COVERS = ['awning', 'blind', 'curtain', 'shade', 'shutter'];
+
+// A garage door, gate or door: what it is and its state; a tap opens Home Assistant.
+function coverState(slot, entity) {
+  quiet(slot);
+  controlTitle(slot, { garage: 'Garage door', gate: 'Gate', door: 'Door' }[entity.kind] || 'Cover', entity);
+  const word = { open: 'Open', closed: 'Closed', opening: 'Opening', closing: 'Closing' }[entity.state] || entity.state;
+  stepper(slot, word, { icon: 'chevron-down' }, { icon: 'chevron-up' });
+  act(slot, OPEN_APP, null, 'Open in Home Assistant');
+}
+
+function coverControl(slot, entity) {
+  quiet(slot);
+  const what = { curtain: 'Curtains', awning: 'Awning' }[entity.kind] || 'Blinds';
+  const noun = what.toLowerCase();
+  controlTitle(slot, what, entity);
+  const position = numeric(entity.position);
+  // Bit 4 of the supported features: the cover can go to a position.
+  if (position !== null && (numeric(entity.features) & 4)) {
+    const down = Math.max(0, Math.ceil(position / 25) * 25 - 25);
+    const up = Math.min(100, Math.floor(position / 25) * 25 + 25);
+    const move = (value, label) => (value === position ? null : {
+      action: ACTIONS.position, entity: entity.id, label: label + ' ' + noun + ' to ' + value + '%', data: { position: value },
+    });
+    stepper(slot, Math.round(position) + '%', { icon: 'chevron-down', step: move(down, 'Close') }, { icon: 'chevron-up', step: move(up, 'Open') });
+  } else {
+    const word = { open: 'Open', closed: 'Closed', opening: 'Opening', closing: 'Closing' }[entity.state] || entity.state;
+    stepper(slot, word,
+      { icon: 'chevron-down', step: { action: ACTIONS.close, entity: entity.id, label: 'Close ' + noun } },
+      { icon: 'chevron-up', step: { action: ACTIONS.open, entity: entity.id, label: 'Open ' + noun } });
+  }
+}
+
+// A tile the editor gave an app or a link: the app's themed icon (or a link symbol) and its name.
+function shortcut(tile) {
+  const action = tile.dataset.action;
+  const target = action.startsWith('app:') ? action.slice(4).trim() : '';
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--sys-on-surface-variant').trim();
+  const tint = /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
+  const bulb = make('div', 'bulb');
+  bulb.innerHTML = /^@?[\w.]+$/.test(target) && tint ? `<img alt="" src="/app-icon/${target}?tint=${tint}">` : icon('link');
+  const text = make('div', 'tile-text');
+  text.append(make('div', 'tile-name', tile.getAttribute('aria-label') || target || 'Shortcut'));
+  tile.replaceChildren(bulb, text);
+}
+
+function lights(ha, byArea, assigned) {
+  const slots = [...document.querySelectorAll('.tile')];
+  const taken = new Set(slots.map((slot) => slot.dataset.entity).filter(Boolean));
+  // One tile per room with lights, in the order of the rooms; lights without a room on their own.
+  const groups = new Map();
+  const single = [];
+  for (const light of ha.lights) {
+    if (taken.has(light.id)) continue;
+    if (light.area) {
+      if (!groups.has(light.area)) groups.set(light.area, { name: light.area, area: light.area, lights: [] });
+      groups.get(light.area).lights.push(light);
+    } else {
+      single.push({ name: shortName(light.name), lights: [light] });
+    }
+  }
+  const queue = [...[...groups.values()].sort(byArea), ...single];
+  for (const slot of slots) {
+    if (slot.dataset.entity) {
+      const entity = assigned.get(slot.dataset.entity);
+      if (entity) entityTile(slot, entity); else slot.remove();
+    } else if (slot.dataset.action) {
+      shortcut(slot);
+    } else {
+      const group = queue.shift();
+      if (group) groupTile(slot, group); else slot.remove();
+    }
+  }
+}
+
+function tileContent(slot, name, state, on, iconName = 'lightbulb') {
+  const bulb = make('div', 'bulb');
+  bulb.innerHTML = icon(iconName, on && iconName === 'lightbulb');
+  const text = make('div', 'tile-text');
+  text.append(make('div', 'tile-name', name));
+  if (state) text.append(make('div', 'tile-state', state));
+  slot.replaceChildren(bulb, text);
+  slot.classList.toggle('on', on);
+}
+
+const percent = (brightness) => Math.max(1, Math.round(brightness / 2.55));
+function groupTile(slot, group) {
+  const on = group.lights.filter((light) => light.on);
+  const levels = on.map((light) => (light.brightness == null ? 100 : percent(light.brightness)));
+  const state = on.length ? Math.round(mean(levels)) + '%' : 'Off';
+  tileContent(slot, group.name, state, on.length > 0);
+  const ids = group.lights.map((light) => light.id).join(',');
+  if (group.lights.length === 1) act(slot, ACTIONS.lightToggle, ids, 'Toggle ' + group.name);
+  else if (on.length) act(slot, ACTIONS.lightsOff, ids, 'Turn off ' + group.name + ' lights');
+  else act(slot, ACTIONS.lightsOn, ids, 'Turn on ' + group.name + ' lights');
+}
+
+function entityTile(slot, entity) {
+  const domain = domainOf(entity.id);
+  const toggles = ['light', 'switch', 'input_boolean', 'fan', 'siren', 'humidifier', 'automation'].includes(domain);
+  const on = toggles && entity.state === 'on';
+  let state = { on: 'On', off: 'Off', unavailable: 'Unavailable', unknown: 'Unknown' }[entity.state] ?? entity.state;
+  if (domain === 'light' && on && entity.brightness != null) state = percent(entity.brightness) + '%';
+  const value = numeric(entity.state);
+  if (!toggles && value !== null) state = (entity.unit === '°C' || entity.unit === '°F') ? number(value) + '°' : number(value, value % 1 ? 1 : 0) + (entity.unit ? ' ' + entity.unit : '');
+  tileContent(slot, shortName(entity.name), state, on, domain === 'light' ? 'lightbulb' : 'power');
+  if (!slot.dataset.action && toggles) act(slot, ACTIONS.toggle(domain), entity.id, 'Toggle ' + shortName(entity.name));
+  if (!slot.getAttribute('aria-label')) slot.setAttribute('aria-label', shortName(entity.name));
+}
+
+// Scenes in the order of a day; the most recently started one stays marked until a light changes after it.
+// The kinds match German and English scene names.
+const SCENE_KINDS = [
+  [/morgen|morning|aufsteh|wach|wake|früh(?!stück)/i, 'sunrise'], [/frühstück|breakfast|kaffee|coffee/i, 'coffee'],
+  [/\btag\b|day|hell|bright|arbeit|work|konzentr|focus/i, 'sun'], [/essen|dinner|lunch|mittag|koch|cook/i, 'utensils'],
+  [/abend|evening|gemütlich|cozy|cosy|relax|entspann/i, 'lamp'], [/kino|film|movie|cinema/i, 'square-play'],
+  [/\btv\b|fernseh/i, 'tv'], [/lesen|read|buch|book/i, 'book-open'], [/party|feier/i, 'party-popper'],
+  [/couch|sofa|chill/i, 'sofa'], [/nacht|night|schlaf|sleep|bett|bed/i, 'moon'], [/\baus\b|\boff\b|weg|away|abwesend|urlaub|vacation/i, 'power'],
+];
+const sceneKind = (name) => {
+  const index = SCENE_KINDS.findIndex(([pattern]) => pattern.test(name));
+  return index < 0 ? { rank: SCENE_KINDS.length, icon: 'sparkles' } : { rank: index, icon: SCENE_KINDS[index][1] };
+};
+const startedAt = (scene) => {
+  const time = Date.parse(scene.state);
+  return Number.isFinite(time) ? time : 0;
+};
+
+function scenes(ha, assigned) {
+  const slots = [...document.querySelectorAll('.scene')];
+  const taken = new Set(slots.map((slot) => slot.dataset.entity).filter(Boolean));
+  // The four most recently used scenes, shown in the order of a day.
+  const free = slots.filter((slot) => !slot.dataset.entity && !slot.dataset.action).length;
+  const queue = ha.scenes.filter((scene) => !taken.has(scene.id))
+    .sort((a, b) => startedAt(b) - startedAt(a)).slice(0, free)
+    .sort((a, b) => sceneKind(a.name).rank - sceneKind(b.name).rank || a.name.localeCompare(b.name, locale));
+  const latest = [...ha.scenes].sort((a, b) => startedAt(b) - startedAt(a))[0];
+  const lastLightChange = Math.max(0, ...ha.lights.map((light) => Date.parse(light.updated) || 0));
+  // A scene takes a moment to reach every light; only changes after that count as by hand.
+  const active = latest && startedAt(latest) && lastLightChange <= startedAt(latest) + 30000 ? latest.id : null;
+  for (const slot of slots) {
+    const entity = slot.dataset.entity ? assigned.get(slot.dataset.entity) : slot.dataset.action ? null : queue.shift();
+    if (!entity) { if (!slot.dataset.action) slot.remove(); continue; }
+    const name = shortName(entity.name);
+    slot.innerHTML = icon(sceneKind(entity.name).icon);
+    slot.append(make('span', '', name));
+    slot.classList.toggle('active', entity.id === active);
+    if (!slot.dataset.action) act(slot, domainOf(entity.id) === 'script' ? ACTIONS.script : ACTIONS.scene, entity.id, 'Scene: ' + name);
+  }
+}
+
+// Text a little too long narrows (the font has a width axis) before it is cut off.
+function squeeze() {
+  const selector = '.place, .hint .what, .room-name, .room-state span, .status .item span, .control-title, .value, .tile-name, .tile-state, .scene span';
+  for (const element of document.querySelectorAll(selector)) {
+    for (const stretch of ['92%', '84%', '76%', '68%', '60%']) {
+      if (element.scrollWidth <= element.clientWidth + 0.5) break;
+      element.style.fontStretch = stretch;
+    }
+  }
+}
+
+// What does not fit leaves, least important first; nothing else gets smaller.
+function fit() {
+  squeeze();
+  const what = document.querySelector('.hint .what');
+  if (what && what.scrollWidth > what.clientWidth + 0.5) {
+    what.style.fontStretch = '';
+    $('hint').classList.add('below');
+  }
+  // The power reading goes before the front door is cut off.
+  const door = document.querySelector('.status .item span');
+  if (door && door.scrollWidth > door.clientWidth + 0.5) document.querySelector('.status .item.num:not(.stand)')?.remove();
+  const overflows = () => card.scrollHeight > card.clientHeight + 0.5;
+  // Removed elements remember their place, so that what fits again can come back.
+  const removed = [];
+  const remove = (element) => {
+    if (!element || !element.isConnected) return;
+    removed.push({ element, parent: element.parentElement, next: element.nextElementSibling });
+    element.remove();
+  };
+  const rooms = () => [...document.querySelectorAll('.room')];
+  const steps = [
+    () => remove(rooms()[3]),
+    () => remove(rooms()[2]),
+    () => remove(rooms()[1]),
+    () => remove($('status')),
+    () => remove($('controls')),
+    () => remove(rooms()[0]),
+    () => [...document.querySelectorAll('.tile')].slice(2).reverse().forEach(remove),
+    () => remove($('scenes')),
+    () => [...document.querySelectorAll('.tile')].slice(1).reverse().forEach(remove),
+    () => remove($('lights')),
+    () => remove($('hint')),
+  ];
+  // An empty section would still take a gap.
+  const tidy = () => {
+    if ($('rooms') && !$('rooms').children.length) remove($('rooms'));
+    if ($('reading') && !$('reading').children.length) remove($('reading'));
+  };
+  for (const step of steps) {
+    if (!overflows()) break;
+    step();
+    tidy();
+  }
+  // A large section may have left room for smaller ones removed before it: they come back if they fit,
+  // the more important first.
+  for (const entry of [...removed].reverse()) {
+    if (entry.element.isConnected || !entry.parent.isConnected) continue;
+    entry.parent.insertBefore(entry.element, entry.next && entry.next.isConnected ? entry.next : null);
+    if (overflows()) entry.element.remove();
+  }
+  for (const id of ['rooms', 'reading']) if ($(id) && !$(id).children.length) $(id).remove();
+  squeeze();
+}
+
+let ha = null;
+if (widget.homeAssistant) {
+  try {
+    ha = JSON.parse($('ha').content.textContent.replace(/([:,[]\s*)-?(NaN|Infinity)(?=\s*[,\]}])/g, '$1null'));
+    ha.alerts = ha.alerts.filter(Boolean);
+  } catch (error) {
+    console.warn('Home Assistant data unreadable: ' + error.message);
+  }
+}
+if (!ha) {
+  message('unplug', 'Home Assistant', 'Tap to connect', 'url:ginko://settings', 'Connect Home Assistant');
+} else {
+  render(ha);
+  fonts.then(fit);
+}
+</script>
+</body>
+</html>

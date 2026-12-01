@@ -1,2 +1,14 @@
+<img src="docs/images/icon.svg" width="72" alt="">
+
 # Ginko
-Custom HTML widgets for Android with full Home Assistant support.
+
+Android home screen widgets built with HTML, CSS and JavaScript. Use the four included widgets (clock and apps, weather, upcoming events, smart home) or write your own in the built-in editor, with tap actions and optional Home Assistant support.
+
+Download the APK from the [latest release](https://github.com/hazymorning/Ginko/releases/latest). Requires Android 12 or newer.
+
+- [Template format](docs/WIDGET-FORMAT.md): what a template can use, tap actions, permissions and limits
+- [Privacy](docs/PRIVACY.md): what the app sends where and what stays on your device
+
+Templates run JavaScript and can open other apps and send them intents, so only import templates you trust.
+
+Build it yourself with `./gradlew assembleDebug` (JDK 21 and the Android SDK). Licensed under [GPL-3.0](LICENSE).

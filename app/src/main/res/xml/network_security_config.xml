@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home Assistant often runs on plain http inside the home network, and self-signed setups use
+     a CA the user installed on the device. Templates themselves only load https (mixed content
+     is blocked in the WebView). -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!-- Deliberate: the Home Assistant address is chosen by the user and often plain http in the
+         local network; the settings warn when http would leave the local network. -->
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Deliberate: lets a Home Assistant with its own CA work once the user installed it. -->
+            <certificates
+                src="user"
+                tools:ignore="AcceptsUserCertificates" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

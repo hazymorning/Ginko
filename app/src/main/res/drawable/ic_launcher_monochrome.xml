@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon: the system tints it and keeps the lighter app icons apart by their alpha. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.75,31H51.75A8.75,8.75 0,0 1,60.5 39.75V51.75A8.75,8.75 0,0 1,51.75 60.5H39.75A8.75,8.75 0,0 1,31 51.75V39.75A8.75,8.75 0,0 1,39.75 31Z" />
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,37.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M64,54a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M31,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M47.5,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z M64,70.5a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0Z" />
+</vector>

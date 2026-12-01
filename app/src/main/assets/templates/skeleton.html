@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
+
+    /* No frame of its own: the widget shows the wallpaper around its content. For a card, give an
+       element background: var(--sys-surface-container-high) and border-radius: var(--sys-widget-radius).
+       Colors and radii come from the system (see the format guide for all --sys-* values). */
+    body {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, sans-serif;
+    }
+
+    .button {
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: var(--sys-primary-container);
+      color: var(--sys-on-primary-container);
+      font-size: 15px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <!-- data-action makes an element tappable; "refresh" renders the widget again. -->
+  <div class="button" data-action="refresh" aria-label="Refresh">
+    Updated <span id="time"></span>
+  </div>
+  <script>
+    document.getElementById('time').textContent =
+      new Date(widget.now).toLocaleTimeString(widget.locale, { hour: '2-digit', minute: '2-digit' });
+  </script>
+</body>
+</html>

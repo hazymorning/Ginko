@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Templates are copied here only for sharing them as HTML files. -->
+    <cache-path
+        name="shared"
+        path="shared/" />
+</paths>

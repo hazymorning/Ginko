@@ -1,0 +1,117 @@
+package io.github.hazymorning.ginko.render
+
+import com.google.common.truth.Truth.assertThat
+import io.github.hazymorning.ginko.sources.WidgetData
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Test
+
+class PageDocumentTest {
+    private val device =
+        DeviceData(
+            now = "2026-11-26T12:00:00Z",
+            locale = "en-US",
+            batteryLevel = 50,
+            charging = false,
+            nextAlarm = null,
+        )
+
+    private fun compose(
+        template: String,
+        permissions: RenderPermissions = RenderPermissions(),
+        inspect: Boolean = false,
+    ) = PageDocument.compose(
+        template,
+        device,
+        WidgetSize(100f, 100f),
+        false,
+        false,
+        emptyMap(),
+        1,
+        permissions,
+        inspect,
+    )
+
+    @Test
+    fun `the bundled font is declared and the data fields are always present`() {
+        val document = compose("<p>x</p>")
+        assertThat(document).contains("font-family:\"Google Sans Flex\"")
+        assertThat(document).contains("/assets/fonts/google-sans-flex.woff2")
+        assertThat(document).contains(""""location":null,"weather":null,"events":null""")
+        val data = WidgetData(location = buildJsonObject { put("name", "<Berlin>") })
+        val withData =
+            PageDocument.compose("<p>x</p>", device, WidgetSize(100f, 100f), false, false, emptyMap(), 1, data = data)
+        // "<" in values cannot close the script element.
+        assertThat(withData).contains(""""location":{"name":"\u003cBerlin>"}""")
+    }
+
+    @Test
+    fun `the viewport is measured before any template script runs`() {
+        val document = compose("<!DOCTYPE html><html><head><script>layout(innerWidth)</script></head></html>")
+        val measured = document.indexOf("const viewport = { width: innerWidth, height: innerHeight };")
+        assertThat(measured).isGreaterThan(0)
+        assertThat(measured).isLessThan(document.indexOf("layout(innerWidth)"))
+        assertThat(document).contains("nodes, viewport }")
+    }
+
+    @Test
+    fun `widget homeAssistant tells whether Home Assistant rendered the document`() {
+        assertThat(compose("<p>x</p>")).contains(""""events":null,"homeAssistant":false}""")
+        val rendered =
+            PageDocument.compose(
+                "<p>x</p>",
+                device,
+                WidgetSize(100f, 100f),
+                false,
+                false,
+                emptyMap(),
+                1,
+                homeAssistant = true,
+            )
+        assertThat(rendered).contains(""""events":null,"homeAssistant":true}""")
+    }
+
+    @Test
+    fun `only editor previews report the marked elements of the source`() {
+        assertThat(compose("<p>x</p>")).contains("""inspect":false""")
+        val inspected = compose("<p>x</p>", inspect = true)
+        assertThat(inspected).contains("""inspect":true""")
+        assertThat(inspected).contains("querySelectorAll('[data-ginko-src]')")
+    }
+
+    @Test
+    fun `without permissions the page reaches nothing but its own origin`() {
+        val policy = PageRequests.contentSecurityPolicy(RenderPermissions())
+        assertThat(policy).contains("default-src 'none'")
+        assertThat(policy).contains("connect-src 'self';")
+        assertThat(policy).contains("form-action 'none'")
+        assertThat(policy).doesNotContain("https://")
+        // Every HTML string a script inserts passes the page guard's policy, the only one allowed.
+        assertThat(policy).contains("require-trusted-types-for 'script'; trusted-types default")
+    }
+
+    @Test
+    fun `the template's markup goes through the page guard`() {
+        val document = compose("<link rel=preconnect href=https://x.example><iframe></iframe>")
+        assertThat(document).contains("<meta rel=preconnect href=https://x.example><xmp></xmp>")
+        assertThat(document).doesNotContain("<link rel=preconnect")
+    }
+
+    @Test
+    fun `allowed hosts are added for loading and connecting`() {
+        val policy = PageRequests.contentSecurityPolicy(RenderPermissions(internetHosts = setOf("api.example.com")))
+        assertThat(policy).contains("connect-src 'self' https://api.example.com wss://api.example.com")
+        assertThat(policy).contains("img-src 'self' data: blob: https://api.example.com")
+    }
+
+    @Test
+    fun `the policy comes before the template and its scripts`() {
+        val document = compose("<!DOCTYPE html><html><head><script>fetch('https://x.example')</script></head></html>")
+        val policy = document.indexOf("http-equiv=\"Content-Security-Policy\"")
+        assertThat(policy).isGreaterThan(0)
+        assertThat(policy).isLessThan(document.indexOf("fetch("))
+        assertThat(document).contains("securitypolicyviolation")
+        // A rounded body keeps its corners (no square background behind it).
+        assertThat(document).contains("getComputedStyle(body).borderRadius")
+    }
+}
