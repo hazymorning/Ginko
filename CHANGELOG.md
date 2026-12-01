@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0] - 2026-12-01
+
+- German translation of the app and the built-in widgets.
+- Updates inside the app: Settings shows when a new version is out and installs it. Ginko asks GitHub once at each start, which you can turn off.
+- The template list shows sample data until you choose a location, allow calendar access or connect Home Assistant, so each widget shows what it is before it is set up.
+- Smart Home is rebuilt around shortcuts: a drawn house with the room temperatures, one tile to turn all lights off and back on, and rooms and scenes as tiles, from 1 × 1 to 4 × 4.
+- Weather: a tap opens the forecast for the place in the browser. Narrow, tall widgets show the coming days without cutting them off.
+- Clock & Apps: a tap on the date opens the calendar at today. At 4 × 1, time, date and two apps share one row; tall, narrow widgets add the next alarm, the battery and the room temperature.
+- Next up: tall, narrow widgets add the time and the event after it, and "After that" no longer shows an all-day event of today.
+- The icon is now leaf green.
+
 ## [0.1.0] - 2026-12-01
 
 First release.
