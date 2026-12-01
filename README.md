@@ -10,7 +10,7 @@ Ginko is an Android app for home screen widgets that you build like a tiny websi
 
 Every widget in Ginko is a small web page: HTML for the content, CSS for the look and JavaScript for anything that changes. If you have ever made a website, this will feel familiar. Ginko shows the page as a widget on your home screen and keeps it up to date.
 
-That's why almost any widget is possible, from a clock in your own design to a small Home Assistant dashboard with your rooms, lights and scenes. Four widgets come with the app, ready to use or to change in the editor: Clock & Apps, Weather, Next up and Smart Home.
+That's why almost any widget is possible, from a clock in your own design to a small Home Assistant dashboard with your rooms, lights and scenes. Five widgets come with the app, ready to use or to change in the editor: Clock & Apps, Weather, Next up, Smart Home and Tiles.
 
 You don't have to write the code yourself. Since a widget is just HTML, an AI assistant can write one from a short description. Give it the [template format](docs/WIDGET-FORMAT.md) together with what you want, then paste the result into the editor.
 
