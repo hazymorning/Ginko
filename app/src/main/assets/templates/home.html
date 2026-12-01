@@ -4,41 +4,43 @@
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
-   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. data-w and data-h (1 to 4)
-   say roughly how many cells wide and high it is. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
+   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
+   and Material Symbols, filled. data-w and data-h (1 to 4) say
+   roughly how many cells wide and high it is. */
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
-  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --panel: var(--sys-surface-container-low);
+  --edge: color-mix(in srgb, #000 6%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --tile: color-mix(in srgb, var(--sys-surface-container-highest) 92%, transparent);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget, small enough that one row high is no pill. */
-  --radius: 24px;
-  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
+  /* One corner radius for every widget. */
+  --radius: 28px;
+  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  /* Corners inside follow the widget's: its radius less the padding. */
+  --radius-inner: 12px;
+  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
   --inset: 8px;
-  --radius-inner: 16px;
-  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
-  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --on: var(--sys-primary-container);
-  --on-ink: var(--sys-on-primary-container);
-  --gap: 12px;
+  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
+  --on: var(--sys-primary);
+  --on-ink: var(--sys-on-primary);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
   --title: 16px;
+  --gap: 12px;
 }
 [data-h="1"] { --gap: 8px; }
 [data-w="1"] { --pad: 8px; --gap: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+    --panel: var(--sys-surface-container);
+    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -91,31 +93,30 @@ body {
   .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
   .climate .outdoor .icon { color: var(--ink-soft); }
 
-  /* Tiles are no text: they come to 8 dp from the edges, and their corners follow the widget's. */
-  .shortcuts {
-    flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end;
-    margin: 0 calc(var(--inset) - var(--pad)) calc(var(--inset) - var(--pad));
-  }
+  /* Tiles keep the same 16 dp from the edges as the text above them and fill the height below it. */
+  .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end; }
   .shortcut {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    min-width: 0; padding: 6px 4px; box-sizing: border-box; border-radius: var(--radius-inner);
+    min-width: 0; padding: 6px 8px; box-sizing: border-box; border-radius: var(--radius-inner);
     background: var(--rest); color: var(--ink); overflow: hidden; text-align: center;
   }
   .shortcut:empty { display: none; }
   .shortcuts:not(.wide) .shortcut { justify-content: flex-start; padding-top: var(--top, 6px); }
   .shortcut.on { background: var(--on); color: var(--on-ink); }
+  /* Every symbol has the same box. At rest the symbol alone; on, a disc that fills the box; dimmed,
+     the brightness as a ring on the box's edge and the disc 5 dp inside it. */
   .glyph {
-    flex: none; position: relative; width: var(--glyph, 32px); height: var(--glyph, 32px); display: grid; place-items: center;
-    font-size: calc(var(--glyph, 32px) * 0.5); color: var(--ink-soft);
+    flex: none; position: relative; width: var(--glyph, 40px); height: var(--glyph, 40px); display: grid; place-items: center;
+    font-size: calc(var(--glyph, 40px) * 0.5); color: var(--ink-soft);
   }
-  /* The lamp: a disc 5 dp inside the symbol's box, so a dial around it keeps air between them. */
-  .glyph::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--rest); }
+  .glyph::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
   .glyph .icon { position: relative; z-index: 1; }
-  .shortcut.on .glyph { color: var(--glow-ink, var(--sys-on-primary)); }
-  .shortcut.on .glyph::after { background: var(--glow, var(--accent)); }
+  .shortcut.on .glyph { color: var(--glow-ink, var(--on-ink)); }
+  .shortcut.on .glyph::after { background: var(--glow, color-mix(in srgb, var(--on-ink) 14%, transparent)); }
+  .glyph.dimmed::after { inset: 5px; }
   .glyph.dimmed::before {
     content: ''; position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(var(--glow, var(--accent)) calc(var(--level) * 1%), color-mix(in srgb, var(--on-ink) 22%, transparent) 0);
+    background: conic-gradient(var(--on-ink) calc(var(--level) * 1%), color-mix(in srgb, var(--on-ink) 22%, transparent) 0);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   }
@@ -141,7 +142,7 @@ body {
   [data-mode="grid"][data-w="2"] .head { flex-direction: column; align-items: flex-start; gap: 8px; }
   [data-mode="row"] .content { padding: var(--inset); }
   [data-mode="row"] .head { display: none; }
-  [data-mode="row"] .shortcuts { margin: 0; }
+  [data-mode="row"] .shortcut { border-radius: calc(var(--radius) - var(--inset)); }
   [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
   [data-mode="column"] .head { justify-content: center; }
   [data-mode="mini"] .shortcuts { display: none; }
@@ -264,7 +265,7 @@ const ICONS = {
   'leave': 'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z',
   'power': 'M440-480v-320q0-17 11.5-28.5T480-840q17 0 28.5 11.5T520-800v320q0 17-11.5 28.5T480-440q-17 0-28.5-11.5T440-480Zm40 360q-74 0-139.5-28.5T226-226q-49-49-77.5-114.5T120-480q0-69 25-131t70-112q12-14 29.5-14.5T275-725q11 11 10 27.5T273-668q-35 38-54 86t-19 102q0 116 82 198t198 82q117 0 198.5-82T760-480q0-54-18.5-102T688-668q-12-13-13-29.5t10-27.5q13-13 31-12.5t30 14.5q45 50 69.5 112T840-480q0 74-28.5 139.5t-77 114.5q-48.5 49-114 77.5T480-120Z',
   'link_off': 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
-  'away': 'M436-364 371-72q-3 14-14.5 23T330-40q-20 0-32-15t-8-34l102-515-72 28v96q0 17-11.5 28.5T280-440q-17 0-28.5-11.5T240-480v-122q0-12 6.5-21.5T264-638l178-76q14-6 29.5-7t29.5 4q14 5 26.5 14t20.5 23l40 64q13 20 30.5 38t39.5 31q14 8 31 14.5t34 9.5q16 3 26.5 14.5T760-480q0 17-12 28t-29 9q-56-8-100.5-35T541-543l-25 123 72 68q6 6 9 13.5t3 15.5v243q0 17-11.5 28.5T560-40q-17 0-28.5-11.5T520-80v-220l-84-64Zm104-376q-33 0-56.5-23.5T460-820q0-33 23.5-56.5T540-900q33 0 56.5 23.5T620-820q0 33-23.5 56.5T540-740Z',
+  'away': 'M310-120H140q-25 0-42.5-17.5T80-180v-390q0-14 6.5-27t17.5-21l260-195q8-6 17-9t19-3q10 0 19 3t17 9l176 132q8 5 5 13.5T605-657q-45 9-79.5 37T474-550q-17 42-13.5 85.5T488-383q6 9 3.5 18.5T479-351q-49 18-78 38.5T358-266q-9 16-13.5 34t-4.5 36v46q0 13-8.5 21.5T310-120Zm330-200q54 0 104.5 14t96.5 41q18 11 28.5 29.5T880-196v16q0 25-17.5 42.5T820-120H460q-25 0-42.5-17.5T400-180v-16q0-21 10.5-39.5T439-265q46-27 96.5-41T640-320Zm-85-75q-35-35-35-85t35-85q35-35 85-35t85 35q35 35 35 85t-35 85q-35 35-85 35t-85-35Z',
   'lock_open': 'M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h360v-80q0-50-35-85t-85-35q-42 0-73.5 25.5T364-751q-4 14-16.5 22.5T320-720q-17 0-28.5-11t-8.5-26q11-68 66.5-115.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm240-200q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280Z',
   'water_drop': 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
   'smoke': 'M482-80q-16-5-23.5-19.5T456-130q9-29 8.5-54T448-236q-30-46-33-86.5t13-91.5q5-16 19.5-23.5T478-440q16 5 23.5 19.5T504-390q-9 29-9.5 53.5T512-284q28 45 31.5 86.5T532-106q-5 16-19.5 23.5T482-80Zm-176 0q-16-5-23.5-19.5T280-130q8-28 8.5-54T272-236q-30-44-32.5-86.5T252-414q5-16 19.5-23.5T302-440q16 5 23.5 19.5T328-390q-8 28-9 54t17 52q29 44 32 87t-12 91q-5 16-19.5 23.5T306-80Zm348 0q-16-5-23.5-19.5T628-130q8-28 8.5-54T620-236q-30-44-32.5-86.5T600-414q5-16 19.5-23.5T650-440q16 5 23.5 19.5T676-390q-9 29-9.5 54t17.5 52q28 44 31.5 87T704-106q-5 16-19.5 23.5T654-80ZM324-640l12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-40q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336Z',
@@ -557,8 +558,9 @@ function entityTile(tile, entity) {
   else if (domain === 'cover') act(tile, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
-// Tile heights: at most, with a state line, without one, and with the symbol beside the text.
-const TILE_MAX = 80, TILE = 64, LOW_TILE = 52, WIDE_TILE = 52;
+// Tile heights: at most (they fill the height below the status), with a state line, without one,
+// and with the symbol beside the text.
+const TILE_MAX = 112, TILE = 64, LOW_TILE = 52, WIDE_TILE = 52;
 
 function layout() {
   const content = $('content');
@@ -567,9 +569,7 @@ function layout() {
   const innerW = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const innerH = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   const gap = parseFloat(style.rowGap) || 12;
-  // Tiles reach from the text's 16 dp to the 8 dp of everything else: left, right and below.
-  const reach = Math.max(0, parseFloat(style.paddingLeft) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset')));
-  const free = innerW + 2 * reach;
+  const free = innerW;
   let columns = 1, rows = 0, tileH = 0, room = 0;
   if (MODE === 'row') {
     columns = Math.max(1, Math.min(4, Math.floor((free + 8) / 68)));
@@ -583,7 +583,7 @@ function layout() {
     if (MODE === 'grid' && WC >= 3 && lines(status) > 1.5 && outdoor()) outdoor().remove();
     if (pill.scrollWidth > pill.clientWidth + 0.5 && outdoor()) outdoor().remove();
     // A row of tiles with their state must fit: the weather outside goes first, then the pill, then the note.
-    const measure = () => (room = innerH - head.getBoundingClientRect().height - gap + reach);
+    const measure = () => (room = innerH - head.getBoundingClientRect().height - gap);
     const drops = [() => outdoor()?.remove(), () => { pill.hidden = true; }, () => { $('note').hidden = true; }];
     while (measure() < TILE && drops.length) drops.shift()();
     columns = MODE === 'column' ? 1 : Math.min(4, WC);
@@ -601,7 +601,7 @@ function setColumns(free, columns, tileH) {
   tiles.classList.toggle('wide', wide);
   tiles.classList.toggle('low', !wide && tileH < TILE);
   const height = wide ? Math.min(tileH, WIDE_TILE + 4) : tileH;
-  const glyph = wide ? 36 : height >= 76 ? 36 : height >= TILE ? 32 : height >= LOW_TILE ? 30 : 26;
+  const glyph = wide ? 40 : height >= 76 ? 40 : height >= TILE ? 34 : height >= LOW_TILE ? 30 : 26;
   tiles.style.setProperty('--glyph', glyph + 'px');
   // Symbols and names line up across a row, whether a tile has a state line below its name or not.
   const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
