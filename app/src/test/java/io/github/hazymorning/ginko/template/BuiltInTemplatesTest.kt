@@ -20,7 +20,7 @@ class BuiltInTemplatesTest {
     }
 
     @Test
-    fun `the circle turns all lights off without asking from the start`() {
+    fun `the first tile turns all lights off without asking from the start`() {
         val allOff = HaActionPolicy.approvalKey(
             "light",
             "turn_off",
