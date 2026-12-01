@@ -5,8 +5,8 @@
 <meta name="widget-refresh" content="60">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
-   corners, one padding for all sizes and one type scale (Material 3). */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
+   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -14,20 +14,26 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
-  --on-control: var(--sys-on-secondary-container);
+  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
+  --control: var(--rest);
+  --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  --radius: var(--sys-widget-radius, 28px);
-  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
+  /* One corner radius for every widget, small enough that one row high is no pill. */
+  --radius: 24px;
+  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Shapes inside follow the panel's corners: its radius less the padding. */
-  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  --inset: 8px;
+  --radius-inner: 16px;
+  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --on: var(--sys-primary-container);
+  --on-ink: var(--sys-on-primary-container);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
   --title: 16px;
 }
-[data-h="1"] { --pad: 8px 16px; }
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -100,15 +106,15 @@ body {
 
   /* Layouts by cells; the script picks one (data-layout) from the widget's size. */
   [data-layout="tiny"] { grid-template: "time" 1fr / 1fr; }
-  [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 16px; }
-  [data-layout="bar"] .date { align-self: center; text-align: left; }
-  /* Two cells: the date below the time, so the time can be as large as in the other widgets. */
-  [data-w="2"] [data-layout="bar"] { grid-template: "time" minmax(0, 1fr) "date" auto / 1fr; row-gap: 4px; }
-  [data-w="2"] [data-layout="bar"] .date { font-size: var(--label); }
+  /* One row: the time on the left, the date on two lines on the right, both on the 16 dp lines. */
+  [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 12px; }
+  [data-layout="bar"] .date, [data-layout="dock"] .date { align-self: center; font-size: var(--label); line-height: 1.15; }
+  [data-layout="bar"] .date { text-align: right; }
+  [data-layout="bar"] .date small, [data-layout="dock"] .date small { margin-top: 2px; }
   [data-layout="dock"] { grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 16px; }
-  [data-layout="dock"] .date { align-self: center; text-align: left; }
-  [data-layout="dock"] .apps { align-items: center; gap: 8px; }
-  [data-layout="dock"] .app { --size: 44px; }
+  /* Buttons are no text: they may come to 8 dp from the edge, as large as a finger needs. */
+  [data-layout="dock"] .apps { align-items: center; gap: 8px; margin-block: calc(var(--inset) - var(--pad)); }
+  [data-layout="dock"] .app { --size: 48px; }
   [data-layout="column"] { padding-block: 16px; grid-template: "time" 1fr "date" auto "info" auto / 1fr; }
   [data-layout="column"] .date { text-align: center; font-size: var(--label); }
   [data-layout="column"] .info { align-items: center; gap: 8px; font-size: var(--label); }
@@ -164,11 +170,11 @@ body {
 <script>
 // Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
 const ICONS = {
-  'alarm': 'M512-450v-160q0-13-8.5-21.5T482-640q-13 0-21.5 8.5T452-610v172q0 6 2 11t7 10l118 118q9 9 21 9t21-9q9-9 9-21t-9-21L512-450ZM339.5-110q-65.5-28-114-76.5t-77-114Q120-366 120-441q0-74 28.5-139.5t77-114.5q48.5-49 114-77T479-800q74 0 139.5 28T733-695q49 49 77 114.5T838-441q0 75-28 140.5t-77 114Q684-138 618.5-110T479-82q-74 0-139.5-28ZM479-439ZM71-688q-9-9-8.5-21t9.5-21l121-117q9-8 21.5-7.5T235-846q9 9 8.5 21t-9.5 21L113-687q-9 8-21.5 7.5T71-688Zm816 0q-8 8-20.5 8.5T845-687L724-804q-9-8-9.5-20.5T723-846q8-8 20.5-8.5T765-847l121 117q9 8 9.5 20.5T887-688ZM479-142q125 0 212-87t87-212q0-125-87-212t-212-87q-125 0-212 87t-87 212q0 125 87 212t212 87Z',
+  'alarm': 'M512-450v-160q0-13-8.5-21.5T482-640q-13 0-21.5 8.5T452-610v172q0 6 2 11t7 10l118 118q9 9 21 9t21-9q9-9 9-21t-9-21L512-450ZM339.5-110q-65.5-28-114-77t-77-114Q120-366 120-441q0-74 28.5-139.5t77-114.5q48.5-49 114-77T479-800q74 0 139.5 28T733-695q49 49 77 114.5T838-441q0 75-28 140t-77 114q-49 49-114.5 77T479-82q-74 0-139.5-28ZM71-688q-9-9-8.5-21t9.5-21l121-117q9-8 21.5-7.5T235-846q9 9 8.5 21t-9.5 21L113-687q-9 8-21.5 7.5T71-688Zm816 0q-8 8-20.5 8.5T845-687L724-804q-9-8-9.5-20.5T723-846q8-8 20.5-8.5T765-847l121 117q9 8 9.5 20.5T887-688Z',
   'device_thermostat': 'M338.5-138.5Q280-197 280-280q0-51 23-96t68-67v-328q0-45.42 32-77.21Q435-880 480-880t77 31.79q32 31.79 32 77.21v328q45 22 68 67t23 96q0 83-58.5 141.5T480-80q-83 0-141.5-58.5ZM431-515h98v-53h-49v-39h49v-87h-49v-38.5h49V-771q0-20.83-14.12-34.91-14.13-14.09-35-14.09Q459-820 445-805.91q-14 14.08-14 34.91v256Z',
-  'water_drop': 'M251.5-174Q160-268 160-408q0-64 29-127t72.5-121q43.5-58 94-108.5T450-854q7-6 14.5-8.5T480-865q8 0 15.5 2.5T510-854q44 39 94.5 89.5t94 108.5Q742-598 771-535t29 127q0 140-91.5 234T480-80q-137 0-228.5-94ZM666-216.5Q740-293 740-408q0-79-66.5-179.5T480-800Q353-688 286.5-587.5T220-408q0 115 74 191.5T480-140q112 0 186-76.5ZM480-480Zm-1 272q16 0 24.5-5.5T512-230q0-11-8.5-17t-25.5-6q-42 0-85.5-26.5T337-373q-2-9-9-14.5t-15-5.5q-11 0-17 8.5t-4 17.5q15 84 71 121.5T479-208Z',
+  'water_drop': 'M251.5-174Q160-268 160-408q0-64 29-127t72.5-121q43.5-58 94-108.5T450-854q7-6 14.5-8.5T480-865q8 0 15.5 2.5T510-854q44 39 94.5 89.5t94 108.5Q742-598 771-535t29 127q0 140-91.5 234T480-80q-137 0-228.5-94ZM479-208q16 0 24.5-5.5T512-230q0-11-8.5-17t-25.5-6q-42 0-85.5-26.5T337-373q-2-9-9-14.5t-15-5.5q-11 0-17 8.5t-4 17.5q15 84 71 121.5T479-208Z',
   'bolt_fill': 'M360-360H217q-18 0-26.5-16t2.5-31l338-488q8-11 20-15t24 1q12 5 19 16t5 24l-39 309h176q19 0 27 17t-4 32L388-66q-8 10-20.5 13T344-55q-11-5-17.5-16T322-95l38-265Z',
-  'sensors': 'M140-480q0 63 21 117.5t58 99.5q8 10 8.5 22.5T219-219q-9 9-22.5 8.5T174-222q-45-52-69.5-117.5T80-480q0-75 24.5-140.5T174-738q9-11 22.5-11.5T219-741q9 9 8.5 21.5T219-697q-37 45-58 99.5T140-480Zm160 0q0 29 8.5 55.5T333-376q8 11 7.5 23.5T331-331q-9 9-21 8.5T290-333q-23-30-36.5-67.5T240-480q0-42 13.5-79.5T290-627q8-10 20.5-10.5T332-629q9 9 9.5 21.5T334-584q-16 22-25 48.5t-9 55.5Zm123.5 56.5Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5ZM660-480q0-29-8.5-55.5T627-584q-8-11-7.5-23.5T629-629q9-9 21-8.5t20 10.5q23 30 36.5 67.5T720-480q0 42-13.5 78.5T670-334q-8 10-20.5 10.5T628-332q-9-9-9.5-21t7.5-23q16-22 25-48.5t9-55.5Zm160 0q0-63-21-117.5T741-697q-8-10-8.5-23t8.5-22q9-9 23-8t22 12q45 53 69.5 118.5T880-480q0 74-24.5 139.5T786-222q-8 11-22 11.5t-23-8.5q-9-9-8.5-21.5T741-263q37-45 58-99.5T820-480Z',
+  'sensors': 'M140-480q0 63 21 118t58 100q8 10 8.5 22.5T219-218q-9 9-22.5 8T174-222q-45-52-69.5-117.5T80-480q0-75 24.5-140.5T174-738q8-11 21.5-11.5T218-741q9 9 8.5 21.5T218-697q-37 45-57.5 99.5T140-480Zm160 0q0 29 8.5 56t25.5 50q8 10 7 22.5T331-331q-9 9-21 8.5T290-333q-23-30-36.5-67.5T240-480q0-42 13.5-79.5T290-627q8-10 20-10.5t21 8.5q9 9 9.5 21.5T333-584q-16 22-24.5 48.5T300-480Zm123.5 56.5Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5ZM660-480q0-29-8.5-56T626-586q-8-10-7-22.5t10-20.5q9-9 21-8.5t20 10.5q23 30 36.5 67.5T720-480q0 42-13.5 79.5T669-332q-8 10-19.5 9.5T629-332q-9-9-9.5-21t7.5-23q16-22 24.5-48.5T660-480Zm160 0q0-63-21-118t-58-100q-8-10-8.5-22.5T741-742q9-9 23-8t22 12q45 53 69.5 118.5T880-480q0 75-25.5 141T784-220q-8 10-20.5 10t-21.5-9q-9-9-8.5-21.5T742-263q37-45 57.5-99.5T820-480Z',
   'link': 'M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280Zm75-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h250q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H355Zm185 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H540q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H540Z',
 };
 // Shared by the built-in widgets: size classes, formatting, icons, fitting text.
@@ -194,6 +200,8 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+// Words break at the right places ("Geburts-tag") only in the widget's language.
+document.documentElement.lang = widget.locale || 'en';
 for (const [id, key] of [['time', 'openClock'], ['date', 'calendar'], ['alarm', 'alarm'], ['battery', 'battery'], ['room', 'room']]) {
   document.getElementById(id)?.setAttribute('aria-label', T[key]);
 }
@@ -252,12 +260,10 @@ for (const id of ['date', 'info', 'apps']) if (!shows(id)) document.getElementBy
 // Date: long where there is room, short where there is not.
 const date = document.getElementById('date');
 if (date) {
-  const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3);
+  const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3) || (layout === 'bar' && WC === 2);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: short ? 'short' : 'long' }).format(now);
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : (layout === 'bar' && WC === 2) || layout === 'dock' ? 'short' : 'long' }).format(now);
-  if (layout === 'bar' && WC === 2) {
-    text(date, weekday + ', ' + day);
-  } else if (layout === 'bar' || layout === 'dock') {
+  if (layout === 'bar' || layout === 'dock') {
     date.innerHTML = '<span></span><small></small>';
     text(date.firstChild, weekday);
     text(date.lastChild, day);
@@ -326,7 +332,7 @@ const apps = document.getElementById('apps');
 const room = { dock: 2, square: 3, tall: 3 }[layout];
 if (apps && room) [...apps.children].slice(room).forEach((button) => button.remove());
 if (apps) {
-  const tint = tintOf('--sys-on-secondary-container');
+  const tint = tintOf('--sys-primary');
   for (const button of apps.children) {
     const action = button.dataset.action || '';
     const target = action.startsWith('app:') ? action.slice(4).trim() : '';
@@ -369,8 +375,8 @@ fonts.then(() => {
     time.style.fontSize = two.toFixed(1) + 'px';
   } else {
     single();
-    // One row high, the time keeps some air above and below: at most 32 px cap height, 26 above the date.
-    const most = HC > 1 ? Infinity : (WC === 2 ? 26 : 32) / CAP;
+    // One row high, the time is as large as the numbers of the other widgets there: 24 px cap height.
+    const most = HC > 1 ? Infinity : 24 / CAP;
     time.style.fontSize = Math.min(one, most).toFixed(1) + 'px';
   }
   time.style.alignItems = layout === 'tiny' || layout === 'column' ? 'center' : 'flex-start';

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="widget-refresh" content="60">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
-   corners, one padding for all sizes and one type scale (Material 3). */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
+   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -13,20 +13,26 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
-  --on-control: var(--sys-on-secondary-container);
+  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
+  --control: var(--rest);
+  --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  --radius: var(--sys-widget-radius, 28px);
-  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
+  /* One corner radius for every widget, small enough that one row high is no pill. */
+  --radius: 24px;
+  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Shapes inside follow the panel's corners: its radius less the padding. */
-  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  --inset: 8px;
+  --radius-inner: 16px;
+  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --on: var(--sys-primary-container);
+  --on-ink: var(--sys-on-primary-container);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
   --title: 16px;
 }
-[data-h="1"] { --pad: 8px 16px; }
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -116,7 +122,7 @@ body {
   .empty .add-event .icon { font-size: 20px; color: var(--on-control); }
   .empty strong { font-size: var(--title); font-weight: 600; display: block; }
   .empty span { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
-  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; }
+  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 16px; }
   [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
   [data-w="1"] .empty { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
   [data-w="1"] .empty strong { font-size: var(--label); }
@@ -130,11 +136,13 @@ body {
   .week i u { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); }
 
   [data-layout="tiny"] { justify-content: center; }
-  [data-layout="bar"] { flex-direction: row; align-items: center; gap: 16px; }
-  [data-layout="bar"] .compact { flex: none; gap: 4px; }
+  /* One row: when on the left, what on the right, both on the 16 dp lines. */
+  [data-layout="bar"] { flex-direction: row; align-items: center; gap: 12px; }
+  [data-layout="bar"] .compact { flex: none; gap: 4px; align-items: flex-start; }
+  [data-layout="bar"] .compact small { text-box: trim-both cap alphabetic; }
   [data-layout="bar"] .side { flex: 1 1 auto; min-width: 0; }
-  [data-layout="bar"] .title { -webkit-line-clamp: 1; }
-  [data-layout="bar"] .meta { font-size: var(--label); }
+  [data-layout="bar"] .title { font-size: var(--body); line-height: 1.15; }
+  [data-layout="bar"] .meta { font-size: var(--label); margin-top: 2px; }
   [data-layout="column"] { padding-block: 16px; justify-content: center; }
   [data-layout="column"] .title { font-size: var(--label); text-align: center; -webkit-line-clamp: 4; }
   [data-layout="column"] .meta { font-size: var(--label-small); text-align: center; }
@@ -150,7 +158,9 @@ body {
   [data-layout="wide"] .side .row-time { font-size: var(--body); color: var(--accent); }
   [data-layout="wide"] .side .row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
     [data-layout="large"] .title, [data-layout="poster"] .title { font-size: 22px; }
-      [data-layout="tall"] .row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
+      /* Two cells wide the "+" sits beside the title: it may take three lines. */
+  [data-layout="tall"] .title { -webkit-line-clamp: 3; }
+  [data-layout="tall"] .row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
   [data-layout="tall"] .row-time { font-size: var(--label); color: var(--accent); }
   [data-layout="tall"] .row-day { display: none; }
 </style>
@@ -162,8 +172,8 @@ body {
 <script>
 // Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
 const ICONS = {
-  'event_available': 'm433-313 163-163q9-9 21-8.5t21 9.5q9 9 9 21.2 0 12.19-9 20.8L454-249q-9 9-21 9t-21-9l-96-95q-9-8.61-9-20.8 0-12.2 9-21.2t21-8.5q12 .5 21 8.5l75 73ZM180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm0-490h600v-130H180v130Zm0 0v-130 130Z',
-  'calendar_month': 'M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm0-490h600v-130H180v130Zm0 0v-130 130Zm300 230q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z',
+  'event_available': 'm433-313 163-163q9-9 21-8.5t21 9.5q9 9 9 21.2 0 12.19-9 20.8L454-249q-9 9-21 9t-21-9l-96-95q-9-8.61-9-20.8 0-12.2 9-21.2t21-8.5q12 .5 21 8.5l75 73ZM180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Z',
+  'calendar_month': 'M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm300-260q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z',
   'add': 'M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z',
   'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
 };
@@ -196,6 +206,8 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+// Words break at the right places ("Geburts-tag") only in the widget's language.
+document.documentElement.lang = widget.locale || 'en';
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -236,6 +248,7 @@ content.dataset.layout = layout;
 const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: 'long' });
 const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
 const shortDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' });
 const calendarAt = (date) => 'url:content://com.android.calendar/time/' + date.getTime();
 const eventAction = (event) => 'url:content://com.android.calendar/events/' + event.id;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -305,7 +318,10 @@ function compactCountdown(event) {
   const start = startOf(event);
   const minutes = minutesUntil(start);
   const days = daysFromToday(start);
-  if (event.allDay) return [days === 0 ? todayName : days === 1 ? tomorrowName : weekdayShort.format(start).replace('.', ''), T.allDay];
+  // All day: the weekday like a calendar page, with today, tomorrow or the date below it.
+  if (event.allDay) {
+    return [weekdayShort.format(start).replace('.', ''), days === 0 ? todayName : days === 1 ? tomorrowName : dayMonth.format(start)];
+  }
   if (days > 0) return days === 1 ? [clock.format(start), tomorrowName] : [weekdayShort.format(start).replace('.', ''), clock.format(start)];
   if (minutes < 1) return [T.now, clock.format(start)];
   if (minutes < 60) return [String(minutes), T.min];
@@ -344,17 +360,7 @@ function render(next, rest, running, allDay) {
     const number = make('div', 'big hero');
     number.append(make('span', '', big));
     compact.append(number, make('small', '', small));
-    if (WC === 4 && layout === 'bar') compact.style.alignItems = 'flex-start';
-    // An all-day event in a short row: the day, and the title below it instead of "All day".
-    const titleBelow = layout === 'bar' && WC < 4 && next.allDay;
-    if (titleBelow) {
-      compact.lastChild.textContent = titleOf(next);
-      compact.style.alignItems = 'flex-start';
-      compact.style.flex = '1 1 auto';
-      compact.style.minWidth = '0';
-      compact.lastChild.style.cssText = 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--body); color: var(--ink);';
-      content.append(compact);
-    } else if (layout === 'bar') {
+    if (layout === 'bar') {
       const side = make('div', 'side');
       const where = (next.location || '').trim();
       // On a later day the compact part already shows the time.
@@ -384,9 +390,13 @@ function render(next, rest, running, allDay) {
     }
     fonts.then(() => {
       const box = content.getBoundingClientRect();
-      const width = titleBelow ? box.width - 36 : layout === 'bar' ? (WC === 4 ? box.width * 0.5 : Math.min(box.width * 0.42, 120)) : box.width - 12;
-      const height = layout === 'column' ? 46 : layout === 'tiny' || titleBelow ? box.height * 0.4 : WC === 4 ? box.height * 0.42 : 28;
+      const width = layout === 'bar' ? (WC === 4 ? box.width * 0.5 : Math.min(box.width * 0.42, 120)) : box.width - 12;
+      // One row: the cap height of the numbers beside it in the other widgets, less the line below.
+      const height = layout === 'column' ? 46 : layout === 'tiny' ? box.height * 0.4 : 20;
       number.style.fontSize = fitSize(number, width, height).toFixed(1) + 'px';
+      // A title on two lines leaves no room for the line below it.
+      const title = content.querySelector('.side .title'), meta = content.querySelector('.side .meta');
+      if (title && meta && title.getBoundingClientRect().height > parseFloat(getComputedStyle(title).lineHeight) * 1.5) meta.remove();
       wholePlaces();
     });
     return;
@@ -437,7 +447,9 @@ function render(next, rest, running, allDay) {
       const side = make('div', 'side');
       const when = startOf(after);
       const label = daysFromToday(when) === 0 ? '' : dayName(when, false) + ' · ';
-      side.append(make('div', 'label', T.afterThat), make('div', 'row-time', label + (after.allDay ? T.allDay : clock.format(when))), make('div', 'row-title', titleOf(after)));
+      // An all-day event later is its day; "All day" would only make the line longer.
+      const at = after.allDay ? (daysFromToday(when) === 0 ? T.allDay : dayName(when, false)) : label + clock.format(when);
+      side.append(make('div', 'label', T.afterThat), make('div', 'row-time', at), make('div', 'row-title', titleOf(after)));
       action(side, eventAction(after), T.openEvent(titleOf(after)));
       content.append(side);
     }
@@ -493,7 +505,9 @@ function render(next, rest, running, allDay) {
       const time = make('span', 'row-time' + (event.allDay ? ' all-day' : ''), event.allDay ? T.allDay : clock.format(when));
       const day = daysFromToday(when) !== shownDay ? (daysFromToday(when) === 0 ? todayName : dayName(when, false)) : '';
       shownDay = daysFromToday(when);
-      if (layout === 'tall' && daysFromToday(when) !== 0) time.textContent = dayName(when, false) + ' · ' + time.textContent;
+      if (layout === 'tall' && daysFromToday(when) !== 0) {
+        time.textContent = event.allDay ? dayName(when, false) : dayName(when, false) + ' · ' + time.textContent;
+      }
       row.append(time, make('span', 'row-title', titleOf(event)), make('span', 'row-day', day));
       action(row, eventAction(event), T.openEvent(titleOf(event)));
       list.append(row);
