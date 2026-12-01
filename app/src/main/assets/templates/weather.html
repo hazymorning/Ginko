@@ -153,6 +153,7 @@ body {
   [data-layout="column"] .range .separator, [data-layout="column"] .chart, [data-layout="column"] .week { display: none; }
   [data-layout="column"] .days { align-self: stretch; }
   [data-layout="column"] .days div { grid-template-columns: 1fr auto; }
+  [data-layout="column"] .days b { min-width: 0; }
   [data-layout="column"] .days small { text-align: left; }
   /* 2 × 2 and taller: the next twelve hours. */
   [data-layout="narrow"] { --pad: 15px 15px 12px; gap: 10px; }
@@ -230,6 +231,26 @@ document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
+// Texts in the device's language where the widget has them, English otherwise.
+const TEXTS = {
+  en: {
+    refresh: 'Refresh weather', forecast: (place) => `Forecast for ${place}`, search: 'weather',
+    setLocation: 'Set location', location: 'Location', forWeather: 'for the weather', setLocationLabel: 'Set location for the weather',
+    noData: 'No weather data yet', load: 'Load', loadLabel: 'Load weather', asOf: (time) => `As of ${time}`, now: 'Now',
+    rain: 'Rain', snow: 'Snow', allDay: (what) => `${what} all day`,
+    until: (what, time, tomorrow) => `${what} until ${time}${tomorrow ? ' tomorrow' : ''}`,
+    from: (what, time, tomorrow) => `${what} from ${time}${tomorrow ? ' tomorrow' : ''}`,
+  },
+  de: {
+    refresh: 'Wetter aktualisieren', forecast: (place) => `Vorhersage für ${place}`, search: 'wetter',
+    setLocation: 'Ort wählen', location: 'Ort', forWeather: 'für das Wetter', setLocationLabel: 'Ort für das Wetter wählen',
+    noData: 'Noch keine Wetterdaten', load: 'Laden', loadLabel: 'Wetter laden', asOf: (time) => `Stand ${time}`, now: 'Jetzt',
+    rain: 'Regen', snow: 'Schnee', allDay: (what) => `Den ganzen Tag ${what}`,
+    until: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}bis ${time}`,
+    from: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}ab ${time}`,
+  },
+};
+const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -281,9 +302,9 @@ function message(icon, title, short, detail, action, label) {
 
 const weather = widget.weather;
 if (!widget.location) {
-  message('location_on_fill', 'Set location', 'Location', 'for the weather', 'url:ginko://settings/location', 'Set location for the weather');
+  message('location_on_fill', T.setLocation, T.location, T.forWeather, 'url:ginko://settings/location', T.setLocationLabel);
 } else if (!weather) {
-  message('cloud_off_fill', 'No weather data yet', 'Load', widget.location.name, 'refresh', 'Load weather');
+  message('cloud_off_fill', T.noData, T.load, widget.location.name, 'refresh', T.loadLabel);
 } else {
   render(weather);
 }
@@ -302,9 +323,13 @@ function render(weather) {
   // An old forecast says how old it is instead of the place.
   const place = document.getElementById('place');
   const updated = new Date(weather.updated);
-  if (now - updated > 3 * 3600 * 1000) {
+  // A tap shows the full forecast for the place; an old forecast is loaded again instead.
+  const stale = now - updated > 3 * 3600 * 1000;
+  panel.dataset.action = stale ? 'refresh' : 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${weather.place}`);
+  panel.setAttribute('aria-label', stale ? T.refresh : T.forecast(weather.place));
+  if (stale) {
     const day = now - updated > 20 * 3600 * 1000 ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(updated) + ' ' : '';
-    place.textContent = 'As of ' + day + new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(updated);
+    place.textContent = T.asOf(day + clock.format(updated));
     place.classList.add('stale');
     place.style.display = 'block';
     if (mode === 'regular' || mode === 'narrow' || mode === 'pill') document.getElementById('condition').style.display = 'none';
@@ -333,8 +358,8 @@ function render(weather) {
     while (row.scrollWidth > row.clientWidth && size > 24) temp.style.fontSize = (size -= 2) + 'px';
   });
   if (mode === 'strip') drawStrip(weather.hourly);
-  if (mode === 'column' && HC >= 3) drawDays(weather.daily.slice(1, HC >= 4 ? 5 : 3));
-  if (mode === 'narrow' && HC >= 3) drawDays(weather.daily.slice(1, HC >= 4 ? 6 : 4));
+  // Without a chart a column takes as many days as fit; beside a chart, 2 × 3 keeps three so the chart keeps its height.
+  if ((mode === 'column' || mode === 'narrow') && HC >= 3) drawDays(weather.daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
   const week = document.getElementById('week');
   if (mode === 'large' || mode === 'tall') drawWeek(week, weather.daily);
   else week.remove();
@@ -342,23 +367,21 @@ function render(weather) {
   else document.getElementById('chart').remove();
 }
 
-// "Rain from 09:00", "Rain until 13:00", "Snow from 06:00 tomorrow"; nothing when the next day stays dry.
+// "Rain from 09:00", "Regen bis 13:00", "Schnee morgen ab 06:00"; nothing when the next day stays dry.
 function rainSentence(hourly) {
   const LIKELY = 50;
   const wet = (hour) => (hour.precipitationProbability || 0) >= LIKELY;
   const first = hourly.findIndex(wet);
   if (first < 0) return null;
-  const snow = /snow/.test(hourly[first].condition);
-  const word = snow ? 'Snow' : 'Rain';
-  const hourOf = (hour) => hhmm(hour.time);
-  const tomorrow = (hour) => hour.time.slice(0, 10) !== widget.now.slice(0, 10) ? ' tomorrow' : '';
+  const word = /snow/.test(hourly[first].condition) ? T.snow : T.rain;
+  const tomorrow = (hour) => hour.time.slice(0, 10) !== widget.now.slice(0, 10);
   if (first === 0) {
     let last = 0;
     while (last + 1 < hourly.length && wet(hourly[last + 1])) last += 1;
-    if (last + 1 >= hourly.length) return word + ' all day';
-    return word + ' until ' + hourOf(hourly[last + 1]) + tomorrow(hourly[last + 1]);
+    if (last + 1 >= hourly.length) return T.allDay(word);
+    return T.until(word, hhmm(hourly[last + 1].time), tomorrow(hourly[last + 1]));
   }
-  return word + ' from ' + hourOf(hourly[first]) + tomorrow(hourly[first]);
+  return T.from(word, hhmm(hourly[first].time), tomorrow(hourly[first]));
 }
 
 // The next hours as symbols (every third hour).
@@ -393,6 +416,8 @@ function drawDays(days) {
     list.append(row);
   }
   content.append(list);
+  // As many days as fit below the rest.
+  while (list.children.length > 1 && content.scrollHeight > content.clientHeight + 1) list.lastChild.remove();
 }
 
 function drawWeek(week, daily) {
@@ -540,7 +565,7 @@ function drawChart(hourly, daily) {
     }
   }
   const baseline = height - 1;
-  texts += label('Now', '', '550 11px', [[xOf(0) - 3, baseline, 'start']], 14);
+  texts += label(T.now, '', '550 11px', [[xOf(0) - 3, baseline, 'start']], 14);
   for (const [x, y, text] of suns) {
     const time = label(text, 'sun', '650 11px', [[nudge(x), baseline, anchorOf(x)]], 6);
     if (!time) continue;

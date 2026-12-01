@@ -94,11 +94,14 @@ body {
   [data-layout="tiny"] { --pad: 8px; grid-template: "time" 1fr / 1fr; }
   [data-layout="bar"] { --pad: 10px 16px; grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 14px; }
   [data-layout="bar"] .date { align-self: center; text-align: left; }
-  [data-layout="dock"] { --pad: 10px 10px 10px 18px; grid-template: "time apps" 1fr / minmax(0, 1fr) auto; column-gap: 14px; }
+  [data-layout="dock"] { --pad: 10px 12px 10px 18px; grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 14px; }
+  [data-layout="dock"] .date { align-self: center; text-align: left; }
   [data-layout="dock"] .apps { align-items: center; gap: 6px; }
   [data-layout="dock"] .app { --size: 42px; }
-  [data-layout="column"] { --pad: 12px 8px; grid-template: "time" 1fr "date" auto / 1fr; }
+  [data-layout="column"] { --pad: 12px 8px; grid-template: "time" 1fr "date" auto "info" auto / 1fr; }
   [data-layout="column"] .date { text-align: center; font-size: 12px; }
+  [data-layout="column"] .info { align-items: center; gap: 7px; font-size: 12.5px; }
+  [data-layout="column"] .info .icon, [data-layout="column"] .info .ring { font-size: 15px; }
   [data-layout="square"] { --pad: 14px 14px 12px; grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
   [data-layout="square"] .app { --size: 32px; }
   [data-layout="wide"] { --pad: 14px 16px 12px; grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
@@ -119,7 +122,7 @@ body {
 <body>
 <main class="panel">
   <div class="content" id="content">
-    <div class="date" id="date"></div>
+    <div class="date" id="date" data-action="url:content://com.android.calendar/time/" aria-label="Open calendar"></div>
     <div class="time hero" id="time" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Open clock"></div>
     <ul class="info" id="info">
       <li id="alarm" hidden data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Alarm"></li>
@@ -169,6 +172,32 @@ document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
+// Texts in the device's language where the widget has them, English otherwise.
+const TEXTS = {
+  en: {
+    openClock: 'Open clock', alarm: 'Alarm', battery: 'Battery', room: 'Room temperature', calendar: 'Open calendar',
+    phone: 'Phone', messages: 'Messages', camera: 'Camera', browser: 'Browser',
+    inMinutes: (n) => `in ${n} min`, inHours: (n) => `in ${n} hr`, charging: 'charging',
+  },
+  de: {
+    openClock: 'Uhr öffnen', alarm: 'Wecker', battery: 'Akku', room: 'Raumtemperatur', calendar: 'Kalender öffnen',
+    phone: 'Telefon', messages: 'Nachrichten', camera: 'Kamera', browser: 'Browser',
+    inMinutes: (n) => `in ${n} Min.`, inHours: (n) => `in ${n} Std.`, charging: 'lädt',
+  },
+};
+const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+for (const [id, key] of [['time', 'openClock'], ['date', 'calendar'], ['alarm', 'alarm'], ['battery', 'battery'], ['room', 'room']]) {
+  document.getElementById(id)?.setAttribute('aria-label', T[key]);
+}
+// The date opens the calendar on today.
+const dateElement = document.getElementById('date');
+if (dateElement?.dataset.action === 'url:content://com.android.calendar/time/') dateElement.dataset.action += now.getTime();
+// The default apps' buttons are named in the device's language; buttons changed in the editor keep their label.
+const ROLES = { '@phone': 'phone', '@messages': 'messages', '@camera': 'camera', '@browser': 'browser' };
+for (const button of document.querySelectorAll('.app')) {
+  const role = ROLES[(button.dataset.action || '').slice(4)];
+  if (role && button.getAttribute('aria-label') === TEXTS.en[role]) button.setAttribute('aria-label', T[role]);
+}
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -206,7 +235,7 @@ const layout =
   : HC === 3 ? 'large' : 'poster';
 content.dataset.layout = layout;
 const shows = (area) => ({
-  tiny: ['time'], bar: ['time', 'date'], dock: ['time', 'apps'], column: ['time', 'date'],
+  tiny: ['time'], bar: ['time', 'date'], dock: ['time', 'date', 'apps'], column: HC >= 3 ? ['time', 'date', 'info'] : ['time', 'date'],
   square: ['date', 'time', 'apps'], wide: ['date', 'time', 'info', 'apps'], tall: ['date', 'time', 'info', 'apps'],
   large: ['date', 'time', 'info', 'apps'], poster: ['date', 'time', 'info', 'apps'],
 })[layout].includes(area);
@@ -217,8 +246,8 @@ const date = document.getElementById('date');
 if (date) {
   const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: short ? 'short' : 'long' }).format(now);
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : layout === 'bar' && WC === 2 ? 'short' : 'long' }).format(now);
-  if (layout === 'bar') {
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : (layout === 'bar' && WC === 2) || layout === 'dock' ? 'short' : 'long' }).format(now);
+  if (layout === 'bar' || layout === 'dock') {
     date.innerHTML = '<span></span><small></small>';
     text(date.firstChild, weekday);
     text(date.lastChild, day);
@@ -240,7 +269,7 @@ if (info) {
     item.innerHTML = svg('alarm') + '<span></span>';
     text(item.lastChild, (hours < 24 ? '' : new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(alarm) + ' ') + clock.format(alarm));
     if (wideInfo && hours < 24) {
-      item.append(make('span', 'extra', hours < 1 ? `in ${Math.max(1, Math.round(hours * 60))} min` : `in ${Math.round(hours)} hr`));
+      item.append(make('span', 'extra', hours < 1 ? T.inMinutes(Math.max(1, Math.round(hours * 60))) : T.inHours(Math.round(hours))));
     }
     item.hidden = false;
   }
@@ -252,7 +281,7 @@ if (info) {
     + ` stroke-dasharray="${(circumference * level / 100).toFixed(2)} ${circumference.toFixed(2)}"/>`
     + (widget.battery.charging ? `<path d="M9.6 4.5 6.2 9.6h2.4l-.4 3.9 3.4-5.1H9.2z" fill="var(--accent)"/>` : '') + '</svg><span></span>';
   text(battery.lastChild, new Intl.NumberFormat(locale, { style: 'percent' }).format(level / 100));
-  if (wideInfo && widget.battery.charging) battery.append(make('span', 'extra', 'charging'));
+  if (wideInfo && widget.battery.charging) battery.append(make('span', 'extra', T.charging));
   battery.classList.toggle('charging', widget.battery.charging);
   battery.classList.toggle('low', !widget.battery.charging && level <= 15);
 
@@ -283,6 +312,8 @@ if (info) {
 
 // App buttons: the themed icon of the app each button opens, in the button's colors.
 const apps = document.getElementById('apps');
+// One row beside the time and date has room for two.
+if (apps && layout === 'dock') [...apps.children].slice(2).forEach((button) => button.remove());
 if (apps) {
   const tint = tintOf('--sys-on-secondary-container');
   for (const button of apps.children) {

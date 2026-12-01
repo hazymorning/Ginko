@@ -89,7 +89,7 @@ body {
   .timeline .tick { position: absolute; top: 18px; transform: translateX(-50%); font-size: 10.5px; font-weight: 550; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
   .timeline .tick:first-of-type { transform: none; }
   .later { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; border-top: 1px solid var(--hairline); padding-top: 6px; }
-  .row { flex: none; display: grid; grid-template-columns: 4.3em minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 5px 0; }
+  .row { flex: none; display: grid; grid-template-columns: 4.3em minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 3px 0; }
   .row-time { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row-time.all-day { font-weight: 550; color: var(--ink-soft); }
   .row-title { font-size: 14px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -129,6 +129,11 @@ body {
   [data-layout="bar"] .meta { margin-top: 4px; font-size: 12px; }
   [data-layout="column"] { --pad: 12px 8px; justify-content: center; }
   [data-layout="column"] .title { font-size: 13px; text-align: center; -webkit-line-clamp: 4; }
+  [data-layout="column"] .meta { font-size: 11.5px; text-align: center; margin-top: 4px; }
+  [data-layout="column"] .after { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hairline); text-align: center; display: flex; flex-direction: column; gap: 3px; }
+  [data-layout="column"] .after .label { font-size: 11px; font-weight: 550; color: var(--ink-faint); }
+  [data-layout="column"] .after .row-time { font-size: 12.5px; color: var(--accent); }
+  [data-layout="column"] .after .row-title { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   [data-layout="square"] { --pad: 14px 14px 12px; }
   [data-layout="square"] .countdown { margin: 9px 0 10px; }
   [data-layout="square"] .title { font-size: 15px; }
@@ -169,6 +174,26 @@ document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
+// Texts in the device's language where the widget has them, English otherwise.
+const TEXTS = {
+  en: {
+    noTitle: '(No title)', newEvent: 'New event', now: 'Now', allDay: 'All day', min: 'min', hr: 'hr',
+    inMinutes: (n) => `in ${n} min`, inHoursMinutes: (h, m) => `in ${h} hr ${m} min`, inHours: (n) => `in ${n} hr`,
+    showEvents: 'Show events', calendar: 'Calendar', tapToAllow: 'Tap to allow calendar access', allowCalendar: 'Allow calendar access',
+    noEvents: 'No events', free: 'Free', nextDays: 'in the next 7 days', openCalendar: 'Open calendar',
+    openEvent: (title) => `Open event: ${title}`, showOnMap: 'Show location on map', afterThat: 'After that',
+    nowUntil: (title, time) => `Now: ${title} · until ${time}`, openCalendarOn: (day) => `Open calendar on ${day}`,
+  },
+  de: {
+    noTitle: '(Kein Titel)', newEvent: 'Neuer Termin', now: 'Jetzt', allDay: 'Ganztägig', min: 'Min.', hr: 'Std.',
+    inMinutes: (n) => `in ${n} Min.`, inHoursMinutes: (h, m) => `in ${h} Std. ${m} Min.`, inHours: (n) => `in ${n} Std.`,
+    showEvents: 'Termine anzeigen', calendar: 'Kalender', tapToAllow: 'Zum Freigeben tippen', allowCalendar: 'Kalenderzugriff erlauben',
+    noEvents: 'Keine Termine', free: 'Frei', nextDays: 'in den nächsten 7 Tagen', openCalendar: 'Kalender öffnen',
+    openEvent: (title) => `Termin öffnen: ${title}`, showOnMap: 'Ort auf der Karte zeigen', afterThat: 'Danach',
+    nowUntil: (title, time) => `Jetzt: ${title} · bis ${time}`, openCalendarOn: (day) => `Kalender am ${day} öffnen`,
+  },
+};
+const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -231,7 +256,7 @@ const dayName = (date, long = true) => {
   if (days === 1) return tomorrowName;
   return days < 7 && long ? weekdayLong.format(date) : shortDate.format(date);
 };
-const titleOf = (event) => (event.title && event.title.trim()) || '(No title)';
+const titleOf = (event) => (event.title && event.title.trim()) || T.noTitle;
 const minutesUntil = (date) => Math.round((date - now) / 60000);
 const action = (element, value, label) => {
   element.dataset.action = value;
@@ -247,11 +272,11 @@ function message(icon, title, short, detail, value, label, withAdd = false) {
   // A free week: a button for a new event where there is room for it.
   if (withAdd && HC >= 2 && WC >= 2) {
     const add = make('div', 'chip add-event');
-    add.innerHTML = svg('add') + '<span>New event</span>';
+    add.innerHTML = svg('add') + `<span>${T.newEvent}</span>`;
     add.dataset.action = 'intent';
     add.dataset.intentAction = 'android.intent.action.INSERT';
     add.dataset.intentData = 'content://com.android.calendar/events';
-    add.setAttribute('aria-label', 'New event');
+    add.setAttribute('aria-label', T.newEvent);
     content.querySelector('.empty').append(add);
   }
 }
@@ -260,27 +285,27 @@ function message(icon, title, short, detail, value, label, withAdd = false) {
 function countdown(start) {
   const minutes = minutesUntil(start);
   if (daysFromToday(start) > 0) return dayName(start);
-  if (minutes < 1) return 'Now';
-  if (minutes < 60) return `in ${minutes} min`;
+  if (minutes < 1) return T.now;
+  if (minutes < 60) return T.inMinutes(minutes);
   const hours = Math.floor(minutes / 60), rest = minutes % 60;
-  if (hours < 3 && rest > 0) return `in ${hours} hr ${rest} min`;
-  return `in ${Math.round(minutes / 60)} hr`;
+  if (hours < 3 && rest > 0) return T.inHoursMinutes(hours, rest);
+  return T.inHours(Math.round(minutes / 60));
 }
 // The same for one cell: a big part and a small one.
 function compactCountdown(event) {
   const start = startOf(event);
   const minutes = minutesUntil(start);
   const days = daysFromToday(start);
-  if (event.allDay) return [days === 0 ? todayName : days === 1 ? tomorrowName : weekdayShort.format(start).replace('.', ''), 'All day'];
+  if (event.allDay) return [days === 0 ? todayName : days === 1 ? tomorrowName : weekdayShort.format(start).replace('.', ''), T.allDay];
   if (days > 0) return days === 1 ? [clock.format(start), tomorrowName] : [weekdayShort.format(start).replace('.', ''), clock.format(start)];
-  if (minutes < 1) return ['Now', clock.format(start)];
-  if (minutes < 60) return [String(minutes), 'min'];
-  return [`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`, 'hr'];
+  if (minutes < 1) return [T.now, clock.format(start)];
+  if (minutes < 60) return [String(minutes), T.min];
+  return [`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`, T.hr];
 }
 
 const events = widget.events;
 if (events === null) {
-  message('calendar_month', 'Show events', 'Calendar', 'Tap to allow calendar access', 'url:ginko://permission/calendar', 'Allow calendar access');
+  message('calendar_month', T.showEvents, T.calendar, T.tapToAllow, 'url:ginko://permission/calendar', T.allowCalendar);
 } else {
   const lastsUntilToday = (event) => event.allDay && dayStart(endOf(event)) > dayStart(now);
   const upcoming = events.filter((event) => startOf(event) > now || lastsUntilToday(event));
@@ -289,7 +314,7 @@ if (events === null) {
   const running = events.filter((event) => !event.allDay && startOf(event) <= now && endOf(event) > now);
   const next = timed[0] || allDay[0];
   if (!next) {
-    message('event_available', 'No events', 'Free', 'in the next 7 days', calendarAt(now), 'Open calendar', true);
+    message('event_available', T.noEvents, T.free, T.nextDays, calendarAt(now), T.openCalendar, true);
   } else {
     render(next, upcoming.filter((event) => event !== next), running, allDay);
   }
@@ -297,13 +322,13 @@ if (events === null) {
 
 function render(next, rest, running, allDay) {
   const start = startOf(next);
-  action(panel, eventAction(next), 'Open event: ' + titleOf(next));
+  action(panel, eventAction(next), T.openEvent(titleOf(next)));
   if (layout === 'tiny' || layout === 'column' || layout === 'bar') {
     const [big, small] = WC === 4 && layout === 'bar'
       ? [
         next.allDay ? dayName(start) : countdown(start),
         // On a later day the countdown already is the day.
-        next.allDay ? 'All day' : (daysFromToday(start) > 0 ? '' : dayName(start) + ' · ') + clock.format(start),
+        next.allDay ? T.allDay : (daysFromToday(start) > 0 ? '' : dayName(start) + ' · ') + clock.format(start),
       ]
       : compactCountdown(next);
     const compact = make('div', 'compact');
@@ -331,7 +356,18 @@ function render(next, rest, running, allDay) {
       content.append(compact, side);
     } else {
       content.append(compact);
-      if (layout === 'column') content.append(make('div', 'title', titleOf(next)));
+      if (layout === 'column') {
+        content.append(make('div', 'title', titleOf(next)));
+        // Tall and narrow: when it is, and what comes after it.
+        if (HC >= 3 && !next.allDay) content.append(make('div', 'meta', clock.format(start) + '–' + clock.format(endOf(next))));
+        const after = rest.find((event) => event !== next && !event.allDay);
+        if (HC >= 4 && after) {
+          const side = make('div', 'after');
+          side.append(make('div', 'label', T.afterThat), make('div', 'row-time', clock.format(startOf(after))), make('div', 'row-title', titleOf(after)));
+          action(side, eventAction(after), T.openEvent(titleOf(after)));
+          content.append(side);
+        }
+      }
     }
     fonts.then(() => {
       const box = content.getBoundingClientRect();
@@ -346,7 +382,7 @@ function render(next, rest, running, allDay) {
   const head = make('div', 'head');
   const box = make('div', 'next');
   const days = daysFromToday(start);
-  const when = next.allDay ? 'All day'
+  const when = next.allDay ? T.allDay
     : days > 0 ? clock.format(start)
     : (WC <= 2 ? '' : todayName + ' · ') + clock.format(start);
   box.append(make('div', 'when', when));
@@ -374,20 +410,20 @@ function render(next, rest, running, allDay) {
     add.dataset.action = 'intent';
     add.dataset.intentAction = 'android.intent.action.INSERT';
     add.dataset.intentData = 'content://com.android.calendar/events';
-    add.setAttribute('aria-label', 'New event');
+    add.setAttribute('aria-label', T.newEvent);
     head.append(add);
   }
   content.append(head);
 
-  // 4 × 2: the event after it beside it.
+  // 4 × 2: the event after it beside it; an all-day event of today is not after anything.
   if (layout === 'wide' && VW >= 340) {
-    const after = rest[0];
+    const after = rest.find((event) => !event.allDay || daysFromToday(startOf(event)) > 0);
     if (after) {
       const side = make('div', 'side');
       const when = startOf(after);
       const label = daysFromToday(when) === 0 ? '' : dayName(when, false) + ' · ';
-      side.append(make('div', 'label', 'After that'), make('div', 'row-time', label + (after.allDay ? 'All day' : clock.format(when))), make('div', 'row-title', titleOf(after)));
-      action(side, eventAction(after), 'Open event: ' + titleOf(after));
+      side.append(make('div', 'label', T.afterThat), make('div', 'row-time', label + (after.allDay ? T.allDay : clock.format(when))), make('div', 'row-title', titleOf(after)));
+      action(side, eventAction(after), T.openEvent(titleOf(after)));
       content.append(side);
     }
   }
@@ -399,8 +435,8 @@ function render(next, rest, running, allDay) {
       const line = make('div', 'now');
       const share = Math.min(1, Math.max(0, (now - startOf(current)) / (endOf(current) - startOf(current))));
       line.innerHTML = `<i><b style="width:${(share * 100).toFixed(0)}%"></b></i><span></span>`;
-      text(line.lastChild, `Now: ${titleOf(current)} · until ${clock.format(endOf(current))}`);
-      action(line, eventAction(current), 'Open event: ' + titleOf(current));
+      text(line.lastChild, T.nowUntil(titleOf(current), clock.format(endOf(current))));
+      action(line, eventAction(current), T.openEvent(titleOf(current)));
       content.append(line);
     }
     // The next twelve hours: when there is something on.
@@ -427,7 +463,7 @@ function render(next, rest, running, allDay) {
         tick.style.left = (position * 100).toFixed(2) + '%';
         line.append(tick);
       }
-      const label = make('div', 'tick', 'Now');
+      const label = make('div', 'tick', T.now);
       label.style.left = '0';
       line.insertBefore(label, line.children[1]);
       // Only when something happens in these hours.
@@ -439,12 +475,12 @@ function render(next, rest, running, allDay) {
     for (const event of rest.filter((event) => !event.allDay || event !== next)) {
       const when = startOf(event);
       const row = make('div', 'row');
-      const time = make('span', 'row-time' + (event.allDay ? ' all-day' : ''), event.allDay ? 'All day' : clock.format(when));
+      const time = make('span', 'row-time' + (event.allDay ? ' all-day' : ''), event.allDay ? T.allDay : clock.format(when));
       const day = daysFromToday(when) !== shownDay ? (daysFromToday(when) === 0 ? todayName : dayName(when, false)) : '';
       shownDay = daysFromToday(when);
       if (layout === 'tall' && daysFromToday(when) !== 0) time.textContent = dayName(when, false) + ' · ' + time.textContent;
       row.append(time, make('span', 'row-title', titleOf(event)), make('span', 'row-day', day));
-      action(row, eventAction(event), 'Open event: ' + titleOf(event));
+      action(row, eventAction(event), T.openEvent(titleOf(event)));
       list.append(row);
     }
     if (list.children.length) content.append(list);
@@ -463,7 +499,7 @@ function render(next, rest, running, allDay) {
         for (let dot = 0; dot < Math.min(count, 3); dot += 1) dots.append(make('u'));
         cell.append(dots);
         cell.dataset.action = calendarAt(new Date(day.getTime() + 8 * 3600000));
-        cell.setAttribute('aria-label', 'Open calendar on ' + shortDate.format(day));
+        cell.setAttribute('aria-label', T.openCalendarOn(shortDate.format(day)));
         week.append(cell);
       }
       content.append(week);

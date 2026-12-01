@@ -102,6 +102,7 @@ appassets.androidplatform.net  # origin of the widget pages, answered inside the
 github.com                     # Home Assistant sign-in client id and redirect (never loaded), font source in its license
 example.com                    # probe to find the default browser: resolved to an app, never loaded
 homeassistant.local            # example address in the settings
+www.google.com                 # weather widget: a tap opens the forecast for its place in the browser, as a web search
 schemas.android.com            # XML namespace
 www.apache.org                 # license texts of libraries
 openfontlicense.org            # license text of the bundled font
