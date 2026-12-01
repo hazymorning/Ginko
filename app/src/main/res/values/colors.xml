@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#2F5E7D</color>
+    <color name="ic_launcher_background">#2A6147</color>
     <!-- The app's screen background (Material surface container in light, surface in dark), for the splash screen. -->
     <color name="screen_background">@android:color/system_neutral1_50</color>
     <!-- Widget colors from the system palette (Material You); Android 14+ uses the exact color roles (values-v34). -->
