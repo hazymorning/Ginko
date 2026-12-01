@@ -4,9 +4,9 @@ name: Release
 # gradle.properties with its CHANGELOG.md section as notes; publish it on GitHub once its APK is
 # tested. Running again while the version is a draft replaces that draft; a published version
 # stops the run, so a new release first raises the version and adds its section.
-# The signing key comes from the repository secrets SIGNING_KEY (the PKCS12 keystore, base64) and
-# SIGNING_KEY_PASSWORD (the password of keystore and key, alias "release"). Keep a copy of both
-# outside GitHub: without the key, updates can no longer be installed over the installed app.
+# The signing key comes from the repository secret SIGNING_KEY: the private key and its certificate,
+# both in PEM. Keep a copy outside GitHub: without the key, updates can no longer be installed over
+# the installed app.
 # Gradle runs third-party code (plugins, dependencies), so the jobs that run it get neither the
 # signing key nor a token that can write: "build" makes the unsigned APK, "sign" signs it with SDK
 # tools only, and "publish" runs no build code.
@@ -86,7 +86,7 @@ jobs:
           if-no-files-found: error
 
   # Holds the key, so it runs nothing but first-party actions, this repository's scripts and tools of
-  # the runner image: its newest build-tools, and its own Java for apksigner (no setup-java).
+  # the runner image: openssl, its newest build-tools, and its own Java for apksigner (no setup-java).
   sign:
     name: Sign release APK
     runs-on: ubuntu-latest
@@ -102,16 +102,17 @@ jobs:
       - name: Signing key
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [[ -z "$SIGNING_KEY" || -z "$SIGNING_KEY_PASSWORD" ]]; then
-            echo "::error::The repository secrets SIGNING_KEY and SIGNING_KEY_PASSWORD are needed"
+          if [[ -z "$SIGNING_KEY" ]]; then
+            echo "::error::The repository secret SIGNING_KEY is needed: the private key and its certificate, in PEM"
             exit 1
           fi
           umask 077
           mkdir -p "$RUNNER_TEMP/signing"
-          printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/signing/release.p12"
-          printf '%s' "$SIGNING_KEY_PASSWORD" > "$RUNNER_TEMP/signing/release-password.txt"
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing/key.pem"
+          # apksigner reads the key as PKCS #8 DER and the certificate on its own.
+          openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/signing/key.pem" -outform DER -out "$RUNNER_TEMP/signing/key.pk8"
+          openssl x509 -in "$RUNNER_TEMP/signing/key.pem" -out "$RUNNER_TEMP/signing/cert.pem"
       - name: Align and sign
         run: |
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
@@ -119,9 +120,7 @@ jobs:
           "$build_tools/zipalign" -P 16 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
           # Schemes named instead of left to the newest build-tools' defaults: v2 and v3, no v1
           # (ignored since Android 7, adds files) and no v4 file (adb only).
-          # The key's password is that of the keystore (PKCS12), which apksigner tries first.
-          "$build_tools/apksigner" sign --ks "$RUNNER_TEMP/signing/release.p12" --ks-key-alias release \
-            --ks-pass "file:$RUNNER_TEMP/signing/release-password.txt" \
+          "$build_tools/apksigner" sign --key "$RUNNER_TEMP/signing/key.pk8" --cert "$RUNNER_TEMP/signing/cert.pem" \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
             --out "$RUNNER_TEMP/app-release.apk" "$RUNNER_TEMP/aligned.apk"
       # Right after signing, so the key is gone before any further step runs.
