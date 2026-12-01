@@ -5,10 +5,6 @@
 # another's arguments in /proc/<pid>/cmdline. printf is a builtin and starts no process.
 GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
 
-# The draft release that keeps the signing key (scripts/signing-key.sh).
-# shellcheck disable=SC2034 # read by the scripts that source this file
-SIGNING_KEY_RELEASE="Signing key"
-
 github_api() { # github_api METHOD PATH [curl options...]; GITHUB_ACCEPT overrides the Accept header
   local method=$1 path=$2
   shift 2
