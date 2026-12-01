@@ -4,12 +4,12 @@
 
 - New widget Tiles: app tiles, one in each cell of your home screen and as large as a widget of one cell, so they line up with the icons and widgets around them. The calendar shows today's date, notes the open items and the weather tile the sky now.
 - Widgets know the home screen grid: Ginko works out the cells and the space between them from the widgets you placed, and templates get them as `widget.grid`.
-- All built-in widgets: one corner radius, 16 dp of padding on every side, tiles and buttons whose corners follow the widget's, three surface colors, one set of text sizes, one family of filled symbols, and large numbers of the same size in widgets of the same height.
+- All built-in widgets: an opaque surface with a fine edge, one corner radius, 16 dp from every edge for text and tiles alike, inner corners that follow the outer ones, three surface colors, one set of text sizes, one family of filled symbols, and large numbers of the same size in widgets of the same height.
 - Smart Home: the temperature inside sits in a pill at the top, with the weather outside where there is room; one row high it is the first tile. The status says "Away · 22 lights on" on one line.
 - Smart Home: lamps show their own color, toned toward the widget's, with the brightness as a ring around them; rooms say how many of their lights are on, and scenes like "Kitchen | Evening" read "Evening" with the room below.
-- Smart Home: the status shows problems with a symbol, tiles at rest stand out from the widget, and long names take two lines instead of being cut off.
-- Weather: at 2 × 2 the sky in words with the high and low below the temperature.
-- Clock & Apps: one row high, the date sits on two lines beside a larger time; two cells wide, the app buttons fit.
+- Smart Home: the status shows problems with a symbol; tiles that are on are filled in the accent, tiles at rest show their symbol alone, and long names take two lines instead of being cut off.
+- Weather: at 2 × 2 the sky in words with the high and low below the temperature; the chart's hours at even steps across its width, the curve over its full height, highs and lows at their point.
+- Clock & Apps: at 2 × 1 the date below the time, both in the middle; at 3 × 1 the date on one line beside it; two cells wide, the app buttons fit.
 - Next up: in one row, all-day events show their weekday and date like a calendar page, and a place that does not fit whole is left out instead of being cut off behind the time.
 - Editor: copy the code, replace it with the clipboard, type symbols that phone keyboards hide, and keep the indentation on new lines.
 
