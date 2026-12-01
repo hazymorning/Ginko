@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2] - 2026-12-01
+
+- Smart Home measures its space, so tiles are never cut off, also in small 2 × 2 cells. It leaves contact sensors out of the status, lists the scenes used last first, and its house shows up to four rooms as windows that light up with their lights.
+- Settings are calmer: one short line per setting, version and update in one row, the licenses behind a tap.
+- The template list is titled "Templates" and says plainly how many widgets use each template.
+- New icon colors.
+
 ## [0.2.1] - 2026-12-01
 
 - The icon is a richer, cooler leaf green, and its shapes sit on whole pixels, so their edges stay sharp at small sizes.
