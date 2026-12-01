@@ -241,6 +241,14 @@ class EditorViewModel(
         }
     }
 
+    /** All of the code at once, as one edit that undo takes back. */
+    fun replaceAll(code: String) {
+        text.edit {
+            replace(0, length, code)
+            placeCursorBeforeCharAt(0)
+        }
+    }
+
     /** What a tap at [x], [y] (bitmap pixels) in the preview refers to, if anything. */
     fun targetAt(x: Int, y: Int): PreviewTarget? {
         val rendered = preview as? PreviewState.Rendered ?: return null

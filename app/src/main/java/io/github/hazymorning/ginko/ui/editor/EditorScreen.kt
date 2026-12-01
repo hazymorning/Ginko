@@ -1,13 +1,17 @@
 package io.github.hazymorning.ginko.ui.editor
 
 import android.Manifest
+import android.content.ClipData
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,11 +57,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -198,6 +206,7 @@ fun EditorScreen(
                     navigationIcon = { BackButton(leave) },
                     actions = {
                         if (!viewModel.missing) {
+                            ClipboardActions(viewModel, snackbar)
                             IconButton(onClick = { permissionsOpen = true }) {
                                 Icon(painterResource(R.drawable.ic_shield), stringResource(R.string.permissions_title))
                             }
@@ -417,11 +426,82 @@ private fun CodeSheet(viewModel: EditorViewModel, homeAssistantReady: Boolean, m
                 homeAssistantEntities = if (homeAssistantReady) viewModel::entities else null,
                 modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
             )
+            SymbolKeys(onInsert = viewModel::insert)
             CodeEditor(viewModel.text, Modifier.weight(1f).fillMaxWidth())
             Spacer(Modifier.navigationBarsPadding().height(TOOLBAR_SPACE))
         }
     }
 }
+
+/**
+ * Copying the whole code, and replacing it with the clipboard's, for code written elsewhere such as
+ * by an AI assistant. Replacing can be undone like any edit.
+ */
+@Composable
+private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostState) {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    IconButton(onClick = {
+        scope.launch {
+            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(viewModel.name, viewModel.text.text)))
+            // From Android 13 on, the system confirms a copy itself.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                snackbar.showSnackbar(resources.getString(R.string.editor_copied))
+            }
+        }
+    }) {
+        Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.editor_copy))
+    }
+    IconButton(onClick = {
+        scope.launch {
+            val clip = clipboard.getClipEntry()?.clipData
+            val code = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+            if (code.isNullOrBlank()) {
+                snackbar.showSnackbar(resources.getString(R.string.editor_paste_empty))
+                return@launch
+            }
+            viewModel.replaceAll(code)
+            val result =
+                snackbar.showSnackbar(
+                    resources.getString(R.string.editor_pasted),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.text.undoState.undo()
+        }
+    }) {
+        Icon(painterResource(R.drawable.ic_content_paste), stringResource(R.string.editor_paste))
+    }
+}
+
+/** Characters of HTML, CSS and JavaScript that phone keyboards hide, and indenting by two spaces. */
+@Composable
+private fun SymbolKeys(onInsert: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        IconButton(onClick = { onInsert("  ") }, modifier = Modifier.size(KEY_WIDTH, KEY_HEIGHT)) {
+            Icon(painterResource(R.drawable.ic_keyboard_tab), stringResource(R.string.editor_indent))
+        }
+        for (symbol in SYMBOLS) {
+            TextButton(
+                onClick = { onInsert(symbol) },
+                modifier = Modifier.size(KEY_WIDTH, KEY_HEIGHT),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(symbol, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+private val SYMBOLS =
+    listOf("<", ">", "/", "\"", "'", "=", "{", "}", "(", ")", "[", "]", ";", ":", "#", ".", "-", "$", "`")
+private val KEY_WIDTH = 40.dp
+private val KEY_HEIGHT = 40.dp
 
 /** Undo, redo, the large preview and saving, floating above the code. */
 @Composable

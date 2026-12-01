@@ -177,6 +177,12 @@
     <string name="editor_widget_error_title">Widget error</string>
     <string name="editor_conflict">The template was saved elsewhere in the meantime. Overwrite it with the version in this editor?</string>
     <string name="editor_saved">Saved.</string>
+    <string name="editor_copy">Copy code</string>
+    <string name="editor_copied">Code copied</string>
+    <string name="editor_paste">Replace with clipboard</string>
+    <string name="editor_pasted">Code replaced with the clipboard</string>
+    <string name="editor_paste_empty">The clipboard has no text</string>
+    <string name="editor_indent">Indent</string>
     <plurals name="editor_saved_widgets">
         <item quantity="one">Saved. Updating the widget.</item>
         <item quantity="other">Saved. Updating %d widgets.</item>

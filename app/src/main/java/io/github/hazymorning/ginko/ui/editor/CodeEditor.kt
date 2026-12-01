@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -68,6 +70,7 @@ fun CodeEditor(state: TextFieldState, modifier: Modifier = Modifier) {
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
                 ),
+            inputTransformation = KeepIndent,
             onTextLayout = { result -> layout = result() },
             cursorBrush = SolidColor(colors.primary),
             outputTransformation = highlighting,
@@ -180,3 +183,20 @@ private class SyntaxHighlighting(colors: ColorScheme, private val scanner: Token
 }
 
 private const val SCAN_DELAY_MILLIS = 100L
+
+/** A line break typed on the keyboard keeps the indentation of the line it ends. */
+private object KeepIndent : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        if (changes.changeCount != 1) return
+        val inserted = changes.getRange(0)
+        if (changes.getOriginalRange(0).length != 0 || inserted.length != 1 || charAt(inserted.start) != '\n') return
+        var lineStart = inserted.start
+        while (lineStart > 0 && charAt(lineStart - 1) != '\n') lineStart--
+        var indentEnd = lineStart
+        while (indentEnd < inserted.start && (charAt(indentEnd) == ' ' || charAt(indentEnd) == '\t')) indentEnd++
+        if (indentEnd == lineStart) return
+        val indent = asCharSequence().substring(lineStart, indentEnd)
+        replace(inserted.end, inserted.end, indent)
+        selection = TextRange(inserted.end + indent.length)
+    }
+}

@@ -176,6 +176,12 @@
     <string name="editor_widget_error_title">Fehler im Widget</string>
     <string name="editor_conflict">Die Vorlage wurde inzwischen an anderer Stelle gespeichert. Mit der Version aus diesem Editor überschreiben?</string>
     <string name="editor_saved">Gespeichert.</string>
+    <string name="editor_copy">Code kopieren</string>
+    <string name="editor_copied">Code kopiert</string>
+    <string name="editor_paste">Durch Zwischenablage ersetzen</string>
+    <string name="editor_pasted">Code durch die Zwischenablage ersetzt</string>
+    <string name="editor_paste_empty">In der Zwischenablage ist kein Text</string>
+    <string name="editor_indent">Einrücken</string>
     <plurals name="editor_saved_widgets">
         <item quantity="one">Gespeichert. Das Widget wird aktualisiert.</item>
         <item quantity="other">Gespeichert. %d Widgets werden aktualisiert.</item>
