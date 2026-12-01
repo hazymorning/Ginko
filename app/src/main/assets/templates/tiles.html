@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* App tiles the size of the home screen's icons, one in each cell, with a badge that lives.
-   The colors follow the wallpaper; put your own here, such as --clock: #334d3a. */
+/* App tiles, one in each cell of the home screen grid at the size of a one-cell widget, with a badge
+   that lives. The colors follow the wallpaper; put your own here, such as --clock: #334d3a. */
 :root {
   --clock: var(--sys-primary-container);
   --on-clock: var(--sys-on-primary-container);
@@ -28,8 +28,8 @@
 html, body { margin: 0; height: 100%; }
 body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 .tile {
-  position: relative; display: grid; place-items: center; justify-self: center; align-self: center;
-  width: var(--size, 56px); height: var(--size, 56px); border-radius: 35%;
+  position: relative; display: grid; place-items: center; place-self: center;
+  width: var(--size, 64px); height: var(--size, 64px); border-radius: min(var(--sys-widget-radius, 28px), 50%);
 }
 .tile > svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .clock { background: var(--clock); color: var(--on-clock); }
@@ -41,10 +41,11 @@ body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 /* Sun and moon are rounder than clouds and need less room. */
 .weather > svg.round { width: 46%; height: 46%; }
 .weather.none > svg { opacity: 0.4; }
+/* Badges sit in the tile's corner, inside its bounds: tiles reach the widget's edges. */
 .badge {
-  position: absolute; top: -8%; right: -8%; display: grid; place-items: center; width: 42%; height: 42%;
+  position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 40%; height: 40%;
   border-radius: 50%; background: var(--badge); color: var(--on-badge); box-shadow: 0 0 0 2px var(--clock);
-  font-size: calc(var(--size, 56px) * 0.2); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: calc(var(--size, 64px) * 0.2); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .calendar .badge { box-shadow: 0 0 0 2px var(--calendar); }
 .notes .badge { box-shadow: 0 0 0 2px var(--notes); }
@@ -96,15 +97,22 @@ document.documentElement.lang = widget.locale || 'en';
 const $ = (id) => document.getElementById(id);
 const now = new Date(widget.now);
 
-// One tile in each cell, row by row, at the size of an app icon: about 56 dp, less where a cell is smaller.
+// One tile in each cell of the home screen grid, row by row, as large as a widget of one cell: the
+// tiles line up with the icons and widgets around them. Where the widget is no whole number of cells
+// (in the editor, or on launchers that size widgets freely), the cells shrink to fit and the tiles
+// keep to the edges.
 const VW = widget.width, VH = widget.height;
-const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
-const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
+const grid = widget.grid || {
+  columns: Math.max(1, Math.round((VW + 30) / 95)), rows: Math.max(1, Math.round((VH + 30) / 95)), cellWidth: 65, cellHeight: 65,
+};
 const tiles = [...document.querySelectorAll('.tile')];
-tiles.slice(WC * HC).forEach((tile) => tile.remove());
-const size = Math.round(Math.min(56, (VW / WC) * 0.72, VH / HC - 8));
-document.documentElement.style.setProperty('--size', size + 'px');
-Object.assign(document.body.style, { gridTemplateColumns: `repeat(${WC}, 1fr)`, gridTemplateRows: `repeat(${HC}, 1fr)` });
+tiles.slice(grid.columns * grid.rows).forEach((tile) => tile.remove());
+const cellWidth = Math.min(grid.cellWidth, VW / grid.columns), cellHeight = Math.min(grid.cellHeight, VH / grid.rows);
+document.documentElement.style.setProperty('--size', Math.floor(Math.min(cellWidth, cellHeight)) + 'px');
+Object.assign(document.body.style, {
+  gridTemplateColumns: `repeat(${grid.columns}, ${cellWidth}px)`, gridTemplateRows: `repeat(${grid.rows}, ${cellHeight}px)`,
+  justifyContent: grid.columns > 1 ? 'space-between' : 'center', alignContent: grid.rows > 1 ? 'space-between' : 'center',
+});
 
 document.querySelector('.clock').setAttribute('aria-label', T.clock);
 
