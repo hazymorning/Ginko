@@ -10,5 +10,3 @@ Download the APK from the [latest release](https://github.com/hazymorning/Ginko/
 - [Privacy](docs/PRIVACY.md): what the app sends where and what stays on your device
 
 Templates run JavaScript and can open other apps and send them intents, so only import templates you trust.
-
-Build it yourself with `./gradlew assembleDebug` (JDK 21 and the Android SDK). Licensed under [GPL-3.0](LICENSE).
