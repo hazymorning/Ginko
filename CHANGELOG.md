@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-01
+
+- The icon is a richer, cooler leaf green, and its shapes sit on whole pixels, so their edges stay sharp at small sizes.
+
 ## [0.2.0] - 2026-12-01
 
 - German translation of the app and the built-in widgets.
