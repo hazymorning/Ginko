@@ -144,7 +144,7 @@ fun TemplateListScreen(
             containerColor = Color.Transparent,
             topBar = {
                 LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = { Text(stringResource(R.string.template_list_title)) },
                     actions = {
                         IconButton(onClick = onOpenSettings) {
                             Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))

@@ -117,10 +117,11 @@
     <string name="new_template_empty">Leere Vorlage</string>
     <string name="template_imported_name">Importierte Vorlage</string>
     <string name="template_deleted">„%1$s“ gelöscht</string>
-    <string name="template_unused">In keinem Widget</string>
+    <string name="template_list_title">Vorlagen</string>
+    <string name="template_unused">Nicht verwendet</string>
     <plurals name="template_usage">
-        <item quantity="one">In einem Widget</item>
-        <item quantity="other">In %d Widgets</item>
+        <item quantity="one">In einem Widget verwendet</item>
+        <item quantity="other">In %d Widgets verwendet</item>
     </plurals>
     <string name="first_widget_title">Erstes Widget hinzufügen</string>
     <string name="first_widget_text">Öffne das Menü einer Vorlage und wähle „Zum Startbildschirm hinzufügen“. Oder halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets › Ginko.</string>
@@ -287,16 +288,15 @@
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_section_weather">Wetter</string>
-    <string name="settings_section_updates">Aktualisierung der Widgets</string>
-    <string name="settings_section_about">Über Ginko</string>
+    <string name="settings_section_updates">Widgets</string>
+    <string name="settings_section_about">Über die App</string>
     <string name="settings_about_licenses">Lizenzen</string>
-    <string name="settings_privacy_text">Was die App mit deinen Daten macht</string>
     <string name="settings_live_updates">Live-Updates</string>
-    <string name="settings_live_updates_text">Solange der Bildschirm an ist, aktualisiert Ginko Widgets mit widget-refresh oder Home Assistant jede Minute und sofort, wenn sich etwas ändert. Dabei erscheint eine lautlose Benachrichtigung. Ohne Live-Updates werden Widgets alle 15\u00A0Minuten aktualisiert.</string>
-    <string name="settings_live_updates_blocked">Android hat verhindert, dass die Live-Updates im Hintergrund starten. Sie laufen an, sobald du die App das nächste Mal öffnest – oder sofort, wenn die Akkuoptimierung für die App aus ist.</string>
+    <string name="settings_live_updates_text">Jede Minute, solange der Bildschirm an ist</string>
+    <string name="settings_live_updates_blocked">Android hat den Start blockiert. Öffne die App noch einmal oder schalte die Akkuoptimierung aus.</string>
     <string name="settings_battery">Akkuoptimierung</string>
-    <string name="settings_battery_optimized">An: Android kann Aktualisierungen im Hintergrund verzögern und verhindern, dass Live-Updates nach einem Neustart starten.</string>
-    <string name="settings_battery_exempt">Für Ginko aus.</string>
+    <string name="settings_battery_optimized">An, kann Aktualisierungen verzögern</string>
+    <string name="settings_battery_exempt">Aus</string>
 
     <!-- Privacy -->
     <string name="privacy_title">Datenschutz</string>
@@ -327,7 +327,7 @@
     <string name="ha_action_failed">Aktion in Home Assistant fehlgeschlagen: %1$s</string>
     <string name="settings_ha_title">Home Assistant</string>
     <string name="settings_ha_not_connected">Nicht verbunden</string>
-    <string name="settings_ha_text">Optional: für Vorlagen mit Daten aus Home Assistant und für ha:-Aktionen. Melde dich mit einem Administratorkonto von Home Assistant an.</string>
+    <string name="settings_ha_text">Optional, für Vorlagen mit Daten aus Home Assistant</string>
     <string name="settings_ha_searching">Home Assistant wird in deinem Netzwerk gesucht…</string>
     <string name="settings_ha_search">In deinem Netzwerk suchen</string>
     <string name="settings_ha_search_again">Noch einmal suchen</string>

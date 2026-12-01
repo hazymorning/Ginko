@@ -118,10 +118,11 @@
     <string name="new_template_empty">Blank template</string>
     <string name="template_imported_name">Imported template</string>
     <string name="template_deleted">“%1$s” deleted</string>
-    <string name="template_unused">Not on any widget</string>
+    <string name="template_list_title">Templates</string>
+    <string name="template_unused">Not in use</string>
     <plurals name="template_usage">
-        <item quantity="one">On %d widget</item>
-        <item quantity="other">On %d widgets</item>
+        <item quantity="one">Used in %d widget</item>
+        <item quantity="other">Used in %d widgets</item>
     </plurals>
     <string name="first_widget_title">Add your first widget</string>
     <string name="first_widget_text">Open a template’s menu and choose “Add to home screen”. Or touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
@@ -292,16 +293,15 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_weather">Weather</string>
-    <string name="settings_section_updates">Widget updates</string>
+    <string name="settings_section_updates">Widgets</string>
     <string name="settings_section_about">About</string>
     <string name="settings_about_licenses">Licenses</string>
-    <string name="settings_privacy_text">What the app does with your data</string>
     <string name="settings_live_updates">Live updates</string>
-    <string name="settings_live_updates_text">Updates widgets that use widget-refresh or Home Assistant every minute and as soon as something changes, while the screen is on. Shows a silent notification. Without live updates, widgets update every 15 minutes.</string>
-    <string name="settings_live_updates_blocked">Android blocked live updates from starting in the background. They start the next time you open the app, or right away if battery optimization is off for the app.</string>
+    <string name="settings_live_updates_text">Every minute while the screen is on</string>
+    <string name="settings_live_updates_blocked">Android blocked the start. Open the app again or turn off battery optimization.</string>
     <string name="settings_battery">Battery optimization</string>
-    <string name="settings_battery_optimized">On: Android may delay background updates and stop live updates from starting after a restart.</string>
-    <string name="settings_battery_exempt">Off for Ginko.</string>
+    <string name="settings_battery_optimized">On, may delay updates</string>
+    <string name="settings_battery_exempt">Off</string>
 
     <!-- Privacy -->
     <string name="privacy_title">Privacy</string>
@@ -332,7 +332,7 @@
     <string name="ha_action_failed">Couldn’t run the Home Assistant action: %1$s</string>
     <string name="settings_ha_title">Home Assistant</string>
     <string name="settings_ha_not_connected">Not connected</string>
-    <string name="settings_ha_text">Optional: for templates with Home Assistant data and for ha: actions. Sign in with a Home Assistant administrator account.</string>
+    <string name="settings_ha_text">Optional, for templates with Home Assistant data</string>
     <string name="settings_ha_searching">Looking for Home Assistant on your network…</string>
     <string name="settings_ha_search">Search your network</string>
     <string name="settings_ha_search_again">Search again</string>

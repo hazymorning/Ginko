@@ -62,7 +62,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 
 - **What:** a `GET` request for the app's newest release, without cookies and without an account. As with any connection, GitHub sees the IP address; the app sends `okhttp/5.5.1` as its User-Agent. The app downloads the release's APK only if it is newer than the installed version and you tap "Install" or "Install update".
 - **Where:** `https://api.github.com/repos/hazymorning/Ginko/releases/latest`; the APK from `https://github.com/hazymorning/Ginko/releases/download/…`, which GitHub redirects to its file host. The app downloads nothing outside this path on github.com, only over https, and at most 64 MB. GitHub shows publicly how often each APK was downloaded, not by whom.
-- **When:** once at each start of the app, when it comes to the front, if "Look for updates when Ginko starts" is on in Settings (it is by default); otherwise only after a tap on "Look for updates". Never in the background.
+- **When:** once at each start of the app, when it comes to the front, if "Look for updates at start" is on in Settings (it is by default); otherwise only after a tap on "Look for updates". Never in the background.
 - **Installing:** before the app hands the APK to Android's installer, it checks that the APK has Ginko's package name and is signed with one of the installed app's certificates; otherwise it deletes the APK. Android asks before it installs. The download stays in `cache/update/` until the next start of the app.
 
 ### System WebView

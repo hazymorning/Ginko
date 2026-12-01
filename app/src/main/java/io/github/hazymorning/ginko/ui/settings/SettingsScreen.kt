@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -115,14 +116,13 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setLiveUpdates,
                     icon = R.drawable.ic_update,
                     supporting = {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (blocked && settings.liveUpdates) {
+                            Text(
+                                stringResource(R.string.settings_live_updates_blocked),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        } else {
                             Text(stringResource(R.string.settings_live_updates_text))
-                            if (blocked && settings.liveUpdates) {
-                                Text(
-                                    stringResource(R.string.settings_live_updates_blocked),
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                )
-                            }
                         }
                     },
                 )
@@ -137,68 +137,71 @@ fun SettingsScreen(
 }
 
 /**
- * Ginko's own updates from its releases on GitHub: where they stand, the one step that fits, and
- * whether to look at each start.
+ * Ginko's own updates from its releases on GitHub: one row that shows where they stand and takes
+ * the next step, and whether to look at each start.
  */
 @Composable
 private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
     val state = viewModel.update.collectAsStateWithLifecycle().value
     val version = stringResource(R.string.app_version)
+    val busy = state == UpdateState.Checking || state is UpdateState.Downloading
     Group {
-        GroupCard(index = 0, count = 2) {
-            Text(
+        GroupItem(
+            index = 0,
+            count = 2,
+            headline =
                 when (state) {
-                    UpdateState.Unknown -> stringResource(R.string.updates_current, version)
                     UpdateState.Checking -> stringResource(R.string.updates_looking)
-                    UpdateState.Newest -> stringResource(R.string.updates_newest, version)
-                    is UpdateState.Available -> stringResource(R.string.updates_available, state.version)
+                    is UpdateState.Available -> stringResource(R.string.updates_install)
                     is UpdateState.Downloading -> stringResource(R.string.updates_downloading, state.update.version)
+                    else -> stringResource(R.string.updates_look)
+                },
+            supporting =
+                when (state) {
+                    UpdateState.Newest -> stringResource(R.string.updates_version_newest, version)
+
+                    is UpdateState.Available -> stringResource(R.string.updates_available, state.version)
+
+                    is UpdateState.Downloading ->
+                        stringResource(R.string.updates_downloading_percent, (state.progress * PERCENT).toInt())
+
                     UpdateState.Failed -> stringResource(R.string.updates_failed)
-                },
-                // Screen readers announce each change, such as the end of a check.
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            Button(
-                onClick = {
-                    if (state is UpdateState.Available) viewModel.installUpdate(state) else viewModel.checkForUpdate()
-                },
-                enabled = state != UpdateState.Checking && state !is UpdateState.Downloading,
-            ) {
-                Text(
-                    when (state) {
-                        is UpdateState.Available -> stringResource(R.string.updates_install)
 
-                        is UpdateState.Downloading -> {
-                            stringResource(R.string.updates_downloading_percent, (state.progress * PERCENT).toInt())
-                        }
-
-                        else -> stringResource(R.string.updates_look)
-                    },
-                )
-            }
-        }
+                    else -> stringResource(R.string.updates_version, version)
+                },
+            supportingColor = if (state == UpdateState.Failed) MaterialTheme.colorScheme.error else Color.Unspecified,
+            icon = R.drawable.ic_download,
+            onClick =
+                when {
+                    busy -> null
+                    state is UpdateState.Available -> ({ viewModel.installUpdate(state) })
+                    else -> viewModel::checkForUpdate
+                },
+            trailing = if (busy) ({ Loader(size = 20.dp) }) else null,
+            // Screen readers announce each change, such as the end of a check.
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         GroupSwitchItem(
             index = 1,
             count = 2,
             headline = stringResource(R.string.updates_at_start),
             checked = lookAtStart,
             onCheckedChange = viewModel::setLookForUpdates,
-            supporting = { Text(stringResource(R.string.updates_at_start_detail)) },
         )
     }
 }
 
 private const val PERCENT = 100
 
-/** The privacy summary and the credits; the installed version is under Updates. */
+/** The privacy summary and the licenses; the installed version is under Updates. */
 @Composable
 private fun About(onOpenPrivacy: () -> Unit) {
+    var licenses by rememberSaveable { mutableStateOf(false) }
     Group {
         GroupItem(
             index = 0,
             count = 2,
             headline = stringResource(R.string.privacy_title),
-            supporting = stringResource(R.string.settings_privacy_text),
             icon = R.drawable.ic_privacy,
             onClick = onOpenPrivacy,
             trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
@@ -207,8 +210,18 @@ private fun About(onOpenPrivacy: () -> Unit) {
             index = 1,
             count = 2,
             headline = stringResource(R.string.settings_about_licenses),
-            supporting = stringResource(R.string.settings_about_credits),
             icon = R.drawable.ic_license,
+            onClick = { licenses = true },
+        )
+    }
+    if (licenses) {
+        AlertDialog(
+            onDismissRequest = { licenses = false },
+            title = { Text(stringResource(R.string.settings_about_licenses)) },
+            text = { Text(stringResource(R.string.settings_about_credits)) },
+            confirmButton = {
+                TextButton(onClick = { licenses = false }) { Text(stringResource(R.string.action_close)) }
+            },
         )
     }
 }

@@ -2,17 +2,16 @@
 <resources>
     <!-- Settings: Ginko's own updates, from its releases on GitHub -->
     <string name="updates_title">Updates</string>
-    <string name="updates_current">This is Ginko %1$s.</string>
-    <string name="updates_looking">Looking for a newer version…</string>
-    <string name="updates_newest">Ginko %1$s is the newest version.</string>
-    <string name="updates_available">Ginko %1$s is out.</string>
-    <string name="updates_downloading">Downloading Ginko %1$s…</string>
-    <string name="updates_failed">GitHub can’t be reached. Try again in a moment.</string>
+    <string name="updates_looking">Looking for updates…</string>
+    <string name="updates_version">Version %1$s</string>
+    <string name="updates_version_newest">Version %1$s is the newest</string>
+    <string name="updates_available">Ginko %1$s is out</string>
+    <string name="updates_downloading">Downloading Ginko %1$s</string>
+    <string name="updates_failed">Can’t reach GitHub</string>
     <string name="updates_look">Look for updates</string>
     <string name="updates_install">Install update</string>
-    <string name="updates_downloading_percent">Downloading · %1$d %%</string>
-    <string name="updates_at_start">Look for updates when Ginko starts</string>
-    <string name="updates_at_start_detail">Asks GitHub once at each start, never in the background</string>
+    <string name="updates_downloading_percent">%1$d %%</string>
+    <string name="updates_at_start">Look for updates at start</string>
 
     <!-- Snackbars about an update -->
     <string name="update_out">Ginko %1$s is out</string>
