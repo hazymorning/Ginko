@@ -506,6 +506,7 @@ private val BuiltInTemplate.icon: Int
             BuiltInTemplate.WEATHER -> R.drawable.ic_partly_cloudy
             BuiltInTemplate.NEXT -> R.drawable.ic_event
             BuiltInTemplate.HOME -> R.drawable.ic_home
+            BuiltInTemplate.TILES -> R.drawable.ic_apps
         }
 
 @Composable

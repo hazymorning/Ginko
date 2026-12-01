@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="widget-home-assistant" content="optional">
+<style>
+/* App tiles the size of the home screen's icons, one in each cell, with a badge that lives.
+   The colors follow the wallpaper; put your own here, such as --clock: #334d3a. */
+:root {
+  --clock: var(--sys-primary-container);
+  --on-clock: var(--sys-on-primary-container);
+  --calendar: var(--sys-secondary-container);
+  --on-calendar: var(--sys-on-secondary-container);
+  --notes: var(--sys-tertiary-container);
+  --on-notes: var(--sys-on-tertiary-container);
+  --weather: var(--sys-primary);
+  --on-weather: var(--sys-on-primary);
+  --badge: var(--sys-primary);
+  --on-badge: var(--sys-on-primary);
+}
+/* White clouds need a dark tile: the strong color by day, a dark surface at night. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --weather: color-mix(in srgb, var(--sys-surface-container-high) 90%, transparent);
+    --on-weather: var(--sys-on-surface);
+  }
+}
+html, body { margin: 0; height: 100%; }
+body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
+.tile {
+  position: relative; display: grid; place-items: center; justify-self: center; align-self: center;
+  width: var(--size, 56px); height: var(--size, 56px); border-radius: 35%;
+}
+.tile > svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.clock { background: var(--clock); color: var(--on-clock); }
+.calendar { background: var(--calendar); color: var(--on-calendar); }
+.calendar > svg { width: 39%; height: 39%; }
+.notes { background: var(--notes); color: var(--on-notes); }
+.weather { background: var(--weather); color: var(--on-weather); }
+.weather > svg { width: 56%; height: 56%; stroke: none; }
+/* Sun and moon are rounder than clouds and need less room. */
+.weather > svg.round { width: 46%; height: 46%; }
+.weather.none > svg { opacity: 0.4; }
+.badge {
+  position: absolute; top: -8%; right: -8%; display: grid; place-items: center; width: 42%; height: 42%;
+  border-radius: 50%; background: var(--badge); color: var(--on-badge); box-shadow: 0 0 0 2px var(--clock);
+  font-size: calc(var(--size, 56px) * 0.2); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.calendar .badge { box-shadow: 0 0 0 2px var(--calendar); }
+.notes .badge { box-shadow: 0 0 0 2px var(--notes); }
+.weather .badge { width: 34%; height: 34%; box-shadow: none; background: var(--sys-primary-container); color: var(--sys-on-primary-container); }
+.badge svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2.2; }
+</style>
+</head>
+<body>
+<div class="tile clock" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Clock">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+</div>
+<div class="tile calendar" id="calendar" data-action="url:content://com.android.calendar/time/" aria-label="Calendar">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M7 2v4M17 2v4M3 10h18M7 14h.01M12 14h.01M17 14h.01M7 18h.01M12 18h.01M17 18h.01"/></svg>
+  <span class="badge" id="day"></span>
+</div>
+<div class="tile notes" id="notes" data-action="app:com.google.android.keep" aria-label="Notes">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.4 1.4) rotate(45 12 12)"><path d="M7 2h10l-2.75 5 2.5 6h-9.5l2.5-6z" fill="currentColor" stroke-width="1.5"/><path d="M12 13v9" stroke-width="1.8"/></g></svg>
+</div>
+<div class="tile weather" id="weather" data-action="url:ginko://settings/location" aria-label="Weather">
+  <svg viewBox="0 0 24 24" aria-hidden="true" id="sky">
+    <defs>
+      <linearGradient id="warm" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="20" y2="21">
+        <stop offset="0" stop-color="#fbd04a"/><stop offset="1" stop-color="#f6a442"/>
+      </linearGradient>
+      <linearGradient id="white" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20">
+        <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe4e8"/>
+      </linearGradient>
+      <path id="cloud" fill="url(#white)" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.64 5.64 5.4 8.04 2.35 8.36 0 10.95 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+      <path id="moon" fill="url(#warm)" d="M9.87 2.23A10 10 0 1 0 21.98 12.7 8.5 8.5 0 0 1 9.87 2.23z"/>
+    </defs>
+    <g id="art"><use href="#cloud" transform="translate(2 2) scale(.833)"/></g>
+  </svg>
+  <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-6.5-5.9-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.6-6.5 11.5-6.5 11.5z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
+</div>
+<template id="ha">
+{#- To-do list in Home Assistant whose open items show on the notes tile, e.g. todo.shopping_list. Empty: no number. -#}
+{%- set notes_list = '' -%}
+{"notes": {{ states(notes_list) | int(0) if notes_list else 0 }}}
+</template>
+<script>
+const TEXTS = {
+  en: { clock: 'Clock', calendar: (day) => `Calendar, today the ${day}.`, notes: 'Notes', open: (n) => `Notes, ${n} open`,
+    weather: (what) => `Weather: ${what}`, setLocation: 'Set the location for the weather', search: 'weather' },
+  de: { clock: 'Uhr', calendar: (day) => `Kalender, heute der ${day}.`, notes: 'Notizen', open: (n) => `Notizen, ${n} offen`,
+    weather: (what) => `Wetter: ${what}`, setLocation: 'Ort für das Wetter wählen', search: 'wetter' },
+};
+const T = TEXTS[String(widget.locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+document.documentElement.lang = widget.locale || 'en';
+const $ = (id) => document.getElementById(id);
+const now = new Date(widget.now);
+
+// One tile in each cell, row by row, at the size of an app icon: about 56 dp, less where a cell is smaller.
+const VW = widget.width, VH = widget.height;
+const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
+const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
+const tiles = [...document.querySelectorAll('.tile')];
+tiles.slice(WC * HC).forEach((tile) => tile.remove());
+const size = Math.round(Math.min(56, (VW / WC) * 0.72, VH / HC - 8));
+document.documentElement.style.setProperty('--size', size + 'px');
+Object.assign(document.body.style, { gridTemplateColumns: `repeat(${WC}, 1fr)`, gridTemplateRows: `repeat(${HC}, 1fr)` });
+
+document.querySelector('.clock').setAttribute('aria-label', T.clock);
+
+// The calendar opens on today and shows its date.
+if ($('calendar')) {
+  $('day').textContent = now.getDate();
+  $('calendar').dataset.action += now.getTime();
+  $('calendar').setAttribute('aria-label', T.calendar(now.getDate()));
+}
+
+// Open to-dos from Home Assistant, when a list is set above.
+let notes = 0;
+if (widget.homeAssistant) {
+  try {
+    notes = JSON.parse($('ha').content.textContent).notes || 0;
+  } catch (error) {
+    console.warn('Home Assistant data unreadable: ' + error.message);
+  }
+}
+if ($('notes')) {
+  $('notes').setAttribute('aria-label', notes > 0 ? T.open(notes) : T.notes);
+  if (notes > 0) $('notes').insertAdjacentHTML('beforeend', `<span class="badge">${notes < 100 ? notes : '99+'}</span>`);
+}
+
+// The sky now, from the weather for your location; a tap shows the forecast.
+const ART = {
+  moon: '<use href="#moon"/>',
+  sun: '<circle cx="12" cy="12" r="5" fill="url(#warm)"/><path stroke="url(#warm)" stroke-width="2" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  'cloud-sun': '<circle cx="17.5" cy="7" r="4.5" fill="url(#warm)"/><use href="#cloud" transform="translate(0 4.5) scale(.92)"/>',
+  'cloud-moon': '<use href="#moon" transform="translate(13 1) scale(.45)"/><use href="#cloud" transform="translate(0 4.5) scale(.92)"/>',
+  cloud: '<use href="#cloud" transform="translate(2 2) scale(.833)"/>',
+  rain: '<use href="#cloud" transform="translate(3 0) scale(.75)"/><path stroke="#7cc8f8" stroke-width="2" stroke-linecap="round" d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/>',
+  storm: '<use href="#cloud" transform="translate(3 0) scale(.75)"/><path fill="url(#warm)" d="M12.8 13.5 9.2 18.6h2.6l-1.2 3.9 4.4-5.5h-2.7l1.6-3.5z"/>',
+  snow: '<use href="#cloud" transform="translate(3 0) scale(.75)"/><g fill="#fff"><circle cx="8" cy="18" r="1.2"/><circle cx="12" cy="20" r="1.2"/><circle cx="16" cy="18" r="1.2"/></g>',
+  fog: '<use href="#cloud" transform="translate(3 -1) scale(.75)"/><path stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" d="M5 16.5h14M7.5 20h9"/>',
+};
+const SKY = {
+  clear: ['sun', 'moon'], 'mostly-clear': ['cloud-sun', 'cloud-moon'], 'partly-cloudy': ['cloud-sun', 'cloud-moon'],
+  overcast: 'cloud', fog: 'fog', drizzle: 'rain', rain: 'rain', 'heavy-rain': 'rain', 'freezing-rain': 'rain', showers: 'rain',
+  snow: 'snow', 'heavy-snow': 'snow', 'snow-showers': 'snow', thunderstorm: 'storm',
+};
+const weather = widget.weather;
+if (!$('weather')) {
+  // Fewer cells than tiles: the weather tile is not shown.
+} else if (weather) {
+  const current = weather.current;
+  const kind = SKY[current.condition] || 'cloud';
+  const art = Array.isArray(kind) ? kind[current.isDay ? 0 : 1] : kind;
+  $('art').innerHTML = ART[art];
+  $('sky').classList.toggle('round', art === 'sun' || art === 'moon');
+  $('weather').dataset.action = 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${weather.place}`);
+  $('weather').setAttribute('aria-label', T.weather(current.label));
+} else {
+  $('weather').classList.add('none');
+  $('weather').setAttribute('aria-label', T.setLocation);
+}
+</script>
+</body>
+</html>

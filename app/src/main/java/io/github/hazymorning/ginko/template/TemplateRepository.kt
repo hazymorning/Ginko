@@ -229,4 +229,5 @@ enum class BuiltInTemplate(val assetPath: String, @param:StringRes val nameRes: 
     WEATHER("templates/weather.html", R.string.template_weather),
     NEXT("templates/next.html", R.string.template_next),
     HOME("templates/home.html", R.string.template_home),
+    TILES("templates/tiles.html", R.string.template_tiles),
 }

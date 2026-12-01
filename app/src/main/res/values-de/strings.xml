@@ -51,6 +51,7 @@
     <string name="template_weather">Wetter</string>
     <string name="template_next">Als Nächstes</string>
     <string name="template_home">Smart Home</string>
+    <string name="template_tiles">Kacheln</string>
 
     <!-- Common actions -->
     <string name="action_import">Importieren</string>
