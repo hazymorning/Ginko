@@ -2,17 +2,14 @@
 
 # Ginko
 
-Ginko is an Android app for home screen widgets that you build like a tiny website. It's available in English and German.
+Ginko lets you put small web pages on your home screen as live widgets.
+
+Since widgets are just HTML, CSS, and JavaScript, you can create pretty much anything, like a custom clock or a Home Assistant panel for your rooms, lights, and actions. A few widgets are already included to get you started.
 
 **[Download for Android](https://github.com/hazymorning/Ginko/releases/latest)**
 
-<br>
-
-Every widget in Ginko is a small web page: HTML for the content, CSS for the look and JavaScript for anything that changes. If you have ever made a website, this will feel familiar. Ginko shows the page as a widget on your home screen and keeps it up to date.
-
-That's why almost any widget is possible, from a clock in your own design to a small Home Assistant dashboard with your rooms, lights and scenes. Five widgets come with the app, ready to use or to change in the editor: Clock & Apps, Weather, Next up, Smart Home and Tiles.
-
-You don't have to write the code yourself. Since a widget is just HTML, an AI assistant can write one from a short description. Give it the [template format](docs/WIDGET-FORMAT.md) together with what you want, then paste the result into the editor.
+> [!TIP]
+> If you use AI, this is kind of a perfect job for it: give it the [template format](docs/WIDGET-FORMAT.md) and a short description of what you want, then paste the result into the editor.
 
 <br>
 
@@ -21,13 +18,14 @@ You don't have to write the code yourself. Since a widget is just HTML, an AI as
 
 <br>
 
-- Editor with a live preview in every widget size
-- Tap an element in the preview to choose what it does on the home screen: open an app, a link or a phone number, or run a Home Assistant action
-- Weather for a place you choose, your next events, battery and alarm
-- Colors from your wallpaper, and dark mode
-- Home Assistant: finds your server on the local network, signs in with your account and shows live states
-- Templates can be imported from a file or a link, and shared
-- Until weather, calendar or Home Assistant are set up, the template list shows the widgets with sample data
+- Editor with a live preview at every widget size
+- Tap something in the preview to choose what it does on your home screen, like opening an app, a link, or a phone number, or running a Home Assistant action
+- Weather for a place you pick, your next events, battery, and alarm
+- Colors from your wallpaper and dark mode
+- Home Assistant: finds your server on your network, signs in with your account, and shows live states
+- Import templates from a file or a link, and share your own
+- Sample data in the template list until weather, calendar, or Home Assistant are set up
+- English and German
 
 </details>
 <details>
@@ -35,7 +33,7 @@ You don't have to write the code yourself. Since a widget is just HTML, an AI as
 
 <br>
 
-A clock that opens your alarms when tapped:
+A clock that opens your alarms when you tap it:
 
 ```html
 <!doctype html>
@@ -51,7 +49,7 @@ A clock that opens your alarms when tapped:
 </script>
 ```
 
-`widget` holds the time, the widget's size, the language, battery and next alarm, and once you allow it, the weather and your events. `data-action` makes an element tappable. Everything a widget can use is described in the [template format](docs/WIDGET-FORMAT.md).
+`widget` has the time, the widget's size, the language, battery, and next alarm, plus the weather and your events once you allow them. `data-action` makes an element tappable. Everything else is in the [template format](docs/WIDGET-FORMAT.md).
 
 </details>
 <details>
@@ -59,7 +57,7 @@ A clock that opens your alarms when tapped:
 
 <br>
 
-Android 12 or newer. Home Assistant is optional and needs an administrator account.
+Android 12 or newer. Home Assistant is optional and needs an admin account.
 
 </details>
 <details>
@@ -67,7 +65,7 @@ Android 12 or newer. Home Assistant is optional and needs an administrator accou
 
 <br>
 
-Download the APK from the [latest release](https://github.com/hazymorning/Ginko/releases/latest) and install it. Updates can be installed from the settings.
+Download the APK from the [latest release](https://github.com/hazymorning/Ginko/releases/latest) and install it. After that, you can update right from the app's settings.
 
 </details>
 <details>
@@ -75,7 +73,7 @@ Download the APK from the [latest release](https://github.com/hazymorning/Ginko/
 
 <br>
 
-Ginko connects to Open-Meteo for the weather and the place search, to your Home Assistant, to GitHub for the update check, and to the hosts you allow a template. A template only gets your location, calendar or Home Assistant data once you allow it. No analytics, no ads, no tracking. Details are in [PRIVACY.md](docs/PRIVACY.md).
+Ginko connects to Open-Meteo for the weather and place search, to your Home Assistant, to GitHub to check for updates, and to the hosts you allow a template to use. Templates only get your location, calendar, or Home Assistant data after you allow it. There are no ads and nothing is tracked. More in [PRIVACY.md](docs/PRIVACY.md).
 
 </details>
 <details>
@@ -83,7 +81,7 @@ Ginko connects to Open-Meteo for the weather and the place search, to your Home 
 
 <br>
 
-Templates run JavaScript and can open other apps, so only import templates you trust. Home Assistant actions ask before they run until you allow them; locks, alarms and garage doors ask every time. The Home Assistant login is kept encrypted on the phone, and only official Ginko updates can be installed.
+Templates run JavaScript and can open other apps, so only import ones you trust. Home Assistant actions ask before they run until you allow them, and locks, alarms, and garage doors always ask. Your Home Assistant login is stored encrypted on your phone, and only official Ginko updates can be installed.
 
 </details>
 <details>
@@ -91,6 +89,6 @@ Templates run JavaScript and can open other apps, so only import templates you t
 
 <br>
 
-Ginko is free and open source (GPL-3.0).
+Ginko is free and open source under GPL-3.0.
 
 </details>
