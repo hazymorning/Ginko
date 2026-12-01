@@ -20,6 +20,8 @@ data class TemplateFeatures(
     val usesLocation: Boolean = false,
     /** Reads `widget.events`. */
     val usesCalendar: Boolean = false,
+    /** Reads `widget.grid`, which changes with the widgets around it. */
+    val usesGrid: Boolean = false,
     /**
      * `<meta name="widget-home-assistant" content="optional">`: without Home Assistant (or its
      * permission) the template shows its source as it is, instead of asking for Home Assistant.
@@ -74,6 +76,7 @@ data class TemplateFeatures(
                 invalidRefresh = refresh?.takeIf { refreshMinutes == null },
                 usesLocation = source.contains("widget.location") || source.contains("widget.weather"),
                 usesCalendar = source.contains("widget.events"),
+                usesGrid = source.contains("widget.grid"),
                 homeAssistantOptional = homeAssistantOptional,
                 entities = entities(source),
             )

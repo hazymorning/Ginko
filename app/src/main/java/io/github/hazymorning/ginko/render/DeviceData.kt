@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.render
 import android.app.AlarmManager
 import android.content.Context
 import android.os.BatteryManager
+import io.github.hazymorning.ginko.widget.WidgetSizes
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -17,6 +18,8 @@ data class DeviceData(
     val batteryLevel: Int,
     val charging: Boolean,
     val nextAlarm: String?,
+    /** The home screen grid, for `widget.grid`. */
+    val grid: LauncherGrid = LauncherGrid(),
 ) {
     companion object {
         fun read(context: Context): DeviceData {
@@ -32,6 +35,7 @@ data class DeviceData(
                     alarms.nextAlarmClock?.let {
                         format(Instant.ofEpochMilli(it.triggerTime).atZone(zone).toOffsetDateTime())
                     },
+                grid = WidgetSizes.grid(context),
             )
         }
 

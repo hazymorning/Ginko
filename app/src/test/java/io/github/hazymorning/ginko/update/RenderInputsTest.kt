@@ -19,6 +19,7 @@ class RenderInputsTest {
                 base.copy(refreshInterval = 1L),
                 base.copy(data = "weather-2"),
                 base.copy(homeAssistant = true),
+                base.copy(grid = "GridCells(columns=2, rows=2)"),
             )
         assertThat(variants.map { it.hash }.toSet() + base.hash).hasSize(variants.size + 1)
     }

@@ -2,6 +2,7 @@ package io.github.hazymorning.ginko.render
 
 import io.github.hazymorning.ginko.sources.WidgetData
 import io.github.hazymorning.ginko.template.SourceElements
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -79,6 +80,7 @@ object PageDocument {
                         put("dark", dark)
                         put("width", size.widthDp)
                         put("height", size.heightDp)
+                        put("grid", gridJson(device.grid.cells(size)))
                         put("location", data.location)
                         put("weather", data.weather)
                         put("events", data.events)
@@ -93,6 +95,17 @@ object PageDocument {
         return "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">" +
             "<style>$FONT_FACE:root{$variables}</style><script>${BOOTSTRAP.replace("__CONFIG__", json)}</script>"
     }
+
+    private fun gridJson(cells: GridCells) = buildJsonObject {
+        put("columns", cells.columns)
+        put("rows", cells.rows)
+        put("cellWidth", tenths(cells.cellWidth))
+        put("cellHeight", tenths(cells.cellHeight))
+        put("gapX", tenths(cells.gapX))
+        put("gapY", tenths(cells.gapY))
+    }
+
+    private fun tenths(dp: Float): Double = (dp * 10).roundToInt() / 10.0
 
     private const val BYTE_ORDER_MARK = "\uFEFF"
 
@@ -162,6 +175,7 @@ object PageDocument {
             done: () => { if (config.async) report(); },
           });
           Object.freeze(widget.battery);
+          Object.freeze(widget.grid);
           window.widget = Object.freeze(widget);
           // A rounded body keeps its corners. Without a background of its own the root element
           // would take over the body's background for the whole widget area (CSS background

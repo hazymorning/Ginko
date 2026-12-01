@@ -24,6 +24,8 @@ data class RenderInputs(
     val data: String = "",
     /** [html] went through Home Assistant (`widget.homeAssistant`). */
     val homeAssistant: Boolean = false,
+    /** The cells of each size, for templates that read `widget.grid`. */
+    val grid: String = "",
 ) {
     val hash: String
         get() {
@@ -38,6 +40,7 @@ data class RenderInputs(
                 webView,
                 data,
                 homeAssistant.toString(),
+                grid,
             ).forEach { field -> digest.update("${field.length}:$field;".toByteArray()) }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }

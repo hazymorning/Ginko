@@ -30,8 +30,9 @@ class WidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        // The sizes are part of the render inputs; unchanged ones need no render.
-        RenderWorker.enqueue(context, intArrayOf(appWidgetId), force = false)
+        // The sizes are part of the render inputs; unchanged ones need no render. The others too:
+        // a new size can tell more about the home screen grid, which tiles follow.
+        RenderWorker.enqueue(context, placedWidgetIds(context).plus(appWidgetId).distinct().toIntArray(), force = false)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

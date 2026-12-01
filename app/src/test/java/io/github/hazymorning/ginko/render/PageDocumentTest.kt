@@ -46,6 +46,25 @@ class PageDocumentTest {
     }
 
     @Test
+    fun `widget grid places the widget in the home screen grid`() {
+        val grid = LauncherGrid.measure(listOf(listOf(WidgetSize(161f, 159f)), listOf(WidgetSize(351f, 64f))))
+        val document =
+            PageDocument.compose(
+                "<p>x</p>",
+                device.copy(grid = grid),
+                WidgetSize(161f, 159f),
+                false,
+                false,
+                emptyMap(),
+                1,
+            )
+        assertThat(document).contains(
+            """"grid":{"columns":2,"rows":2,"cellWidth":66.0,"cellHeight":64.0,"gapX":29.0,"gapY":31.0}""",
+        )
+        assertThat(document).contains("Object.freeze(widget.grid);")
+    }
+
+    @Test
     fun `the viewport is measured before any template script runs`() {
         val document = compose("<!DOCTYPE html><html><head><script>layout(innerWidth)</script></head></html>")
         val measured = document.indexOf("const viewport = { width: innerWidth, height: innerHeight };")

@@ -1,9 +1,11 @@
 package io.github.hazymorning.ginko.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.os.Bundle
 import android.util.SizeF
 import androidx.core.os.BundleCompat
+import io.github.hazymorning.ginko.render.LauncherGrid
 import io.github.hazymorning.ginko.render.WidgetSize
 
 /** The sizes (in dp) a launcher may show a widget at, usually portrait and landscape. */
@@ -25,5 +27,15 @@ object WidgetSizes {
                 listOf(WidgetSize(minWidth, maxHeight), WidgetSize(maxWidth, minHeight))
             }
         return sizes.filter { it.widthDp >= 1f && it.heightDp >= 1f }.distinct()
+    }
+
+    /** The home screen grid, as the sizes of the app's placed widgets show it. */
+    fun grid(context: Context): LauncherGrid {
+        val manager = AppWidgetManager.getInstance(context)
+        return LauncherGrid.measure(
+            WidgetProvider.placedWidgetIds(context).map {
+                from(manager.getAppWidgetOptions(it))
+            },
+        )
     }
 }

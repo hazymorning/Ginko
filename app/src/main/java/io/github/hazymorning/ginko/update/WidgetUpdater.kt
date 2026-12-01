@@ -164,6 +164,7 @@ class WidgetUpdater(
                 webView = webViewVersion(),
                 data = data.version,
                 homeAssistant = document.homeAssistant,
+                grid = gridOf(features, sizes),
             )
         val previous = shown[widgetId]?.hash ?: record.renderedHash
         if (!force && inputs.hash == previous) return
@@ -348,6 +349,13 @@ class WidgetUpdater(
     /** The system colors, and [night] for images rendered in one theme only: what the image depends on. */
     private fun themeKey(night: Boolean?): String = night?.let { "night=$it;" }.orEmpty() +
         SystemColors.cssVariables(context, dark = false) + SystemColors.cssVariables(context, dark = true)
+
+    /** The cells of each size, for templates that line up with the home screen grid. */
+    private fun gridOf(features: TemplateFeatures, sizes: List<WidgetSize>): String {
+        if (!features.usesGrid) return ""
+        val grid = WidgetSizes.grid(context)
+        return sizes.joinToString { "${grid.cells(it)}" }
+    }
 
     /** Size of a freshly placed widget whose launcher has not reported sizes yet. */
     private fun defaultSize(widgetId: Int): WidgetSize? {
