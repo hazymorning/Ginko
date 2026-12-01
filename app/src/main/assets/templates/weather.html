@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
-   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
+   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
+   and Material Symbols, filled. */
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
-  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --panel: var(--sys-surface-container-low);
+  --edge: color-mix(in srgb, #000 6%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
@@ -16,17 +17,18 @@
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget, small enough that one row high is no pill. */
-  --radius: 24px;
-  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
+  /* One corner radius for every widget. */
+  --radius: 28px;
+  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  /* Corners inside follow the widget's: its radius less the padding. */
+  --radius-inner: 12px;
+  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
   --inset: 8px;
-  --radius-inner: 16px;
-  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
-  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --on: var(--sys-primary-container);
-  --on-ink: var(--sys-on-primary-container);
+  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
+  --on: var(--sys-primary);
+  --on-ink: var(--sys-on-primary);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
@@ -35,8 +37,9 @@
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+    --panel: var(--sys-surface-container);
+    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -177,8 +180,9 @@ body {
   [data-layout="narrow"] .now {
     display: grid; grid-template: "temp icon" auto "condition range" auto / minmax(0, 1fr) auto; gap: 12px 8px;
   }
-  [data-layout="narrow"] .now .icon { grid-area: icon; font-size: 32px; align-self: center; }
-  [data-layout="narrow"] .temp { grid-area: temp; align-self: center; }
+  /* The symbol's drawing ends on the right 16 dp line, the number's on the left one and on the top. */
+  [data-layout="narrow"] .now .icon { grid-area: icon; font-size: 32px; align-self: center; justify-self: end; margin-right: -0.083em; }
+  [data-layout="narrow"] .temp { grid-area: temp; align-self: center; margin: 1px 0 0 -0.05em; }
   [data-layout="narrow"] .summary { display: contents; }
   [data-layout="narrow"] .condition { grid-area: condition; align-self: baseline; text-align: left; }
   [data-layout="narrow"] .range { grid-area: range; align-self: baseline; }
@@ -311,7 +315,8 @@ const mode =
   : WC === 2 ? 'narrow'
   : HC === 2 ? 'regular' : HC === 3 ? 'large' : 'tall';
 content.dataset.layout = mode;
-const HOURS = { row: 12, narrow: 12, regular: WC === 3 ? 18 : 24, large: 24, tall: 24 };
+// Hours of the chart: a whole number of the steps on its time axis, and the hour it starts in.
+const HOURS = { row: 13, narrow: 10, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
 const panel = document.querySelector('.panel');
 
 function message(icon, title, short, detail, action, label) {
@@ -381,9 +386,15 @@ function render(weather) {
       temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, content.clientWidth - 14, sizes[mode])).toFixed(1) + 'px';
       return;
     }
-    if (row.scrollWidth > row.clientWidth) document.getElementById('now-icon').style.display = 'none';
+    // Two cells: the number must not run into the symbol on the right; elsewhere the row must fit,
+    // and a long number takes the symbol's place first.
+    const icon = document.getElementById('now-icon');
+    const tight = () => (mode === 'narrow'
+      ? temp.firstChild.getBoundingClientRect().right + 8 > icon.getBoundingClientRect().left
+      : row.scrollWidth > row.clientWidth);
+    if (mode !== 'narrow' && tight()) icon.style.display = 'none';
     let size = parseFloat(getComputedStyle(temp).fontSize);
-    while (row.scrollWidth > row.clientWidth && size > 24) temp.style.fontSize = (size -= 2) + 'px';
+    while (tight() && size > 24) temp.style.fontSize = (size -= 2) + 'px';
   });
   // Without a chart a column takes as many days as fit; beside a chart, 2 × 3 keeps three so the chart keeps its height.
   if ((mode === 'column' || mode === 'narrow') && HC >= 3) drawDays(weather.daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
@@ -494,8 +505,14 @@ function drawChart(hourly, daily) {
   const compact = mode === 'row', withSun = mode === 'large' || mode === 'tall';
   const measure = document.createElement('canvas').getContext('2d');
   const textWidth = (text, font) => { measure.font = font + ' "Google Sans Flex"'; return measure.measureText(text).width; };
-  const step = width / hourly.length;
-  const xOf = (index) => step * (index + 0.5);
+  // The time axis: "Now" and every few hours after it at even steps, from the left edge to the right
+  // one, each label centered on its hour.
+  const every = withSun ? 6 : 3;
+  const hourText = (index) => hourly[index].time.slice(11, 13);
+  const left = Math.max(6, textWidth(T.now, '550 11px') / 2);
+  const right = width - Math.max(6, textWidth(hourText(hourly.length - 1), '550 11px') / 2);
+  const step = (right - left) / (hourly.length - 1);
+  const xOf = (index) => left + index * step;
   // From the bottom: hour labels, rain bars (only when rain is likely), the curve.
   const RAIN = 20;
   const rainy = !compact && hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
@@ -507,8 +524,8 @@ function drawChart(hourly, daily) {
   const bottom = rainBottom - rainMax - (compact ? 3 : rainy ? 9 : 4);
   const temps = hourly.map((hour) => hour.temperature);
   const low = Math.min(...temps), high = Math.max(...temps);
-  // At most 9 px per degree, so small changes do not look dramatic on tall widgets.
-  const scale = Math.min((bottom - top) / Math.max(high - low, 1), 9);
+  // The curve uses the height it has, from the lowest to the highest temperature (at least 1°).
+  const scale = (bottom - top) / Math.max(high - low, 1);
   const middle = (top + bottom) / 2;
   const yOf = (value) => middle - (value - (high + low) / 2) * scale;
   const points = temps.map((value, index) => [xOf(index), yOf(value)]);
@@ -538,7 +555,7 @@ function drawChart(hourly, daily) {
   };
   const anchorOf = (x) => x < 14 ? 'start' : x > width - 14 ? 'end' : 'middle';
   const nudge = (x) => (anchorOf(x) === 'start' ? x - 3 : anchorOf(x) === 'end' ? x + 3 : x);
-  const around = (x, y) => [[nudge(x), y - 9, anchorOf(x)], [nudge(x), y + 17, anchorOf(x)]];
+  const around = (x, y) => [[nudge(x), y - 7, anchorOf(x)], [nudge(x), y + 15, anchorOf(x)]];
   let marks = '', texts = '';
   // Rain chances as a soft area along the bottom; the most likely hour gets its number.
   let peak = null;
@@ -563,7 +580,7 @@ function drawChart(hourly, daily) {
     + `<path d="${line}L${last[0].toFixed(1)},${floor.toFixed(1)}L${points[0][0].toFixed(1)},${floor.toFixed(1)}Z" fill="url(#fade)"/>`
     + `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="${compact ? 2.25 : 2.75}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const dot = (x, y, r, fill, ring) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
-  marks += dot(points[0][0], points[0][1], compact ? 3.5 : 4.5, 'var(--accent)', 'var(--sys-surface-container-low)');
+  marks += dot(points[0][0], points[0][1], compact ? 3.5 : 4.5, 'var(--accent)', 'var(--panel)');
   boxes.push({ x0: points[0][0] - 6, x1: points[0][0] + 6, y0: points[0][1] - 6, y1: points[0][1] + 6, margin: 1 });
   // Sunrise and sunset on the curve, with their times.
   const suns = [];
@@ -578,34 +595,29 @@ function drawChart(hourly, daily) {
       }
     }
   }
-  texts += label(T.now, '', '550 11px', [[xOf(0) - 3, baseline, 'start']], 14);
+  for (let index = 0; index < hourly.length; index += every) {
+    texts += label(index ? hourText(index) : T.now, '', '550 11px', [[xOf(index), baseline, 'middle']], 2);
+  }
   for (const [x, y, text] of suns) {
     const time = label(text, 'sun', '650 11px', [[nudge(x), baseline, anchorOf(x)]], 6);
     if (!time) continue;
     texts += time;
     marks += `<line x1="${x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(baseline - 13).toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1.25" stroke-dasharray="1.5 3" stroke-linecap="round"/>`
-      + dot(x, y, 3.25, 'var(--sys-surface-container-low)', 'var(--ink-soft)');
+      + dot(x, y, 3.25, 'var(--panel)', 'var(--ink-soft)');
     boxes.push({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5, margin: 1 }, { x0: x - 1, x1: x + 1, y0: y, y1: baseline - 12, margin: 2 });
   }
-  // Hours: every few hours after "Now".
-  const every = step * 3 >= 30 ? 3 : step * 4 >= 30 ? 4 : 6;
-  hourly.forEach((hour, index) => {
-    if (index > 0 && Number(hour.time.slice(11, 13)) % every === 0) {
-      const x = xOf(index);
-      texts += label(hour.time.slice(11, 13), '', '550 11px', [[nudge(x), baseline, anchorOf(x)]], 9);
-    }
-  });
-  // The highest and lowest temperature where they occur; the present one is the big number.
+  // The highest and lowest temperature at their point on the curve, marked with a dot; the present
+  // one is the big number.
   const highIndex = temps.indexOf(high), lowIndex = temps.lastIndexOf(low);
+  const extreme = (index, value, candidates) => {
+    const [x, y] = points[index];
+    const text = label(degrees(value), 'extreme', '650 12px', candidates(x, y), 6);
+    if (text) marks += dot(x, y, 2.5, 'var(--accent)', 'var(--panel)');
+    return text;
+  };
   if (high - low >= 1) {
-    if (highIndex > 0) {
-      const [x, y] = points[highIndex];
-      texts += label(degrees(high), 'extreme', '650 12px', around(x, y), 8);
-    }
-    if (lowIndex > 0) {
-      const [x, y] = points[lowIndex];
-      texts += label(degrees(low), 'extreme', '650 12px', compact ? around(x, y) : around(x, y).reverse(), 8);
-    }
+    if (highIndex > 0) texts += extreme(highIndex, high, around);
+    if (lowIndex > 0) texts += extreme(lowIndex, low, (x, y) => (compact ? around(x, y) : around(x, y).reverse()));
   }
   if (peak) {
     const x = xOf(peak.index);
