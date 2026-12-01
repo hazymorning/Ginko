@@ -5,8 +5,8 @@
 <meta name="widget-refresh" content="60">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors,
-   big heavy numbers, small quiet labels. */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
+   corners, one padding for all sizes and one type scale (Material 3). */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -18,9 +18,17 @@
   --on-control: var(--sys-on-secondary-container);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
-  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
   --pad: 16px;
+  /* Shapes inside follow the panel's corners: its radius less the padding. */
+  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  --label-small: 11px;
+  --label: 12px;
+  --body: 14px;
+  --title: 16px;
 }
+[data-h="1"] { --pad: 8px 16px; }
+[data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
     --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
@@ -56,7 +64,7 @@ body {
   white-space: nowrap;
 }
 .label {
-  font-size: 13px;
+  font-size: var(--label);
   font-weight: 500;
   color: var(--ink-soft);
 }
@@ -70,53 +78,53 @@ body {
   .time span { display: block; width: max-content; white-space: nowrap; text-box: trim-both cap alphabetic; }
   .time .colon { display: inline; color: var(--accent); }
   .time.stacked span + span { color: var(--accent); }
-  .date { grid-area: date; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
-  .date small { display: block; font-size: inherit; font-weight: 550; color: var(--ink-soft); margin-top: 4px; }
-  .info { grid-area: info; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px;
-    font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; }
-  .info li { display: flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; }
+  .date { grid-area: date; font-size: var(--body); font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+  .date small { display: block; font-size: inherit; font-weight: 500; color: var(--ink-soft); margin-top: 4px; }
+  .info { grid-area: info; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; }
+  .info li { display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; }
   .info li > span { overflow: hidden; text-overflow: ellipsis; }
-  .info .icon, .info .ring { font-size: 17px; color: var(--ink-soft); }
-  .info .extra { font-weight: 550; color: var(--ink-faint); }
+  .info .icon, .info .ring { font-size: 18px; color: var(--ink-soft); }
+  .info .extra { font-weight: 500; color: var(--ink-faint); }
   .info .low, .info .low .icon, .info .low .ring { color: var(--sys-error); }
   .ring { width: 1em; height: 1em; flex: none; display: block; }
   .ring .track { stroke: var(--hairline); }
   .ring .level { stroke: currentColor; }
   .charging .ring .level { stroke: var(--accent); }
   .apps { grid-area: apps; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-width: 0; }
-  .app { --size: 44px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .app { --size: 48px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
   .app i { width: var(--size); height: var(--size); border-radius: 50%; background: var(--control); color: var(--on-control);
     display: grid; place-items: center; }
   .app img, .app i .icon { width: 58%; height: 58%; display: block; }
-  .app b { display: none; font-size: 11.5px; font-weight: 550; color: var(--ink-soft); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app b { display: none; font-size: var(--label); font-weight: 500; color: var(--ink-soft); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Layouts by cells; the script picks one (data-layout) from the widget's size. */
-  [data-layout="tiny"] { --pad: 8px; grid-template: "time" 1fr / 1fr; }
-  [data-layout="bar"] { --pad: 10px 16px; grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 14px; }
+  [data-layout="tiny"] { grid-template: "time" 1fr / 1fr; }
+  [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 16px; }
   [data-layout="bar"] .date { align-self: center; text-align: left; }
-  [data-layout="dock"] { --pad: 10px 12px 10px 18px; grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 14px; }
+  /* Two cells: the date below the time, so the time can be as large as in the other widgets. */
+  [data-w="2"] [data-layout="bar"] { grid-template: "time" minmax(0, 1fr) "date" auto / 1fr; row-gap: 4px; }
+  [data-w="2"] [data-layout="bar"] .date { font-size: var(--label); }
+  [data-layout="dock"] { grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 16px; }
   [data-layout="dock"] .date { align-self: center; text-align: left; }
-  [data-layout="dock"] .apps { align-items: center; gap: 6px; }
-  [data-layout="dock"] .app { --size: 42px; }
-  [data-layout="column"] { --pad: 12px 8px; grid-template: "time" 1fr "date" auto "info" auto / 1fr; }
-  [data-layout="column"] .date { text-align: center; font-size: 12px; }
-  [data-layout="column"] .info { align-items: center; gap: 7px; font-size: 12.5px; }
-  [data-layout="column"] .info .icon, [data-layout="column"] .info .ring { font-size: 15px; }
-  [data-layout="square"] { --pad: 14px 14px 12px; grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
-  [data-layout="square"] .app { --size: 32px; }
-  [data-layout="wide"] { --pad: 14px 16px 12px; grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
+  [data-layout="dock"] .apps { align-items: center; gap: 8px; }
+  [data-layout="dock"] .app { --size: 44px; }
+  [data-layout="column"] { padding-block: 16px; grid-template: "time" 1fr "date" auto "info" auto / 1fr; }
+  [data-layout="column"] .date { text-align: center; font-size: var(--label); }
+  [data-layout="column"] .info { align-items: center; gap: 8px; font-size: var(--label); }
+  [data-layout="column"] .info .icon, [data-layout="column"] .info .ring { font-size: 16px; }
+  [data-layout="square"] { grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
+  [data-layout="square"] .app { --size: 36px; }
+  [data-layout="wide"] { grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
   [data-layout="wide"] .info { align-self: center; }
-  [data-layout="wide"] .app { --size: 42px; }
-  [data-layout="tall"] { --pad: 16px 16px 14px; grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 12px; }
-  [data-layout="tall"] .app { --size: min(36px, calc((100cqw - 56px) / 4)); }
-  [data-layout="tall"] .apps { gap: 4px; }
-  [data-layout="large"], [data-layout="poster"] { --pad: 20px 20px 16px; grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 14px; }
-  [data-layout="large"] .info, [data-layout="poster"] .info { flex-direction: row; gap: 18px; font-size: 14.5px; justify-content: flex-start; }
+  [data-layout="wide"] .app { --size: 44px; }
+  [data-layout="tall"] { grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 12px; }
+  [data-layout="tall"] .app { --size: 36px; }
+  [data-layout="large"], [data-layout="poster"] { grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 16px; }
+  [data-layout="large"] .info, [data-layout="poster"] .info { flex-direction: row; gap: 16px; justify-content: flex-start; }
   [data-layout="large"] .info li, [data-layout="poster"] .info li { flex: none; }
-  [data-layout="large"] .date, [data-layout="poster"] .date { font-size: 14px; }
-  [data-layout="large"] .app, [data-layout="poster"] .app { --size: 46px; }
+  [data-layout="large"] .date, [data-layout="poster"] .date { font-size: var(--title); }
   [data-layout="large"] .app b, [data-layout="poster"] .app b { display: block; }
-  [data-layout="poster"] { gap: 16px; }
 </style>
 </head>
 <body>
@@ -247,7 +255,9 @@ if (date) {
   const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: short ? 'short' : 'long' }).format(now);
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : (layout === 'bar' && WC === 2) || layout === 'dock' ? 'short' : 'long' }).format(now);
-  if (layout === 'bar' || layout === 'dock') {
+  if (layout === 'bar' && WC === 2) {
+    text(date, weekday + ', ' + day);
+  } else if (layout === 'bar' || layout === 'dock') {
     date.innerHTML = '<span></span><small></small>';
     text(date.firstChild, weekday);
     text(date.lastChild, day);
@@ -312,8 +322,9 @@ if (info) {
 
 // App buttons: the themed icon of the app each button opens, in the button's colors.
 const apps = document.getElementById('apps');
-// One row beside the time and date has room for two.
-if (apps && layout === 'dock') [...apps.children].slice(2).forEach((button) => button.remove());
+// One row beside the time and date has room for two, two cells across for three.
+const room = { dock: 2, square: 3, tall: 3 }[layout];
+if (apps && room) [...apps.children].slice(room).forEach((button) => button.remove());
 if (apps) {
   const tint = tintOf('--sys-on-secondary-container');
   for (const button of apps.children) {
@@ -358,7 +369,9 @@ fonts.then(() => {
     time.style.fontSize = two.toFixed(1) + 'px';
   } else {
     single();
-    time.style.fontSize = one.toFixed(1) + 'px';
+    // One row high, the time keeps some air above and below: at most 32 px cap height, 26 above the date.
+    const most = HC > 1 ? Infinity : (WC === 2 ? 26 : 32) / CAP;
+    time.style.fontSize = Math.min(one, most).toFixed(1) + 'px';
   }
   time.style.alignItems = layout === 'tiny' || layout === 'column' ? 'center' : 'flex-start';
 });

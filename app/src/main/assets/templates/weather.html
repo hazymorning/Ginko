@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors,
-   big heavy numbers, small quiet labels. */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
+   corners, one padding for all sizes and one type scale (Material 3). */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -16,9 +16,17 @@
   --on-control: var(--sys-on-secondary-container);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
-  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
   --pad: 16px;
+  /* Shapes inside follow the panel's corners: its radius less the padding. */
+  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  --label-small: 11px;
+  --label: 12px;
+  --body: 14px;
+  --title: 16px;
 }
+[data-h="1"] { --pad: 8px 16px; }
+[data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
     --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
@@ -54,7 +62,7 @@ body {
   white-space: nowrap;
 }
 .label {
-  font-size: 13px;
+  font-size: var(--label);
   font-weight: 500;
   color: var(--ink-soft);
 }
@@ -70,24 +78,24 @@ body {
   .temp span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
   .summary { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .summary div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
-  .condition { font-size: 14px; font-weight: 600; }
-  .range { font-size: 13px; font-weight: 550; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
-  .range b { font-weight: 650; color: var(--ink-soft); }
-  .place { font-size: 12px; font-weight: 500; color: var(--ink-faint); display: none; }
+  .condition { font-size: var(--body); font-weight: 600; }
+  .range { font-size: var(--body); font-weight: 500; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .range b { font-weight: 600; color: var(--ink-soft); }
+  .place { font-size: var(--label); font-weight: 500; color: var(--ink-faint); display: none; }
   .stale { color: var(--sys-error); }
   .chart { flex: 1 1 auto; min-height: 0; position: relative; }
   .chart svg { position: absolute; inset: 0; overflow: visible; }
-  .chart text { font-family: inherit; font-size: 11px; font-weight: 550; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
-  .chart .extreme { font-size: 12px; font-weight: 650; fill: var(--ink-soft); }
-  .chart .rain { font-size: 11px; font-weight: 650; fill: var(--sys-tertiary); }
-  .chart .sun { font-size: 11px; font-weight: 600; fill: var(--ink-soft); }
+  .chart text { font-family: inherit; font-size: var(--label-small); font-weight: 500; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .chart .extreme { font-size: var(--label); font-weight: 600; fill: var(--ink-soft); }
+  .chart .rain { font-size: var(--label-small); font-weight: 600; fill: var(--sys-tertiary); }
+  .chart .sun { font-size: var(--label-small); font-weight: 600; fill: var(--ink-soft); }
   .week { display: grid; grid-template-columns: repeat(7, 1fr); }
   .day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .day-name { font-size: 12px; font-weight: 550; color: var(--ink-soft); line-height: 1; }
-  .day .icon { font-size: 22px; color: var(--ink-soft); }
+  .day-name { font-size: var(--label); font-weight: 500; color: var(--ink-soft); line-height: 1; }
+  .day .icon { font-size: 24px; color: var(--ink-soft); }
   .day-temps { display: flex; flex-direction: column; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; line-height: 1; }
-  .day-temps b, .day-range b { font-size: 14px; font-weight: 650; color: var(--ink); }
-  .day-temps span, .day-range span { font-size: 13px; font-weight: 550; color: var(--ink-faint); }
+  .day-temps b, .day-range b { font-size: var(--body); font-weight: 600; color: var(--ink); }
+  .day-temps span, .day-range span { font-size: var(--body); font-weight: 500; color: var(--ink-faint); }
   .day-range { display: flex; flex-direction: column; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; line-height: 1; }
   .day-range b, .day-range span { text-box: trim-both cap alphabetic; }
   .track { position: relative; width: 6px; height: 40px; border-radius: 3px; background: var(--hairline); }
@@ -96,82 +104,81 @@ body {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; padding: 16px; box-sizing: border-box; text-align: center; line-height: 1.3;
   }
-  .empty .icon { font-size: 30px; color: var(--accent); }
-  .empty strong { font-size: 15px; font-weight: 650; display: block; }
-  .empty span { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .empty .icon { font-size: 32px; color: var(--accent); }
+  .empty strong { font-size: var(--title); font-weight: 600; display: block; }
+  .empty span { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
   [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 8px 16px; }
-  [data-w="1"] .empty { flex-direction: column; gap: 5px; padding: 6px; text-align: center; }
+  [data-w="1"] .empty { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
   [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
-  [data-w="1"] .empty strong { font-size: 11.5px; }
+  [data-w="1"] .empty strong { font-size: var(--label); }
   [data-w="1"] .empty .icon, [data-h="1"] .empty .icon { font-size: 24px; }
 
-  .rain { font-size: 12.5px; font-weight: 600; color: var(--sys-tertiary); }
+  .rain { font-size: var(--label); font-weight: 600; color: var(--sys-tertiary); }
   .strip { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--slots), 1fr); align-items: center; min-width: 0; }
   .slot { display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
-  .slot small { font-size: 10.5px; font-weight: 550; color: var(--ink-faint); }
-  .slot .icon { font-size: 18px; color: var(--ink-soft); }
-  .slot b { font-size: 12.5px; font-weight: 650; }
+  .slot small { font-size: var(--label-small); font-weight: 500; color: var(--ink-faint); }
+  .slot .icon { font-size: 20px; color: var(--ink-soft); }
+  .slot b { font-size: var(--label); font-weight: 600; }
   .days { display: flex; flex-direction: column; gap: 8px; }
-  .days div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  .days small { font-size: 12px; font-weight: 550; color: var(--ink-soft); }
-  .days .icon { font-size: 18px; color: var(--ink-soft); }
-  .days b { font-weight: 650; min-width: 4.2em; text-align: right; }
-  .days b span { font-weight: 550; color: var(--ink-faint); }
+  .days div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; font-size: var(--label); font-variant-numeric: tabular-nums; }
+  .days small { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
+  .days .icon { font-size: 20px; color: var(--ink-soft); }
+  .days b { font-weight: 600; min-width: 4.2em; text-align: right; }
+  .days b span { font-weight: 500; color: var(--ink-faint); }
   [data-layout="narrow"] .days { border-top: 1px solid var(--hairline); padding-top: 10px; }
 
   /* One cell: the symbol above the temperature. */
-  [data-layout="tiny"] { --pad: 6px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
-  [data-layout="tiny"] .now { flex-direction: column; gap: 3px; }
+  [data-layout="tiny"] { flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+  [data-layout="tiny"] .now { flex-direction: column; gap: 4px; }
   [data-layout="tiny"] .now .icon { font-size: 20px; }
   [data-layout="tiny"] .summary, [data-layout="tiny"] .chart, [data-layout="tiny"] .week { display: none; }
   /* 2 × 1: symbol, temperature, condition and today's range. */
-  [data-layout="pill"] { --pad: 8px 16px; flex-direction: row; align-items: center; }
+  [data-layout="pill"] { flex-direction: row; align-items: center; }
   [data-layout="pill"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="pill"] .now .icon { font-size: 24px; }
-  [data-layout="pill"] .summary { gap: 5px; }
+  [data-layout="pill"] .summary { gap: 4px; }
   [data-layout="pill"] .condition { display: none; }
-  [data-layout="pill"] .range { font-size: 12.5px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  [data-layout="pill"] .range { font-size: var(--label); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   [data-layout="pill"] .range .separator { display: none; }
   [data-layout="pill"] .chart, [data-layout="pill"] .week, [data-layout="pill"] .place { display: none; }
   /* 3 × 1: the next hours as symbols. */
-  [data-layout="strip"] { --pad: 8px 14px 8px 16px; flex-direction: row; align-items: center; gap: 14px; }
-  [data-layout="strip"] .now { gap: 7px; }
+  [data-layout="strip"] { flex-direction: row; align-items: center; gap: 16px; }
+  [data-layout="strip"] .now { gap: 8px; }
   [data-layout="strip"] .now .icon { font-size: 24px; }
   [data-layout="strip"] .summary, [data-layout="strip"] .chart, [data-layout="strip"] .week { display: none; }
   /* 4 × 1: the temperature beside a slim curve of the next hours. */
-  [data-layout="row"] { --pad: 9px 16px 7px 16px; flex-direction: row; align-items: stretch; gap: 16px; }
-  [data-layout="row"] .now { gap: 7px; }
-  [data-layout="row"] .now .icon { font-size: 26px; }
+  [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
+  [data-layout="row"] .now { gap: 8px; }
+  [data-layout="row"] .now .icon { font-size: 24px; }
   [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
   /* One column: symbol, temperature, range, condition; taller ones the next days. */
-  [data-layout="column"] { --pad: 14px 8px; align-items: center; text-align: center; gap: 10px; }
-  [data-layout="column"] .now { flex-direction: column; gap: 6px; }
-  [data-layout="column"] .now .icon { font-size: 26px; }
-  [data-layout="column"] .summary { margin: 0; text-align: center; gap: 5px; }
-  [data-layout="column"] .condition { font-size: 12px; white-space: normal; }
-  [data-layout="column"] .range { display: flex; flex-direction: column; gap: 4px; }
+  [data-layout="column"] { padding-block: 16px; align-items: center; text-align: center; gap: 12px; }
+  [data-layout="column"] .now { flex-direction: column; gap: 8px; }
+  [data-layout="column"] .now .icon { font-size: 24px; }
+  [data-layout="column"] .summary { margin: 0; text-align: center; gap: 4px; }
+  [data-layout="column"] .condition { font-size: var(--label); white-space: normal; }
+  [data-layout="column"] .range { font-size: var(--label); display: flex; flex-direction: column; gap: 4px; }
   [data-layout="column"] .range .separator, [data-layout="column"] .chart, [data-layout="column"] .week { display: none; }
   [data-layout="column"] .days { align-self: stretch; }
   [data-layout="column"] .days div { grid-template-columns: 1fr auto; }
   [data-layout="column"] .days b { min-width: 0; }
   [data-layout="column"] .days small { text-align: left; }
   /* 2 × 2 and taller: the next twelve hours. */
-  [data-layout="narrow"] { --pad: 15px 15px 12px; gap: 10px; }
+  [data-layout="narrow"] { gap: 12px; }
   [data-layout="narrow"] .now { gap: 8px; }
-  [data-layout="narrow"] .now .icon { font-size: 28px; }
+  [data-layout="narrow"] .now .icon { font-size: 24px; }
   [data-layout="narrow"] .condition, [data-layout="narrow"] .week { display: none; }
-  [data-layout="narrow"] .range { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  [data-layout="narrow"] .range { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   [data-layout="narrow"] .range .separator { display: none; }
-  [data-layout="regular"] { --pad: 16px 16px 12px; }
   [data-layout="regular"] .week { display: none; }
+  [data-layout="regular"] .now .icon { font-size: 32px; }
   /* Large (4 × 3): sunrise and sunset on the curve, the week below. */
-  [data-layout="large"] { --pad: 18px 18px 16px; gap: 12px; }
+  [data-layout="large"] { gap: 12px; }
   [data-layout="large"] .now .icon { font-size: 32px; }
-  [data-layout="tall"] { --pad: 20px 20px 18px; gap: 18px; }
-  [data-layout="tall"] .now .icon { font-size: 38px; }
+  [data-layout="tall"] { gap: 16px; }
+  [data-layout="tall"] .now .icon { font-size: 40px; }
   [data-layout="tall"] .place { display: block; }
-  [data-layout="tall"] .day { gap: 9px; }
-  [data-layout="tall"] .day .icon { font-size: 24px; }
+  [data-layout="tall"] .day { gap: 8px; }
 </style>
 </head>
 <body>
@@ -345,7 +352,8 @@ function render(weather) {
     if (mode === 'regular') document.getElementById('range').style.display = 'none';
   }
   // The temperature at the size of its layout; a long one on a narrow widget loses the symbol first.
-  const sizes = { tiny: 26, pill: 30, strip: 30, row: 32, column: 34, narrow: 32, regular: 36, large: 34, tall: 42 };
+  // Cap heights: 28 in one row, as the clock's time and the countdown there; 32 in two cells and more.
+  const sizes = { tiny: 22, pill: 28, strip: 28, row: 30, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
   temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
   fonts.then(() => {
     const row = document.querySelector('.now');
