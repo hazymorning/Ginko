@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
-   corners, one padding for all sizes and one type scale (Material 3). */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
+   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -12,20 +12,26 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: color-mix(in srgb, var(--sys-secondary-container) 90%, transparent);
-  --on-control: var(--sys-on-secondary-container);
+  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
+  --control: var(--rest);
+  --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  --radius: var(--sys-widget-radius, 28px);
-  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
+  /* One corner radius for every widget, small enough that one row high is no pill. */
+  --radius: 24px;
+  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Shapes inside follow the panel's corners: its radius less the padding. */
-  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  --inset: 8px;
+  --radius-inner: 16px;
+  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --on: var(--sys-primary-container);
+  --on-ink: var(--sys-on-primary-container);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
   --title: 16px;
 }
-[data-h="1"] { --pad: 8px 16px; }
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -107,18 +113,13 @@ body {
   .empty .icon { font-size: 32px; color: var(--accent); }
   .empty strong { font-size: var(--title); font-weight: 600; display: block; }
   .empty span { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
-  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 8px 16px; }
+  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 16px; }
   [data-w="1"] .empty { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
   [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
   [data-w="1"] .empty strong { font-size: var(--label); }
   [data-w="1"] .empty .icon, [data-h="1"] .empty .icon { font-size: 24px; }
 
   .rain { font-size: var(--label); font-weight: 600; color: var(--sys-tertiary); }
-  .strip { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--slots), 1fr); align-items: center; min-width: 0; }
-  .slot { display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
-  .slot small { font-size: var(--label-small); font-weight: 500; color: var(--ink-faint); }
-  .slot .icon { font-size: 20px; color: var(--ink-soft); }
-  .slot b { font-size: var(--label); font-weight: 600; }
   .days { display: flex; flex-direction: column; gap: 8px; }
   .days div { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; font-size: var(--label); font-variant-numeric: tabular-nums; }
   .days small { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
@@ -142,13 +143,19 @@ body {
   [data-layout="pill"] .range .separator { display: none; }
   [data-layout="pill"] .chart, [data-layout="pill"] .week, [data-layout="pill"] .place { display: none; }
   /* 3 × 1: the next hours as symbols. */
-  [data-layout="strip"] { flex-direction: row; align-items: center; gap: 16px; }
-  [data-layout="strip"] .now { gap: 8px; }
+  /* 3 × 1: as 2 × 1, with the sky in words above the high and low. */
+  [data-layout="strip"] { flex-direction: row; align-items: center; }
+  [data-layout="strip"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="strip"] .now .icon { font-size: 24px; }
-  [data-layout="strip"] .summary, [data-layout="strip"] .chart, [data-layout="strip"] .week { display: none; }
+  [data-layout="strip"] .summary { gap: 4px; }
+  [data-layout="strip"] .condition { font-size: var(--body); line-height: 1.1; }
+  [data-layout="strip"] .range { font-size: var(--label); line-height: 1.1; }
+  [data-layout="strip"] .chart, [data-layout="strip"] .week, [data-layout="strip"] .place { display: none; }
   /* 4 × 1: the temperature beside a slim curve of the next hours. */
   [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
   [data-layout="row"] .now { gap: 8px; }
+  /* The curve is no text: it may use the 8 dp above and below that text keeps free. */
+  [data-layout="row"] .chart { margin-block: calc(var(--inset) - var(--pad)); }
   [data-layout="row"] .now .icon { font-size: 24px; }
   [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
   /* One column: symbol, temperature, range, condition; taller ones the next days. */
@@ -164,12 +171,18 @@ body {
   [data-layout="column"] .days b { min-width: 0; }
   [data-layout="column"] .days small { text-align: left; }
   /* 2 × 2 and taller: the next twelve hours. */
+  /* 2 × 2: temperature and sky on one line, below them the sky in words with the high and low on
+     the same line, then the curve. Everything on the right ends at the same 16 dp. */
   [data-layout="narrow"] { gap: 12px; }
-  [data-layout="narrow"] .now { gap: 8px; }
-  [data-layout="narrow"] .now .icon { font-size: 24px; }
-  [data-layout="narrow"] .condition, [data-layout="narrow"] .week { display: none; }
-  [data-layout="narrow"] .range { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  [data-layout="narrow"] .range .separator { display: none; }
+  [data-layout="narrow"] .now {
+    display: grid; grid-template: "temp icon" auto "condition range" auto / minmax(0, 1fr) auto; gap: 12px 8px;
+  }
+  [data-layout="narrow"] .now .icon { grid-area: icon; font-size: 32px; align-self: center; }
+  [data-layout="narrow"] .temp { grid-area: temp; align-self: center; }
+  [data-layout="narrow"] .summary { display: contents; }
+  [data-layout="narrow"] .condition { grid-area: condition; align-self: baseline; text-align: left; }
+  [data-layout="narrow"] .range { grid-area: range; align-self: baseline; }
+  [data-layout="narrow"] .rain, [data-layout="narrow"] .place, [data-layout="narrow"] .week { display: none; }
   [data-layout="regular"] .week { display: none; }
   [data-layout="regular"] .now .icon { font-size: 32px; }
   /* Large (4 × 3): sunrise and sunset on the curve, the week below. */
@@ -258,6 +271,8 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+// Words break at the right places ("Geburts-tag") only in the widget's language.
+document.documentElement.lang = widget.locale || 'en';
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -339,7 +354,12 @@ function render(weather) {
     place.textContent = T.asOf(day + clock.format(updated));
     place.classList.add('stale');
     place.style.display = 'block';
-    if (mode === 'regular' || mode === 'narrow' || mode === 'pill') document.getElementById('condition').style.display = 'none';
+    if (mode === 'regular' || mode === 'pill' || mode === 'strip') document.getElementById('condition').style.display = 'none';
+    // Two cells: how old the forecast is, in place of the sky in words.
+    if (mode === 'narrow') {
+      text(document.getElementById('condition'), place.textContent).classList.add('stale');
+      place.style.display = 'none';
+    }
   } else {
     place.textContent = weather.place;
   }
@@ -353,7 +373,7 @@ function render(weather) {
   }
   // The temperature at the size of its layout; a long one on a narrow widget loses the symbol first.
   // Cap heights: 28 in one row, as the clock's time and the countdown there; 32 in two cells and more.
-  const sizes = { tiny: 22, pill: 28, strip: 28, row: 30, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
+  const sizes = { tiny: 22, pill: 24, strip: 24, row: 28, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
   temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
   fonts.then(() => {
     const row = document.querySelector('.now');
@@ -365,7 +385,6 @@ function render(weather) {
     let size = parseFloat(getComputedStyle(temp).fontSize);
     while (row.scrollWidth > row.clientWidth && size > 24) temp.style.fontSize = (size -= 2) + 'px';
   });
-  if (mode === 'strip') drawStrip(weather.hourly);
   // Without a chart a column takes as many days as fit; beside a chart, 2 × 3 keeps three so the chart keeps its height.
   if ((mode === 'column' || mode === 'narrow') && HC >= 3) drawDays(weather.daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
   const week = document.getElementById('week');
@@ -390,21 +409,6 @@ function rainSentence(hourly) {
     return T.until(word, hhmm(hourly[last + 1].time), tomorrow(hourly[last + 1]));
   }
   return T.from(word, hhmm(hourly[first].time), tomorrow(hourly[first]));
-}
-
-// The next hours as symbols (every third hour).
-function drawStrip(hourly) {
-  const strip = make('div', 'strip');
-  const slots = hourly.filter((hour, index) => index > 0 && index % 3 === 0).slice(0, 4);
-  strip.style.setProperty('--slots', slots.length);
-  for (const hour of slots) {
-    const slot = make('div', 'slot');
-    slot.innerHTML = '<small></small>' + svg(iconOf(hour.condition, hour.isDay)) + '<b></b>';
-    text(slot.firstChild, String(Number(hour.time.slice(11, 13))).padStart(2, '0'));
-    text(slot.lastChild, degrees(hour.temperature));
-    strip.append(slot);
-  }
-  content.append(strip);
 }
 
 // One column: the next days as rows.
@@ -495,9 +499,11 @@ function drawChart(hourly, daily) {
   // From the bottom: hour labels, rain bars (only when rain is likely), the curve.
   const RAIN = 20;
   const rainy = !compact && hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
-  const rainBottom = height - (compact ? 11 : 13) - (compact ? 3 : 6);
+  // One row high the chart reaches 8 dp from the edges, its text keeps to the 16 dp lines.
+  const textTop = compact ? 8 : -8, baseline = height - (compact ? 9 : 1);
+  const rainBottom = baseline + 1 - (compact ? 11 : 13) - (compact ? 3 : 6);
   const rainMax = rainy ? Math.round(Math.max(8, Math.min(16, height * 0.15))) : 0;
-  const top = compact ? 14 : 18;
+  const top = compact ? 4 : 18;
   const bottom = rainBottom - rainMax - (compact ? 3 : rainy ? 9 : 4);
   const temps = hourly.map((hour) => hour.temperature);
   const low = Math.min(...temps), high = Math.max(...temps);
@@ -514,7 +520,7 @@ function drawChart(hourly, daily) {
     const y = curve.at(x);
     boxes.push({ x0: x - 1.5, x1: x + 1.5, y0: y - 2, y1: y + 2, margin: 1.5 });
   }
-  const free = (box) => box.x0 >= -4 && box.x1 <= width + 4 && box.y0 >= -8 && box.y1 <= height
+  const free = (box) => box.x0 >= -4 && box.x1 <= width + 4 && box.y0 >= textTop && box.y1 <= baseline + 1
     && boxes.every((other) => {
       const m = other.margin ?? box.gap ?? 4;
       return box.x1 + m < other.x0 || box.x0 - m > other.x1 || box.y1 + Math.min(m, 3) < other.y0 || box.y0 - Math.min(m, 3) > other.y1;
@@ -572,7 +578,6 @@ function drawChart(hourly, daily) {
       }
     }
   }
-  const baseline = height - 1;
   texts += label(T.now, '', '550 11px', [[xOf(0) - 3, baseline, 'start']], 14);
   for (const [x, y, text] of suns) {
     const time = label(text, 'sun', '650 11px', [[nudge(x), baseline, anchorOf(x)]], 6);
