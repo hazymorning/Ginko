@@ -77,8 +77,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 37
-          system-image-api-level: "37.0"
+          # Android 17 packages carry the minor version: platforms;android-37.0, system-images;android-37.0;…
+          api-level: "37.0"
           target: google_apis
           arch: x86_64
           disable-animations: true
