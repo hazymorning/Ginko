@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Ginko's own updates, from its releases on GitHub -->
+    <string name="updates_title">Updates</string>
+    <string name="updates_current">Du nutzt Ginko %1$s.</string>
+    <string name="updates_looking">Suche nach einer neuen Version…</string>
+    <string name="updates_newest">Ginko %1$s ist die neueste Version.</string>
+    <string name="updates_available">Ginko %1$s ist da.</string>
+    <string name="updates_downloading">Ginko %1$s wird heruntergeladen…</string>
+    <string name="updates_failed">GitHub ist nicht erreichbar. Versuch es gleich noch einmal.</string>
+    <string name="updates_look">Nach Updates suchen</string>
+    <string name="updates_install">Update installieren</string>
+    <string name="updates_downloading_percent">Lädt · %1$d %%</string>
+    <string name="updates_at_start">Beim Start von Ginko nach Updates suchen</string>
+    <string name="updates_at_start_detail">Fragt GitHub einmal bei jedem Start, nie im Hintergrund</string>
+
+    <!-- Snackbars about an update -->
+    <string name="update_out">Ginko %1$s ist da</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_try_again">Erneut versuchen</string>
+    <string name="update_not_downloaded">Ginko %1$s konnte nicht heruntergeladen werden</string>
+    <string name="update_not_installed">Android hat Ginko %1$s nicht installiert</string>
+    <string name="update_not_ours">Ginko %1$s wurde nicht installiert: Die Signatur passt nicht zu dieser App</string>
+    <string name="update_no_installer">Der Android-Installer ließ sich für Ginko %1$s nicht öffnen</string>
+</resources>

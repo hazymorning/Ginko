@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ginko</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Ein Widget aus deiner eigenen HTML-Vorlage</string>
+    <string name="widget_preview_date">Freitag, 4. Dezember</string>
+    <string name="widget_preview_chip">Deine Vorlage</string>
+    <string name="widget_loading">Lädt…</string>
+    <string name="widget_tap_to_set_up">Zum Einrichten tippen</string>
+    <string name="widget_error_description">Fehler, Details anzeigen</string>
+    <string name="widget_error_tap">Aktualisierung fehlgeschlagen. Für Details tippen.</string>
+    <string name="widget_fault">Interner Fehler der App: %1$s</string>
+    <string name="widget_error_title">Widget konnte nicht aktualisiert werden</string>
+    <string name="widget_error_retry">Erneut versuchen</string>
+    <string name="widget_error_edit">Vorlage bearbeiten</string>
+    <string name="widget_needs_permission">Berechtigung erforderlich. Zum Prüfen tippen.</string>
+    <string name="configure_title_new">Widget einrichten</string>
+    <string name="configure_title_edit">Widget anpassen</string>
+    <string name="configure_choose_hint">Wähle eine Vorlage für dieses Widget.</string>
+    <string name="configure_edit">Bearbeiten</string>
+    <string name="configure_edit_copy">Kopie bearbeiten</string>
+    <plurals name="configure_shared">
+        <item quantity="one">Ein weiteres Widget zeigt diese Vorlage und ändert sich mit, wenn du sie bearbeitest. Bearbeitest du eine Kopie, ändert sich nur dieses Widget.</item>
+        <item quantity="other">%d weitere Widgets zeigen diese Vorlage und ändern sich mit, wenn du sie bearbeitest. Bearbeitest du eine Kopie, ändert sich nur dieses Widget.</item>
+    </plurals>
+
+    <!-- Hints shown when a tap action cannot be carried out -->
+    <string name="hint_invalid_action">Ungültige Aktion: %1$s</string>
+    <string name="hint_app_not_installed">App nicht installiert: %1$s</string>
+    <string name="hint_no_default_app">Keine Standard-App für %1$s gefunden.</string>
+    <string name="hint_no_app_for_link">Keine App kann diesen Link öffnen: %1$s</string>
+    <string name="hint_no_app_for_intent">Keine App kann diese Aktion ausführen: %1$s</string>
+    <string name="hint_home_assistant_missing">Home Assistant ist nicht eingerichtet.</string>
+    <string name="hint_app_internal">Vorlagen können Ginko nur über ginko://-Links öffnen: %1$s</string>
+    <string name="hint_action_unchecked">Home Assistant ist gerade nicht erreichbar. Die Aktion wurde nicht ausgeführt.</string>
+    <string name="hint_action_needs_confirmation">Diese Aktion musst du bei jedem Tippen bestätigen. Tippe noch einmal.</string>
+    <string name="hint_action_not_allowed">Diese Aktion ist für die Vorlage nicht mehr erlaubt. Beim nächsten Tippen fragt die App nach.</string>
+
+    <!-- Render errors -->
+    <string name="render_error_timeout">Zeitüberschreitung: Die Vorlage war nach %1$d\u00A0Sek. nicht fertig.</string>
+    <string name="render_error_capture">Das Bild der Vorlage konnte nicht erstellt werden.</string>
+    <string name="render_error_crashed">Der WebView-Prozess wurde unerwartet beendet.</string>
+    <string name="render_error_webview">Keine nutzbare WebView vorhanden (%1$s).</string>
+    <string name="render_error_script">JavaScript-Fehler: %1$s (Zeile %2$d)</string>
+    <string name="render_error_too_large">Das Bild des Widgets ist größer, als das System für Widgets erlaubt.</string>
+
+    <!-- Templates -->
+    <string name="template_copy_name">Kopie von %1$s</string>
+    <string name="template_clock">Uhr &amp; Apps</string>
+    <string name="template_weather">Wetter</string>
+    <string name="template_next">Als Nächstes</string>
+    <string name="template_home">Smart Home</string>
+
+    <!-- Common actions -->
+    <string name="action_import">Importieren</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_duplicate">Duplizieren</string>
+    <string name="action_share">Als HTML-Datei teilen</string>
+    <string name="action_reload">Neu laden</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_redo">Wiederholen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="action_overwrite">Überschreiben</string>
+    <string name="action_dismiss">Ausblenden</string>
+    <string name="action_insert">Einfügen</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_done">Fertig</string>
+    <string name="action_apply">Übernehmen</string>
+    <string name="settings_place_title">Ort für das Wetter</string>
+    <string name="settings_place_none">Noch kein Ort festgelegt</string>
+    <string name="place_search">Ort suchen</string>
+    <string name="place_nothing_found">Nichts gefunden</string>
+    <string name="place_offline">Keine Verbindung. Versuch es gleich noch einmal.</string>
+    <string name="place_failed">Die Suche ist fehlgeschlagen. Versuch es gleich noch einmal.</string>
+    <string name="place_use_current">Aktuellen Standort verwenden</string>
+    <string name="place_locating">Standort wird ermittelt…</string>
+    <string name="place_location_failed">Dein Standort wurde nicht gefunden. Ist die Standortermittlung an?</string>
+    <string name="place_location_denied">Ohne Zugriff auf den Standort geht das nicht. Such stattdessen nach dem Namen des Orts.</string>
+    <string name="place_current">Mein Standort</string>
+    <string name="place_remove">Ort entfernen</string>
+    <string name="place_attribution">Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
+    <string name="settings_about_credits">Schriftart Google Sans Flex (SIL Open Font License) · Symbole aus Material Symbols (Apache License 2.0) · Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
+    <string name="permission_location">Ort und Vorhersage für das Wetter nutzen</string>
+    <string name="permission_calendar">Kalendertermine lesen</string>
+    <string name="event_untitled">(Kein Titel)</string>
+    <string name="weather_clear_day">Sonnig</string>
+    <string name="weather_clear_night">Klar</string>
+    <string name="weather_mostly_clear_day">Überwiegend sonnig</string>
+    <string name="weather_mostly_clear_night">Überwiegend klar</string>
+    <string name="weather_partly_cloudy">Teilweise bewölkt</string>
+    <string name="weather_overcast">Bedeckt</string>
+    <string name="weather_fog">Nebel</string>
+    <string name="weather_drizzle">Nieselregen</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_heavy_rain">Starker Regen</string>
+    <string name="weather_freezing_rain">Gefrierender Regen</string>
+    <string name="weather_snow">Schnee</string>
+    <string name="weather_heavy_snow">Starker Schneefall</string>
+    <string name="weather_showers">Regenschauer</string>
+    <string name="weather_snow_showers">Schneeschauer</string>
+    <string name="weather_thunderstorm">Gewitter</string>
+
+    <!-- Template list -->
+    <string name="templates_empty">Tippe auf +, um eine Vorlage zu erstellen oder eine HTML-Datei zu importieren.</string>
+    <string name="templates_empty_title">Noch keine Vorlagen</string>
+    <string name="template_actions">Aktionen für die Vorlage anzeigen</string>
+    <string name="template_name_label">Name</string>
+    <string name="template_new_name">Neue Vorlage</string>
+    <string name="new_template_title">Neue Vorlage</string>
+    <string name="menu_open">Menü geöffnet</string>
+    <string name="menu_closed">Menü geschlossen</string>
+    <string name="new_template_empty">Leere Vorlage</string>
+    <string name="template_imported_name">Importierte Vorlage</string>
+    <string name="template_deleted">„%1$s“ gelöscht</string>
+    <string name="template_unused">In keinem Widget</string>
+    <plurals name="template_usage">
+        <item quantity="one">In einem Widget</item>
+        <item quantity="other">In %d Widgets</item>
+    </plurals>
+    <string name="first_widget_title">Erstes Widget hinzufügen</string>
+    <string name="first_widget_text">Öffne das Menü einer Vorlage und wähle „Zum Startbildschirm hinzufügen“. Oder halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets › Ginko.</string>
+    <string name="first_widget_text_launcher">Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets › Ginko.</string>
+    <string name="template_reload_confirm">„%1$s“ neu von der URL laden? Deine Änderungen an der Vorlage gehen verloren, und du musst alles außer Home Assistant erneut erlauben.</string>
+    <string name="template_reloaded">„%1$s“ neu geladen</string>
+    <string name="template_share_title">Vorlage teilen</string>
+    <string name="template_missing">Diese Vorlage gibt es nicht mehr.</string>
+    <string name="template_add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="pin_done">Widget hinzugefügt</string>
+    <string name="pin_unsupported">Dein Startbildschirm lässt Apps keine Widgets hinzufügen. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets › Ginko.</string>
+    <string name="thumbnail_failed">Keine Vorschau möglich</string>
+    <string name="thumbnail_needs_permission">Berechtigung erforderlich</string>
+    <string name="thumbnail_sample">Beispiel</string>
+
+    <!-- Made-up data for previews in the gallery, before a place, the calendar or Home Assistant is set up -->
+    <string name="sample_place">Dein Ort</string>
+    <string name="sample_calendar">Privat</string>
+    <string name="sample_event_birthday">Mias Geburtstag</string>
+    <string name="sample_event_coffee">Kaffee mit Sam</string>
+    <string name="sample_event_coffee_place">Café an der Ecke</string>
+    <string name="sample_event_yoga">Yoga</string>
+    <string name="sample_event_meeting">Teambesprechung</string>
+    <string name="sample_event_dinner">Abendessen mit Alex</string>
+    <string name="sample_event_dentist">Zahnarzt</string>
+    <string name="sample_room_living">Wohnzimmer</string>
+    <string name="sample_room_kitchen">Küche</string>
+    <string name="sample_room_bedroom">Schlafzimmer</string>
+    <string name="sample_room_office">Büro</string>
+    <string name="sample_scene_movie">Filmabend</string>
+    <string name="sample_scene_night">Gute Nacht</string>
+    <string name="sample_scene_morning">Guten Morgen</string>
+
+    <!-- Import -->
+    <string name="import_choice_text">Wähle eine HTML-Datei auf deinem Gerät oder lade eine Vorlage von einer URL. Vorlagen führen JavaScript aus – importiere deshalb nur Vorlagen aus Quellen, denen du vertraust.</string>
+    <string name="import_from_file">Datei</string>
+    <string name="import_from_url">URL</string>
+    <string name="import_url_title">Von URL importieren</string>
+    <string name="import_url_label">URL (https)</string>
+    <string name="import_error_url">Das ist keine gültige https-URL.</string>
+    <string name="import_error_http">Der Server hat mit Status %1$d geantwortet.</string>
+    <string name="import_error_size">Die Datei ist größer als 1\u00A0MB und lässt sich nicht importieren.</string>
+    <string name="import_error_type">Diese URL liefert keine Textdatei.</string>
+    <string name="import_error_network">Die Vorlage konnte nicht geladen werden: %1$s</string>
+    <string name="import_error_file">Die Datei konnte nicht gelesen werden.</string>
+
+    <!-- Editor -->
+    <string name="editor_unsaved">Deine Änderungen an der Vorlage sind noch nicht gespeichert.</string>
+    <string name="editor_unsaved_short">Nicht gespeichert</string>
+    <string name="editor_saved_short">Gespeichert</string>
+    <string name="editor_widget_error_title">Fehler im Widget</string>
+    <string name="editor_conflict">Die Vorlage wurde inzwischen an anderer Stelle gespeichert. Mit der Version aus diesem Editor überschreiben?</string>
+    <string name="editor_saved">Gespeichert.</string>
+    <plurals name="editor_saved_widgets">
+        <item quantity="one">Gespeichert. Das Widget wird aktualisiert.</item>
+        <item quantity="other">Gespeichert. %d Widgets werden aktualisiert.</item>
+    </plurals>
+    <string name="insert_app">App</string>
+    <string name="insert_link">Link</string>
+    <string name="insert_intent">Intent</string>
+    <string name="insert_label">Beschriftung</string>
+    <string name="insert_link_hint">Zum Beispiel: example.com, +49 170 1234567, name@example.com oder ein App-Link wie geo:0,0?q=Berlin</string>
+    <string name="link_input_label">Link, Telefonnummer oder E-Mail</string>
+    <string name="link_input_result">Öffnet %1$s</string>
+    <string name="app_search">Apps suchen</string>
+    <string name="intent_attribute_extras">data-intent-extras (JSON)</string>
+    <string name="preview_size">%1$d × %2$d</string>
+    <string name="preview_description">Vorschau des Widgets</string>
+    <string name="preview_hotspots">Tippbereiche: %1$d von %2$d</string>
+    <string name="preview_dark">Dunkel</string>
+    <string name="preview_light">Hell</string>
+    <string name="preview_large">Große Vorschau</string>
+    <string name="preview_needs_permission">Berechtigung erforderlich, siehe oben.</string>
+    <string name="hotspot_app">App öffnen: %1$s</string>
+    <string name="hotspot_default_app">App öffnen: %1$s (Standard-App)</string>
+    <string name="app_role_phone">Telefon</string>
+    <string name="app_role_messages">Nachrichten</string>
+    <string name="app_role_camera">Kamera</string>
+    <string name="app_role_browser">Browser</string>
+    <string name="hotspot_link">Link öffnen: %1$s</string>
+    <string name="hotspot_intent">Intent: %1$s</string>
+    <string name="hotspot_refresh">Widget aktualisieren</string>
+    <string name="hotspot_home_assistant">Home Assistant: %1$s</string>
+    <string name="hotspot_home_assistant_entity">Home Assistant: %1$s für %2$s</string>
+    <string name="hotspot_invalid">Ungültig: %1$s</string>
+    <string name="preview_message_line">%1$s (Zeile %2$d)</string>
+    <string name="preview_tap_hint">Tippe in der Vorschau auf einen Bereich, um seine Tippaktion festzulegen.</string>
+    <string name="tap_title">Beim Tippen</string>
+    <string name="tap_current">Aktuell: %1$s</string>
+    <string name="tap_current_none">Aktuell: nichts</string>
+    <string name="tap_current_entity">Aktuell: zeigt %1$s an, beim Tippen passiert nichts</string>
+    <string name="tap_app">App öffnen</string>
+    <string name="tap_link">Link, Telefon oder E-Mail</string>
+    <string name="tap_home_assistant">Home Assistant</string>
+    <string name="tap_home_assistant_hint">Ein Tippen schaltet Lichter, Schalter und Ähnliches um, führt Szenen und Skripte aus und drückt Tasten. Sensoren, Schlösser, Alarmanlagen und andere Entitäten werden nur angezeigt: Die Vorlage kann ihren Wert zeigen, aber beim Tippen passiert nichts.</string>
+    <string name="ha_entity_effect">%1$s · %2$s</string>
+    <string name="ha_effect_toggle">Umschalten</string>
+    <string name="ha_effect_run">Ausführen</string>
+    <string name="ha_effect_press">Drücken</string>
+    <string name="ha_effect_show">Nur Anzeige</string>
+    <string name="tap_refresh">Widget aktualisieren</string>
+    <string name="tap_refresh_label">Aktualisieren</string>
+    <string name="tap_intent">Intent (für Fortgeschrittene)</string>
+    <string name="tap_none">Nichts tun</string>
+    <string name="tap_remove_entity">Nichts anzeigen</string>
+    <string name="tap_larger">Größeren Bereich wählen</string>
+    <string name="tap_computed">Dieser Bereich entsteht erst, wenn das Widget angezeigt wird – durch Code für Home Assistant oder ein Skript. Ändern kannst du ihn deshalb nur im Code.</string>
+    <string name="tap_outdated">Die Vorschau wird gerade aktualisiert. Tippe gleich noch einmal.</string>
+    <string name="tap_nothing">Hier gibt es nichts zum Antippen.</string>
+    <string name="tap_assigned">Tippaktion festgelegt. Zum Übernehmen speichern.</string>
+    <string name="tap_assigned_entity">„%1$s“ wird nur angezeigt. Zum Übernehmen speichern.</string>
+    <string name="tap_edit">Tippaktion ändern</string>
+    <string name="needs_home_assistant">Home Assistant erforderlich</string>
+    <string name="warning_refresh_invalid">widget-refresh: „%1$s“ ist keine Angabe in Sekunden und wird ignoriert.</string>
+    <string name="warning_ha_source">Die Vorschau zeigt die Vorlage ohne Daten aus Home Assistant. %1$s</string>
+    <string name="warning_ha_last_render">Die Vorschau zeigt den letzten bekannten Stand aus Home Assistant. %1$s</string>
+    <string name="warning_too_many_actions">Mehr Elemente mit data-action (%1$d) als Tippbereiche (%2$d): Im Widget lassen sich nur die ersten antippen.</string>
+    <string name="warning_invalid_action">Tippbereich %1$d: %2$s</string>
+    <string name="problem_unknown_type">unbekannte Aktion „%1$s“</string>
+    <string name="problem_missing_target">Die Aktion hat kein Ziel</string>
+    <string name="problem_unknown_app_role">unbekannte Standard-App „@%1$s“ (verwende @phone, @messages, @camera oder @browser)</string>
+    <string name="problem_uri_without_scheme">Der Link braucht ein Schema wie https: oder tel:</string>
+    <string name="problem_file_uri">Andere Apps können keine file:-URIs öffnen</string>
+    <string name="problem_missing_intent_action">intent braucht data-intent-action</string>
+    <string name="problem_class_without_package">data-intent-class braucht data-intent-package</string>
+    <string name="problem_invalid_json">%1$s ist kein JSON-Objekt aus Strings, Zahlen und booleschen Werten</string>
+    <string name="problem_ha_service">Aktionen für Home Assistant haben die Form ha:domain.action</string>
+    <string name="problem_ha_target">Ziele wie entity_id oder area_id müssen IDs sein (light.kitchen), angegeben als String oder Liste von Strings; „all“ muss allein stehen</string>
+    <string name="problem_too_large">Die Attribute der Aktion sind zu lang (Obergrenze in Byte: %1$d)</string>
+
+    <!-- Permissions of templates -->
+    <string name="permission_title">Berechtigung erforderlich</string>
+    <string name="permission_item">• %1$s</string>
+    <string name="permission_home_assistant">Daten und Bilder aus Home Assistant lesen</string>
+    <string name="permission_internet">Mit %1$s verbinden</string>
+    <string name="permission_action_target">Ohne Nachfrage ausführen: %1$s für %2$s</string>
+    <string name="permission_action_data">Ohne Nachfrage ausführen: %1$s für %2$s mit %3$s</string>
+    <string name="permission_any_temperature">beliebiger Temperatur</string>
+    <string name="permission_any_position">beliebiger Position</string>
+    <string name="permission_any_value_and_data">%1$s und %2$s</string>
+    <string name="permission_hint">Erlaube das nur für Vorlagen, denen du vertraust.</string>
+    <string name="permission_allow">Erlauben</string>
+    <string name="permission_needed_message">Diese Vorlage braucht eine Berechtigung, siehe „Berechtigung erforderlich“.</string>
+    <string name="permissions_title">Berechtigungen</string>
+    <string name="permissions_none">Diese Vorlage hat keine Berechtigungen.</string>
+    <string name="permissions_revoke">Widerrufen</string>
+    <string name="permissions_revoke_one">Widerrufen: %1$s</string>
+    <string name="permissions_action_direct">Wird beim Tippen ohne Nachfrage ausgeführt</string>
+    <string name="permissions_hint">Braucht die Vorlage eine widerrufene Berechtigung später wieder, fragt der Editor danach.</string>
+    <string name="ha_confirm_title">In Home Assistant ausführen?</string>
+    <string name="ha_confirm_template">Von der Vorlage „%1$s“</string>
+    <string name="ha_confirm_entity">Für: %1$s</string>
+    <string name="ha_confirm_data">Daten: %1$s</string>
+    <string name="ha_confirm_remember">Diese Aktion ab jetzt ohne Nachfrage ausführen</string>
+    <string name="ha_confirm_any_temperature">Gilt für jede Temperatur.</string>
+    <string name="ha_confirm_any_position">Gilt für jede Position.</string>
+    <string name="ha_confirm_secure">Diese Aktion kann etwas aufschließen, öffnen oder unscharf schalten. Du musst sie bei jedem Tippen bestätigen.</string>
+    <string name="ha_confirm_not_a_number">Der Wert dieser Aktion ist keine Zahl, deshalb lässt sie sich nicht dauerhaft erlauben. Du musst sie bei jedem Tippen bestätigen.</string>
+    <string name="ha_confirm_always">Die App kann nicht sicher erkennen, worauf sich diese Aktion auswirkt. Du musst sie bei jedem Tippen bestätigen.</string>
+    <string name="ha_confirm_unchecked">Home Assistant war nicht erreichbar, deshalb konnte die App diese Aktion nicht prüfen. Du musst sie bei jedem Tippen bestätigen.</string>
+    <string name="ha_target_all">alle</string>
+    <string name="ha_confirm_run">Ausführen</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_section_weather">Wetter</string>
+    <string name="settings_section_updates">Aktualisierung der Widgets</string>
+    <string name="settings_section_about">Über Ginko</string>
+    <string name="settings_about_licenses">Lizenzen</string>
+    <string name="settings_privacy_text">Was die App mit deinen Daten macht</string>
+    <string name="settings_live_updates">Live-Updates</string>
+    <string name="settings_live_updates_text">Solange der Bildschirm an ist, aktualisiert Ginko Widgets mit widget-refresh oder Home Assistant jede Minute und sofort, wenn sich etwas ändert. Dabei erscheint eine lautlose Benachrichtigung. Ohne Live-Updates werden Widgets alle 15\u00A0Minuten aktualisiert.</string>
+    <string name="settings_live_updates_blocked">Android hat verhindert, dass die Live-Updates im Hintergrund starten. Sie laufen an, sobald du die App das nächste Mal öffnest – oder sofort, wenn die Akkuoptimierung für die App aus ist.</string>
+    <string name="settings_battery">Akkuoptimierung</string>
+    <string name="settings_battery_optimized">An: Android kann Aktualisierungen im Hintergrund verzögern und verhindern, dass Live-Updates nach einem Neustart starten.</string>
+    <string name="settings_battery_exempt">Für Ginko aus.</string>
+
+    <!-- Privacy -->
+    <string name="privacy_title">Datenschutz</string>
+    <string name="privacy_no_tracking">Ginko enthält keine Werbung und keine Dienste für Analyse, Tracking oder Absturzberichte.</string>
+    <string name="privacy_no_account">Die App braucht kein Konto und schickt keine Daten an den Entwickler.</string>
+    <string name="privacy_sandbox">Vorlagen laufen abgeschottet: Sie können sich nur mit Servern im Internet verbinden, die du für jede Vorlage einzeln erlaubst.</string>
+    <string name="privacy_shared_data">Termine, Ort, Wetter und Daten aus Home Assistant gibt die App nur an Vorlagen weiter, die dafür eine Berechtigung haben.</string>
+    <string name="privacy_location">Deinen ungefähren Standort ermittelt die App nur, wenn du auf „Aktuellen Standort verwenden“ tippst, nie im Hintergrund.</string>
+    <string name="privacy_weather">Für das Wetter erhält Open-Meteo deinen Ort, auf etwa einen Kilometer gerundet.</string>
+    <string name="privacy_updates">Für Updates fragt die App bei GitHub nach der neuesten Version, bei jedem Start, solange du das nicht ausschaltest. Ein Update lädt sie erst herunter, wenn du auf „Installieren“ tippst.</string>
+    <string name="privacy_home_assistant">Dein Zugang zu Home Assistant ist verschlüsselt auf deinem Gerät gespeichert und kommt nie in ein Backup.</string>
+    <string name="privacy_local_http">Über unverschlüsseltes http verbindet sich die App nur in deinem lokalen Netzwerk mit Home Assistant.</string>
+    <string name="privacy_backup">Ins Cloud-Backup von Android kommen nur deine Vorlagen und ihre Zuordnung zu den Widgets, und das nur, wenn es Ende-zu-Ende-verschlüsselt ist.</string>
+
+    <!-- Live updates -->
+    <string name="live_updates_channel">Live-Updates</string>
+    <string name="live_updates_notification">Widgets werden aktualisiert</string>
+
+    <!-- Home Assistant -->
+    <string name="ha_error_unreachable">Home Assistant ist nicht erreichbar: %1$s</string>
+    <string name="ha_error_local_network">Kein Zugriff auf das lokale Netzwerk. Erlaube „Geräte in der Nähe“ in den App-Berechtigungen von Ginko.</string>
+    <string name="ha_error_unauthorized">Das Token für Home Assistant ist ungültig oder abgelaufen.</string>
+    <string name="ha_error_not_admin">Dieses Konto hat keine Administratorrechte. Home Assistant wertet Vorlagen nur für Administratoren aus.</string>
+    <string name="ha_error_template">Home Assistant meldet einen Fehler in der Vorlage: %1$s</string>
+    <string name="ha_error_http">Home Assistant hat mit Status %1$d geantwortet.</string>
+    <string name="ha_error_unexpected">Home Assistant hat unerwartet geantwortet.</string>
+    <string name="ha_error_plain_http">Home Assistant ist mit http eingerichtet, aber %1$s verweist gerade auf %2$s, außerhalb deines lokalen Netzwerks. Unverschlüsselt schickt die App das Token nicht dorthin. Verwende https oder dein lokales Netzwerk.</string>
+    <string name="ha_action_failed">Aktion in Home Assistant fehlgeschlagen: %1$s</string>
+    <string name="settings_ha_title">Home Assistant</string>
+    <string name="settings_ha_not_connected">Nicht verbunden</string>
+    <string name="settings_ha_text">Optional: für Vorlagen mit Daten aus Home Assistant und für ha:-Aktionen. Melde dich mit einem Administratorkonto von Home Assistant an.</string>
+    <string name="settings_ha_searching">Home Assistant wird in deinem Netzwerk gesucht…</string>
+    <string name="settings_ha_search">In deinem Netzwerk suchen</string>
+    <string name="settings_ha_search_again">Noch einmal suchen</string>
+    <string name="settings_ha_none_found">Home Assistant wurde in deinem Netzwerk nicht gefunden. Gib die Adresse von Hand ein.</string>
+    <string name="settings_ha_search_failed">Dein Netzwerk lässt sich nicht durchsuchen. Gib die Adresse von Hand ein.</string>
+    <string name="settings_ha_sign_in">Anmelden</string>
+    <string name="settings_ha_sign_in_insecure">Melde dich außerhalb deines lokalen Netzwerks nur über https an. Mit http gingen dein Passwort und dein Zugang unverschlüsselt durchs Internet.</string>
+    <string name="settings_ha_with_token">Mit Token verbinden</string>
+    <string name="settings_ha_connected">Verbunden mit %1$s</string>
+    <string name="settings_ha_connected_as">Verbunden mit %1$s als %2$s</string>
+    <string name="settings_ha_sign_out">Abmelden</string>
+    <string name="settings_ha_not_revoked">Abgemeldet. Home Assistant war nicht erreichbar, deshalb steht der Zugang der App noch in deinem Profil in Home Assistant unter „Sicherheit“.</string>
+    <string name="ha_login_title">Bei Home Assistant anmelden</string>
+    <string name="ha_login_working">Zugang wird eingerichtet…</string>
+    <string name="ha_login_cancelled">Die Anmeldung wurde abgebrochen.</string>
+    <string name="ha_login_page_gone">Die Anmeldeseite wurde unerwartet geschlossen.</string>
+    <string name="ha_login_retry">Erneut versuchen</string>
+    <string name="ha_login_token_name">Ginko (%1$s, %2$s)</string>
+    <string name="ha_error_rejected">Home Assistant hat die Anfrage abgelehnt: %1$s</string>
+    <string name="settings_ha_url">Adresse, etwa http://homeassistant.local:8123</string>
+    <string name="settings_ha_token">Langlebiges Zugangstoken</string>
+    <string name="settings_ha_test">Verbindung testen</string>
+    <string name="settings_ha_save">Speichern</string>
+    <string name="settings_ha_testing">Verbindung wird getestet…</string>
+    <string name="settings_ha_ok">Verbunden.</string>
+    <string name="settings_ha_saved">Gespeichert.</string>
+    <string name="settings_ha_insecure">Ohne Verschlüsselung ginge das Token im Klartext durchs Internet. Verwende https oder eine Adresse in deinem lokalen Netzwerk.</string>
+    <string name="settings_ha_invalid_url">Das ist keine gültige http- oder https-Adresse.</string>
+    <string name="settings_ha_token_missing">Gib ein Token ein.</string>
+    <string name="settings_ha_token_invalid">Das Token enthält Leerzeichen oder ungültige Zeichen.</string>
+    <string name="settings_ha_token_unreadable">Das gespeicherte Token lässt sich auf diesem Gerät nicht entschlüsseln. Gib es noch einmal ein.</string>
+    <string name="insert_ha">HA-Aktion</string>
+    <string name="insert_ha_value">HA-Wert</string>
+    <string name="insert_ha_search">Entitäten suchen</string>
+</resources>
