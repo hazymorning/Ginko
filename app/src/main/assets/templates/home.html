@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one spacing scale
-   and one type scale. data-w and data-h (1 to 4) say roughly how many cells wide and high it is. */
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
+   corners, one padding for all sizes and one type scale (Material 3). data-w and data-h (1 to 4)
+   say roughly how many cells wide and high it is. */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
   --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
@@ -16,17 +17,18 @@
   --tile: color-mix(in srgb, var(--sys-surface-container-highest) 92%, transparent);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
-  --radius-inner: var(--sys-widget-inner-radius, 20px);
+  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
   --pad: 16px;
+  /* Shapes inside follow the panel's corners: its radius less the padding. */
+  --radius-inner: max(8px, calc(var(--radius) - 16px));
   --gap: 12px;
-  --text-lead: 17px;
-  --text-body: 13.5px;
-  --text-small: 12.5px;
+  --label-small: 11px;
+  --label: 12px;
+  --body: 14px;
+  --title: 16px;
 }
-[data-h="1"] { --pad: 10px 14px; --gap: 10px; }
-[data-w="1"] { --pad: 12px 10px; --gap: 10px; }
-[data-w="2"] { --text-lead: 15px; }
-[data-w="4"][data-h="3"], [data-w="4"][data-h="4"] { --pad: 18px; --gap: 14px; --text-lead: 19px; }
+[data-h="1"] { --pad: 8px 16px; --gap: 8px; }
+[data-w="1"] { --pad: 8px; --gap: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
     --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
@@ -64,18 +66,18 @@ body {
   .head { flex: none; display: flex; align-items: flex-start; gap: var(--gap); }
   .summary { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 1px; }
   .status {
-    font-size: var(--text-lead); font-weight: 650; line-height: 1.22; letter-spacing: -0.01em;
+    font-size: var(--title); font-weight: 600; line-height: 1.25;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .status .icon { display: inline-block; width: 0.95em; height: 0.95em; margin-right: 5px; vertical-align: -0.12em; }
   .status.alarm { color: var(--sys-error); }
   .status.warn .icon { color: var(--sys-tertiary); }
   .climate {
-    display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--text-small); font-weight: 500;
+    display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--label); font-weight: 500;
     color: var(--ink-soft); white-space: nowrap; overflow: hidden;
   }
   .climate span { overflow: hidden; text-overflow: ellipsis; }
-  .climate .icon { font-size: 15px; color: var(--accent); }
+  .climate .icon { font-size: 16px; color: var(--accent); }
 
   /* The house: one shape with its roof edge in the accent, the rooms' temperatures on its wall. */
   .house { flex: none; position: relative; color: var(--sys-on-secondary-container); }
@@ -110,36 +112,38 @@ body {
   /* A light that is on glows in its own color, with a dark or light symbol to match. */
   .shortcut.on .glyph { background: var(--glow, var(--accent)); color: var(--glow-ink, var(--sys-on-primary)); }
   .label { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; max-width: 100%; }
-  .name { font-size: 12.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.005em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .state { font-size: 11.5px; font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { font-size: var(--label); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { font-size: var(--label-small); font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .shortcut.on .state { color: color-mix(in srgb, var(--sys-on-primary-container) 74%, transparent); }
-  /* Brightness as a ring around the lamp, like a dimmer dial. */
+  /* Brightness as a dial along the lamp's edge, inside it: dimmed lamps keep their size and place. */
   .glyph { position: relative; }
-  .glyph.dimmed { margin: 3px; }
   .glyph.dimmed::before {
-    content: ''; position: absolute; inset: -4px; border-radius: 50%;
-    background: conic-gradient(var(--accent) calc(var(--level) * 1%), color-mix(in srgb, var(--sys-on-primary-container) 16%, transparent) 0);
+    content: ''; position: absolute; inset: 1.5px; border-radius: 50%;
+    background: conic-gradient(currentColor calc(var(--level) * 1%), color-mix(in srgb, currentColor 30%, transparent) 0);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   }
+  .glyph.dimmed .icon { font-size: 0.86em; }
   /* Without a state line a name may take two lines. */
   .shortcuts:not(.low):not(.wide) .label:not(:has(.state)) .name {
     white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15;
   }
   .shortcuts.low .state { display: none; }
-  .shortcuts.low .shortcut { gap: 2px; padding: 3px 4px 5px; }
-  .shortcuts.wide .shortcut { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 12px 0 10px; text-align: left; }
+  .shortcuts.low .shortcut { gap: 2px; padding: 4px; }
+  /* Low tiles whose names need two lines: smaller symbols in all of them, so they stay in line. */
+  .shortcuts.low.two .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--label-small); line-height: 1.1; }
+  .shortcuts.wide .shortcut { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; text-align: left; }
   .shortcuts.wide .label { align-items: flex-start; }
 
-  /* One row: the house beside the tiles. One column: the house above them. One cell: the house alone. */
-  [data-mode="row"] .content { flex-direction: row; align-items: stretch; }
-  [data-mode="row"] .summary, [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
-  [data-mode="row"] .head { align-items: center; }
+  /* One row: the temperature as a tile beside the others. One column: the house above the tiles.
+     One cell: the house alone. */
+  [data-mode="row"] .head { display: none; }
+  [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
   [data-mode="column"] .head { justify-content: center; }
   [data-mode="mini"] .shortcuts { display: none; }
   [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; align-items: center; }
-  [data-mode="mini"] .content { padding: 6px; }
-  [data-mode="row"] .content { padding: 8px 12px; }
+  .shortcut.inside .glyph { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
   /* Two cells wide: no room for the house beside the status, so the temperatures join the weather line. */
   [data-mode="grid"][data-w="2"] .house { display: none; }
 
@@ -147,18 +151,18 @@ body {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 6px; padding: 12px; box-sizing: border-box; text-align: center; line-height: 1.3;
   }
-  .message .icon { font-size: 28px; color: var(--accent); }
+  .message .icon { font-size: 32px; color: var(--accent); }
   .message > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .message strong { font-size: 15px; font-weight: 650; }
-  .message span { font-size: var(--text-small); font-weight: 500; color: var(--ink-soft); }
+  .message strong { font-size: var(--title); font-weight: 600; }
+  .message span { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
   [data-h="1"] .message { flex-direction: row; gap: 12px; text-align: left; }
   [data-h="1"] .message > div { align-items: flex-start; }
   [data-h="1"][data-w="2"] .message span { display: none; }
-  [data-h="1"][data-w="2"] .message strong { font-size: 14px; }
-  [data-w="1"] .message { flex-direction: column; gap: 6px; padding: 6px; text-align: center; }
+  [data-h="1"][data-w="2"] .message strong { font-size: var(--body); }
+  [data-w="1"] .message { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
   [data-w="1"] .message > div { align-items: center; }
   [data-w="1"] .message span { display: none; }
-  [data-w="1"] .message strong { font-size: 11.5px; }
+  [data-w="1"] .message strong { font-size: var(--label); }
   [data-w="1"] .message .icon { font-size: 24px; }
 </style>
 </head>
@@ -493,8 +497,8 @@ function drawHouse(house, rooms, ha) {
     const value = make('b', comfort(temperature), degrees(temperature, size >= 15 ? 1 : 0));
     value.style.fontSize = size.toFixed(1) + 'px';
     element.append(value);
-    if (MODE === 'mini' && lightsOn) {
-      // One cell: how many lights are on, under the temperature.
+    if (MODE === 'mini' && lightsOn && area.h >= size * 1.9) {
+      // One cell: how many lights are on, under the temperature, where both fit.
       const count = make('span', '', T.countOn(lightsOn));
       count.style.fontSize = Math.max(9, size * 0.5).toFixed(1) + 'px';
       element.append(count);
@@ -547,7 +551,8 @@ function climateLine(element, ha, note, inside) {
   const outdoor = numeric(ha.outdoor);
   if (outdoor !== null) {
     const symbol = weatherIcon(ha.condition, ha.night);
-    parts.push([symbol, inside !== null || !symbol ? degrees(outdoor, 0) : T.outside(degrees(outdoor, 0))]);
+    // Without a weather symbol the word says that it is the temperature outside.
+    parts.push([symbol, symbol ? degrees(outdoor, 0) : T.outside(degrees(outdoor, 0))]);
   }
   parts.forEach(([symbol, text], index) => {
     if (index) element.append(make('span', '', '·'));
@@ -651,10 +656,9 @@ function layout() {
     houseH = Math.round(Math.min(innerH, innerW * 0.95));
     houseW = Math.round(Math.min(innerW, houseH * 1.05));
   } else if (MODE === 'row') {
-    houseH = innerH;
-    houseW = Math.round(innerH * 1.1);
-    free = innerW - houseW - gap;
-    columns = Math.max(1, Math.min(4, Math.floor((free + 8) / 84)));
+    // No house: the temperature is a tile like the others, which share the row equally.
+    houseW = houseH = 0;
+    columns = Math.max(1, Math.min(4, Math.floor((innerW + 8) / 68)));
     tileH = innerH;
     room = innerH;
   } else if (MODE === 'column') {
@@ -724,14 +728,21 @@ function balance({ columns, rows, free, room }) {
 // Room names that do not fit fall back to their first word ("Living" for "Living Room"); a name
 // that still does not fit, such as "Schlafzimmer", gets a little smaller before it is cut off.
 function shorten() {
-  const overflows = (element) => element.scrollWidth > element.clientWidth + 1;
+  const overflows = (element) => element.scrollWidth > element.clientWidth;
   for (const element of document.querySelectorAll('[data-room] .name, .room span')) {
     const words = element.textContent.split(' ');
     if (overflows(element) && words.length > 1) element.textContent = words[0];
   }
+  // Low tiles have room for a second line once their symbols get smaller.
+  const tiles = $('shortcuts');
+  if (tiles.classList.contains('low') && [...tiles.querySelectorAll('.name')].some(overflows)) {
+    tiles.classList.add('two');
+    tiles.style.setProperty('--glyph', '18px');
+  }
   for (const element of document.querySelectorAll('.shortcut .name')) {
     let size = parseFloat(getComputedStyle(element).fontSize);
-    while (overflows(element) && size > 10) element.style.fontSize = (size -= 0.5) + 'px';
+    const clipped = () => overflows(element) || element.scrollHeight > element.clientHeight + 1;
+    while (clipped() && size > 10) element.style.fontSize = (size -= 0.5) + 'px';
   }
 }
 
@@ -745,18 +756,27 @@ function render(ha) {
   statusElement.className = 'status' + (status.tone ? ' ' + status.tone : '');
   statusElement.innerHTML = status.icon ? icon(status.icon) : '';
   statusElement.append(status.text);
-  const houseShown = MODE !== 'grid' || WC >= 3;
-  const inside = houseShown ? null : mean(rooms.map((room) => room.temperature).filter((value) => value !== null));
-  climateLine($('climate'), ha, status.note, inside);
+  const houseShown = MODE === 'mini' || MODE === 'column' || (MODE === 'grid' && WC >= 3);
+  const inside = mean(rooms.map((room) => room.temperature).filter((value) => value !== null));
+  climateLine($('climate'), ha, status.note, houseShown ? null : inside);
   $('head').setAttribute('aria-label', T.openApp);
 
   const grid = layout();
   if (houseShown) drawHouse($('house'), rooms, ha);
+  // One row: the temperature inside first, as a tile that opens Home Assistant.
+  let capacity = grid.columns * grid.rows;
+  if (MODE === 'row' && inside !== null) {
+    const tile = make('div', 'shortcut inside');
+    $('shortcuts').prepend(tile);
+    fill(tile, 'thermostat', degrees(inside), null, false);
+    act(tile, 'app:io.homeassistant.companion.android', null, T.openApp);
+    capacity -= 1;
+  }
 
   // Free tiles take rooms with lights and scenes, about half each; tiles chosen in the editor stay.
-  const capacity = grid.columns * grid.rows;
-  const slots = [...document.querySelectorAll('.shortcut')].slice(0, capacity);
-  for (const extra of [...document.querySelectorAll('.shortcut')].slice(capacity)) extra.remove();
+  const all = [...document.querySelectorAll('.shortcut:not(.inside)')];
+  const slots = all.slice(0, capacity);
+  for (const extra of all.slice(capacity)) extra.remove();
   const free = slots.filter((slot) => !slot.dataset.entity);
   const lightRooms = ha.rooms
     .map((room) => ({ ...room, lights: ha.lights.filter((light) => light.area === room.id) }))
@@ -796,7 +816,8 @@ if (widget.homeAssistant) {
 if (!ha) {
   message('link_off', WC === 1 ? 'Home Assistant' : T.connect, T.tapToConnect, 'url:ginko://settings', T.connect);
 } else {
-  render(ha);
+  // Names and lines are measured: in the widget's font, which loads first.
+  document.fonts.load('600 16px "Google Sans Flex"').catch(() => null).then(() => render(ha));
 }
 </script>
 </body>
