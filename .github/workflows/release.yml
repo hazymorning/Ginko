@@ -3,7 +3,9 @@ name: Release
 # Actions > Release > Run workflow, on main. Makes a draft release of the version in
 # gradle.properties with its CHANGELOG.md section as notes; publish it on GitHub once its APK is
 # tested. Running again while the version is a draft replaces that draft; a published version
-# stops the run, so a new release first raises the version and adds its section.
+# stops the run, so a new release first raises the version and adds its section. "Delete all
+# earlier releases and tags first" starts over: once the new draft is built and signed, every
+# earlier release, draft and tag goes.
 # The signing key comes from the repository secret SIGNING_KEY: the private key and its certificate,
 # both in PEM. Keep a copy outside GitHub: without the key, updates can no longer be installed over
 # the installed app.
@@ -12,6 +14,11 @@ name: Release
 # tools only, and "publish" runs no build code.
 on:
   workflow_dispatch:
+    inputs:
+      fresh:
+        description: Delete all earlier releases and tags first
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,6 +43,7 @@ jobs:
         id: version
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FRESH: ${{ inputs.fresh }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
@@ -52,7 +60,8 @@ jobs:
             exit 1
           fi
           source scripts/github-api.sh
-          if github_api GET "/repos/$GITHUB_REPOSITORY/releases/tags/v$version" > /dev/null 2>&1; then
+          # A fresh start deletes the release of this version too, once the new one is built and signed.
+          if [[ "$FRESH" != "true" ]] && github_api GET "/repos/$GITHUB_REPOSITORY/releases/tags/v$version" > /dev/null 2>&1; then
             echo "::error::$version is published already: raise the version in gradle.properties and add its CHANGELOG.md section"
             exit 1
           fi
@@ -155,5 +164,6 @@ jobs:
       - name: Draft GitHub release
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          FRESH: ${{ inputs.fresh }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish-release.sh "$VERSION" dist "$GITHUB_SHA"
