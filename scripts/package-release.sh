@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies the signed release APK and writes it with its SHA-256 file and release notes to DIST.
+# Verifies the signed release APK and writes it with its release notes to DIST.
 # Usage: scripts/package-release.sh VERSION APK DIST
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,8 +12,6 @@ apksigner=$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | so
 
 "$apksigner" verify --verbose "$apk"
 mkdir -p "$dist"
-name="ginko-$version.apk"
-cp "$apk" "$dist/$name"
-(cd "$dist" && sha256sum "$name" > "$name.sha256")
+cp "$apk" "$dist/ginko-$version.apk"
 
 "$root/scripts/release-notes.sh" "$version" > "$dist/notes.md"

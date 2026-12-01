@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates the GitHub release vVERSION at COMMIT (GitHub creates the tag) with the files in DIST.
+# Creates the GitHub release vVERSION at COMMIT (GitHub creates the tag) with the APK in DIST.
 # Usage: scripts/publish-release.sh VERSION DIST COMMIT
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
@@ -12,7 +12,7 @@ release_id=$(github_api POST "/repos/$GITHUB_REPOSITORY/releases" \
   -d "$(jq -n --arg tag "v$version" --arg commit "$commit" --rawfile notes "$dist/notes.md" \
     '{tag_name: $tag, target_commitish: $commit, name: $tag, body: $notes, draft: true}')" \
   | jq -r '.id')
-for file in "$dist"/*.apk "$dist"/*.sha256; do
+for file in "$dist"/*.apk; do
   github_upload_asset "$release_id" "$file"
 done
 # Published only after all assets are uploaded, so the release is never visible half-finished.
