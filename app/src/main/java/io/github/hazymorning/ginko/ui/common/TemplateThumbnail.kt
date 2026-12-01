@@ -15,7 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,25 +30,30 @@ import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateInfo
 
-/**
- * The template rendered at a widget size, scaled to the available space; meant for a window onto
- * the wallpaper. Until the first image is ready a loading indicator shows (after a moment, so fast
- * renders do not flash it); later changes keep the previous image until the new one.
- */
+/** The template rendered at a widget size, null until the first image is ready. */
 @Composable
-fun TemplateThumbnail(template: TemplateInfo, size: WidgetSize, modifier: Modifier = Modifier) {
+fun rememberTemplatePreview(template: TemplateInfo, size: WidgetSize): State<TemplatePreview?> {
     val previews = LocalContext.current.graph.previews
     val dark = isSystemInDarkTheme()
     val keys = arrayOf(template.id, template.updatedAt, template.permissions, size, dark)
-    val preview by produceState<TemplatePreview?>(null, *keys) {
+    return produceState<TemplatePreview?>(null, *keys) {
         value = previews.preview(template.id, size, dark)
     }
+}
+
+/**
+ * A [preview] of a template, scaled to the available space; meant for a window onto the wallpaper.
+ * Until the first image is ready a loading indicator shows (after a moment, so fast renders do not
+ * flash it); later changes keep the previous image until the new one.
+ */
+@Composable
+fun TemplateThumbnail(preview: TemplatePreview?, size: WidgetSize, modifier: Modifier = Modifier) {
     Box(modifier.aspectRatio(size.widthDp / size.heightDp), contentAlignment = Alignment.Center) {
-        when (val current = preview) {
+        when (preview) {
             null -> DelayedLoader()
 
             is TemplatePreview.Image -> Image(
-                current.bitmap.asImageBitmap(),
+                preview.bitmap.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
             )

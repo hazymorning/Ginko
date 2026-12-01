@@ -135,6 +135,25 @@
     <string name="pin_unsupported">Your home screen can’t add widgets from apps. Touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
     <string name="thumbnail_failed">Can’t show preview</string>
     <string name="thumbnail_needs_permission">Permission needed</string>
+    <string name="thumbnail_sample">Sample</string>
+
+    <!-- Made-up data for previews in the gallery, before a place, the calendar or Home Assistant is set up -->
+    <string name="sample_place">Your place</string>
+    <string name="sample_calendar">Personal</string>
+    <string name="sample_event_birthday">Mia’s birthday</string>
+    <string name="sample_event_coffee">Coffee with Sam</string>
+    <string name="sample_event_coffee_place">Corner café</string>
+    <string name="sample_event_yoga">Yoga</string>
+    <string name="sample_event_meeting">Team meeting</string>
+    <string name="sample_event_dinner">Dinner with Alex</string>
+    <string name="sample_event_dentist">Dentist</string>
+    <string name="sample_room_living">Living room</string>
+    <string name="sample_room_kitchen">Kitchen</string>
+    <string name="sample_room_bedroom">Bedroom</string>
+    <string name="sample_room_office">Office</string>
+    <string name="sample_scene_movie">Movie night</string>
+    <string name="sample_scene_night">Good night</string>
+    <string name="sample_scene_morning">Good morning</string>
 
     <!-- Import -->
     <string name="import_choice_text">Choose an HTML file on your device or load a template from a URL. Templates run JavaScript, so only import templates from sources you trust.</string>

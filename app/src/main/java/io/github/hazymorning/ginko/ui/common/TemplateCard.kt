@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,10 +33,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateInfo
 
@@ -47,8 +50,8 @@ const val CARD_WINDOW_RATIO = 4f / 3f
 
 /**
  * A template in the gallery: its live preview on the user's wallpaper in a large rounded window,
- * with the name and a secondary line below. With [selected] not null the card is one choice of
- * several, and a ring marks the chosen one.
+ * with the name and a secondary line below. A preview with made-up data says so in a corner. With
+ * [selected] not null the card is one choice of several, and a ring marks the chosen one.
  */
 @Composable
 fun TemplateCard(
@@ -62,6 +65,7 @@ fun TemplateCard(
     selected: Boolean? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
+    val preview by rememberTemplatePreview(template, previewSize)
     GalleryCard(
         title = template.name,
         supportingText = supportingText,
@@ -73,7 +77,10 @@ fun TemplateCard(
         windowModifier = Modifier.wallpaperWindow(CardWindowShape),
         trailing = trailing,
     ) {
-        TemplateThumbnail(template, previewSize, Modifier.padding(WINDOW_PADDING))
+        TemplateThumbnail(preview, previewSize, Modifier.padding(WINDOW_PADDING))
+        if ((preview as? TemplatePreview.Image)?.sample == true) {
+            SampleBadge(Modifier.align(Alignment.TopStart).padding(10.dp))
+        }
         if (selected == true) SelectedBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
     }
 }
@@ -176,6 +183,18 @@ private fun Modifier.selectionRing(visible: Boolean): Modifier {
             size = Size(size.width - width, size.height - width),
             cornerRadius = CornerRadius(radius, radius),
             style = Stroke(width),
+        )
+    }
+}
+
+@Composable
+private fun SampleBadge(modifier: Modifier = Modifier) {
+    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Text(
+            stringResource(R.string.thumbnail_sample),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }

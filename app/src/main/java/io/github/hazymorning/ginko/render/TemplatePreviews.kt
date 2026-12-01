@@ -7,16 +7,19 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaErrorText
 import io.github.hazymorning.ginko.ha.HaRender
 import io.github.hazymorning.ginko.ha.HomeAssistant
+import io.github.hazymorning.ginko.sources.SampleData
 import io.github.hazymorning.ginko.sources.WidgetDataSource
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.template.TemplateRepository
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 
 /** How a template looks, as cards in lists show it. */
 sealed interface TemplatePreview {
-    data class Image(val bitmap: Bitmap) : TemplatePreview
+    /** With [sample], the template shows made-up data in place of something not set up yet. */
+    data class Image(val bitmap: Bitmap, val sample: Boolean = false) : TemplatePreview
 
     data object NeedsHomeAssistant : TemplatePreview
 
@@ -29,7 +32,8 @@ sealed interface TemplatePreview {
 /**
  * Renders previews of templates on demand, through the same renderer as the widgets, and keeps
  * recent ones in memory. A changed source, size or theme renders anew, and so do templates with
- * changing content (clock, Home Assistant) after a minute.
+ * changing content (clock, Home Assistant) after a minute. Where the user has not set up a place,
+ * the calendar or Home Assistant yet, a preview shows [SampleData] instead.
  */
 class TemplatePreviews(
     private val context: Context,
@@ -39,6 +43,8 @@ class TemplatePreviews(
     private val renderer: WidgetRenderer,
     private val widgetData: WidgetDataSource,
 ) {
+    private val samples = SampleData(context)
+
     private val cache =
         object : LruCache<String, TemplatePreview>(CACHE_BYTES) {
             override fun sizeOf(key: String, value: TemplatePreview): Int =
@@ -62,19 +68,25 @@ class TemplatePreviews(
         val features = TemplateFeatures.of(source)
         val permissions = TemplatePermissions.forRender(info.permissions)
         if (TemplatePermissions.lacksDataPermission(features, permissions)) return TemplatePreview.NeedsPermission
-        val data = widgetData.forTemplate(features, permissions)
+        val now = ZonedDateTime.now()
+        val filled = samples.fillIn(features, widgetData.forTemplate(features, permissions), now)
+        val data = filled.data
         val themedDark = dark && features.themed
         val minute = if (features.needsPeriodicUpdates) System.currentTimeMillis() / MINUTE_MILLIS else 0
         val key =
             "$templateId/${source.hashCode()}/${info.permissions.hashCode()}/" +
                 "${size.widthDp}x${size.heightDp}/$themedDark/$minute/${data.version}"
         cache.get(key)?.let { return it }
-        val document =
-            when (val rendered = homeAssistant.document(source, features, permissions.homeAssistant)) {
-                is HaRender.Ready -> rendered.document
+        val rendered =
+            when (val result = homeAssistant.document(source, features, permissions.homeAssistant)) {
+                is HaRender.Ready -> result.document
                 HaRender.NotConfigured -> return TemplatePreview.NeedsHomeAssistant
-                is HaRender.Failed -> return TemplatePreview.Failed(HaErrorText.of(context, rendered.error))
+                is HaRender.Failed -> return TemplatePreview.Failed(HaErrorText.of(context, result.error))
             }
+        // Optional Home Assistant that is not set up; one that is but fails reports a problem.
+        val notSetUp = features.homeAssistant && !rendered.homeAssistant && rendered.problem == null
+        val homeSample = if (notSetUp) samples.smartHome(source, now) else null
+        val document = homeSample ?: rendered
         val request =
             RenderRequest(
                 document.html,
@@ -86,7 +98,11 @@ class TemplatePreviews(
                 homeAssistant = document.homeAssistant,
             )
         return when (val result = renderer.render(request)) {
-            is RenderResult.Success -> TemplatePreview.Image(result.bitmap).also { cache.put(key, it) }
+            is RenderResult.Success ->
+                TemplatePreview.Image(result.bitmap, sample = filled.sample || homeSample != null).also {
+                    cache.put(key, it)
+                }
+
             is RenderResult.Failure -> TemplatePreview.Failed(RenderErrorText.of(context, result.error))
         }
     }
