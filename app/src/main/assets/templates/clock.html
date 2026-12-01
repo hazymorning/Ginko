@@ -5,11 +5,12 @@
 <meta name="widget-refresh" content="60">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
-   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
+   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
+   and Material Symbols, filled. */
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
-  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --panel: var(--sys-surface-container-low);
+  --edge: color-mix(in srgb, #000 6%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
@@ -18,17 +19,18 @@
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget, small enough that one row high is no pill. */
-  --radius: 24px;
-  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
+  /* One corner radius for every widget. */
+  --radius: 28px;
+  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  /* Corners inside follow the widget's: its radius less the padding. */
+  --radius-inner: 12px;
+  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
   --inset: 8px;
-  --radius-inner: 16px;
-  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
-  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --on: var(--sys-primary-container);
-  --on-ink: var(--sys-on-primary-container);
+  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
+  --on: var(--sys-primary);
+  --on-ink: var(--sys-on-primary);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
@@ -37,8 +39,9 @@
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+    --panel: var(--sys-surface-container);
+    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -107,10 +110,14 @@ body {
   /* Layouts by cells; the script picks one (data-layout) from the widget's size. */
   [data-layout="tiny"] { grid-template: "time" 1fr / 1fr; }
   /* One row: the time on the left, the date on two lines on the right, both on the 16 dp lines. */
-  [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 12px; }
+  /* One row: the time on the left, the date on one line on the right, in the middle of the height and
+     away from the rounded ends. Two cells: the date below the time, both in the middle. */
+  [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 16px; }
   [data-layout="bar"] .date, [data-layout="dock"] .date { align-self: center; font-size: var(--label); line-height: 1.15; }
   [data-layout="bar"] .date { text-align: right; }
-  [data-layout="bar"] .date small, [data-layout="dock"] .date small { margin-top: 2px; }
+  [data-layout="dock"] .date small { margin-top: 2px; }
+  [data-w="2"] [data-layout="bar"] { grid-template: "time" auto "date" auto / 1fr; align-content: center; justify-items: center; row-gap: 5px; }
+  [data-w="2"] [data-layout="bar"] .date { text-align: center; text-box: trim-both cap alphabetic; overflow: visible; }
   [data-layout="dock"] { grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 16px; }
   /* Buttons are no text: they may come to 8 dp from the edge, as large as a finger needs. */
   [data-layout="dock"] .apps { align-items: center; gap: 8px; margin-block: calc(var(--inset) - var(--pad)); }
@@ -260,10 +267,10 @@ for (const id of ['date', 'info', 'apps']) if (!shows(id)) document.getElementBy
 // Date: long where there is room, short where there is not.
 const date = document.getElementById('date');
 if (date) {
-  const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3) || (layout === 'bar' && WC === 2);
+  const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3) || layout === 'bar';
   const weekday = new Intl.DateTimeFormat(locale, { weekday: short ? 'short' : 'long' }).format(now);
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: layout === 'column' ? undefined : (layout === 'bar' && WC === 2) || layout === 'dock' ? 'short' : 'long' }).format(now);
-  if (layout === 'bar' || layout === 'dock') {
+  if (layout === 'dock') {
     date.innerHTML = '<span></span><small></small>';
     text(date.firstChild, weekday);
     text(date.lastChild, day);
@@ -364,6 +371,13 @@ const [hours, minutes] = clock.format(now).split(':');
 fonts.then(() => {
   const box = time.getBoundingClientRect();
   const single = () => { time.innerHTML = '<span></span>'; time.firstChild.append(hours, make('span', 'colon', ':'), minutes); };
+  // Two cells, one row: above the date, as large as the 16 dp above and below allow.
+  if (layout === 'bar' && WC === 2) {
+    single();
+    time.style.fontSize = (19 / CAP).toFixed(1) + 'px';
+    time.style.alignItems = 'center';
+    return;
+  }
   const stacked = () => { time.innerHTML = '<span></span><span></span>'; text(time.firstChild, hours); text(time.lastChild, minutes); };
   single();
   const one = fitSize(time, box.width, box.height, 1);

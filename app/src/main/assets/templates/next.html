@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="widget-refresh" content="60">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
-   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
+   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
+   and Material Symbols, filled. */
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
-  --edge: color-mix(in srgb, var(--sys-on-surface) 6%, transparent);
+  --panel: var(--sys-surface-container-low);
+  --edge: color-mix(in srgb, #000 6%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
@@ -17,17 +18,18 @@
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget, small enough that one row high is no pill. */
-  --radius: 24px;
-  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
+  /* One corner radius for every widget. */
+  --radius: 28px;
+  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  /* Corners inside follow the widget's: its radius less the padding. */
+  --radius-inner: 12px;
+  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
   --inset: 8px;
-  --radius-inner: 16px;
-  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
-  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --on: var(--sys-primary-container);
-  --on-ink: var(--sys-on-primary-container);
+  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
+  --on: var(--sys-primary);
+  --on-ink: var(--sys-on-primary);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
@@ -36,8 +38,9 @@
 [data-w="1"] { --pad: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 84%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 8%, transparent);
+    --panel: var(--sys-surface-container);
+    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -318,10 +321,8 @@ function compactCountdown(event) {
   const start = startOf(event);
   const minutes = minutesUntil(start);
   const days = daysFromToday(start);
-  // All day: the weekday like a calendar page, with today, tomorrow or the date below it.
-  if (event.allDay) {
-    return [weekdayShort.format(start).replace('.', ''), days === 0 ? todayName : days === 1 ? tomorrowName : dayMonth.format(start)];
-  }
+  // All day: the weekday like a calendar page, with "today" or the date below it.
+  if (event.allDay) return [weekdayShort.format(start).replace('.', ''), days === 0 ? todayName : dayMonth.format(start)];
   if (days > 0) return days === 1 ? [clock.format(start), tomorrowName] : [weekdayShort.format(start).replace('.', ''), clock.format(start)];
   if (minutes < 1) return [T.now, clock.format(start)];
   if (minutes < 60) return [String(minutes), T.min];
