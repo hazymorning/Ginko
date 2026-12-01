@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors with the system's
-   corners, one padding for all sizes and one type scale (Material 3). data-w and data-h (1 to 4)
+/* Shared by the built-in widgets: a translucent panel in the wallpaper's colors, one corner radius,
+   one padding, three surfaces, one type scale (Material 3) and Material Symbols, filled. data-w and data-h (1 to 4)
    say roughly how many cells wide and high it is. */
 :root {
   --panel: color-mix(in srgb, var(--sys-surface-container-low) 86%, transparent);
@@ -16,18 +16,24 @@
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
   --tile: color-mix(in srgb, var(--sys-surface-container-highest) 92%, transparent);
   --accent: var(--sys-primary);
-  --radius: var(--sys-widget-radius, 28px);
-  /* Content keeps 16 dp from the edges; one row high it is centered, one cell wide it gets 8 dp. */
+  /* One corner radius for every widget, small enough that one row high is no pill. */
+  --radius: 24px;
+  /* Text keeps 16 dp from every edge; one cell wide, 8 dp. */
   --pad: 16px;
-  /* Shapes inside follow the panel's corners: its radius less the padding. */
-  --radius-inner: max(8px, calc(var(--radius) - 16px));
+  /* Tiles and buttons may come to 8 dp from the edge; their corners follow the widget's: 24 less 8. */
+  --inset: 8px;
+  --radius-inner: 16px;
+  /* Three surfaces: the widget (--panel), an element at rest, and one that is on. */
+  --rest: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
+  --on: var(--sys-primary-container);
+  --on-ink: var(--sys-on-primary-container);
   --gap: 12px;
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
   --title: 16px;
 }
-[data-h="1"] { --pad: 8px 16px; --gap: 8px; }
+[data-h="1"] { --gap: 8px; }
 [data-w="1"] { --pad: 8px; --gap: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -62,68 +68,61 @@ body {
 [hidden] { display: none !important; }
 </style>
 <style>
-  /* Top: how the home is, read at a glance; below: the taps people want on a home screen. */
-  .head { flex: none; display: flex; align-items: flex-start; gap: var(--gap); }
-  .summary { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 1px; }
+  /* Top: how the home is, read at a glance, with the temperature on the right; below: the taps
+     people want on a home screen. */
+  .head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 28px; }
+  .summary { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .status {
-    font-size: var(--title); font-weight: 600; line-height: 1.25;
+    font-size: var(--title); font-weight: 600; line-height: 1.25; text-wrap: balance;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .status .icon { display: inline-block; width: 0.95em; height: 0.95em; margin-right: 5px; vertical-align: -0.12em; }
+  .status .icon { display: inline-block; width: 1.1em; height: 1.1em; margin-right: 4px; vertical-align: -0.2em; color: var(--accent); }
   .status.alarm { color: var(--sys-error); }
+  .status.alarm .icon { color: inherit; }
   .status.warn .icon { color: var(--sys-tertiary); }
+  .note { font-size: var(--label); font-weight: 500; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Inside, and outside where there is room: one pill, on the same 16 dp lines as the text. */
   .climate {
-    display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--label); font-weight: 500;
-    color: var(--ink-soft); white-space: nowrap; overflow: hidden;
+    flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; box-sizing: border-box;
+    border-radius: 14px; background: var(--rest); font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .climate span { overflow: hidden; text-overflow: ellipsis; }
-  .climate .icon { font-size: 16px; color: var(--accent); }
+  .climate .icon { font-size: 18px; color: var(--accent); }
+  .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
+  .climate .outdoor .icon { color: var(--ink-soft); }
 
-  /* The house: one shape with its roof edge in the accent, the rooms' temperatures on its wall. */
-  .house { flex: none; position: relative; color: var(--sys-on-secondary-container); }
-  .house svg { position: absolute; inset: 0; overflow: visible; }
-  .house .body { fill: var(--sys-secondary-container); }
-  .house .roof { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
-  .house .rule { stroke: color-mix(in srgb, var(--sys-on-secondary-container) 16%, transparent); stroke-width: 1; }
-  .room { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
-  .room b { font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
-  /* Below 18° a cool tint, above 24° a warm one. */
-  .room b.cool { color: color-mix(in srgb, #2f7fd8 58%, var(--sys-on-secondary-container)); }
-  .room b.warm { color: color-mix(in srgb, #d4572f 58%, var(--sys-on-secondary-container)); }
-  .room span {
-    font-weight: 550; line-height: 1.15; margin-top: 0.22em; max-width: 94%; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; color: color-mix(in srgb, var(--sys-on-secondary-container) 72%, transparent);
+  /* Tiles are no text: they come to 8 dp from the edges, and their corners follow the widget's. */
+  .shortcuts {
+    flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end;
+    margin: 0 calc(var(--inset) - var(--pad)) calc(var(--inset) - var(--pad));
   }
-  .room .icon { color: var(--accent); }
-
-  /* Tiles keep a few fixed heights instead of stretching: 64 with a state, 54 without, 52 wide. */
-  .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end; }
   .shortcut {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    min-width: 0; padding: 6px 6px 8px; box-sizing: border-box; border-radius: var(--radius-inner);
-    background: var(--tile); color: var(--ink); overflow: hidden; text-align: center;
+    min-width: 0; padding: 6px 4px; box-sizing: border-box; border-radius: var(--radius-inner);
+    background: var(--rest); color: var(--ink); overflow: hidden; text-align: center;
   }
   .shortcut:empty { display: none; }
-  .shortcut.on { background: color-mix(in srgb, var(--sys-primary-container) 94%, transparent); color: var(--sys-on-primary-container); }
+  .shortcuts:not(.wide) .shortcut { justify-content: flex-start; padding-top: var(--top, 6px); }
+  .shortcut.on { background: var(--on); color: var(--on-ink); }
   .glyph {
-    flex: none; width: var(--glyph, 28px); height: var(--glyph, 28px); border-radius: 50%; display: grid; place-items: center;
-    font-size: calc(var(--glyph, 28px) * 0.6); background: color-mix(in srgb, var(--sys-on-surface) 8%, transparent); color: var(--ink-soft);
+    flex: none; position: relative; width: var(--glyph, 32px); height: var(--glyph, 32px); display: grid; place-items: center;
+    font-size: calc(var(--glyph, 32px) * 0.5); color: var(--ink-soft);
   }
-  /* A light that is on glows in its own color, with a dark or light symbol to match. */
-  .shortcut.on .glyph { background: var(--glow, var(--accent)); color: var(--glow-ink, var(--sys-on-primary)); }
-  .label { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; max-width: 100%; }
-  .name { font-size: var(--label); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .state { font-size: var(--label-small); font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .shortcut.on .state { color: color-mix(in srgb, var(--sys-on-primary-container) 74%, transparent); }
-  /* Brightness as a dial along the lamp's edge, inside it: dimmed lamps keep their size and place. */
-  .glyph { position: relative; }
+  /* The lamp: a disc 5 dp inside the symbol's box, so a dial around it keeps air between them. */
+  .glyph::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--rest); }
+  .glyph .icon { position: relative; z-index: 1; }
+  .shortcut.on .glyph { color: var(--glow-ink, var(--sys-on-primary)); }
+  .shortcut.on .glyph::after { background: var(--glow, var(--accent)); }
   .glyph.dimmed::before {
-    content: ''; position: absolute; inset: 1.5px; border-radius: 50%;
-    background: conic-gradient(currentColor calc(var(--level) * 1%), color-mix(in srgb, currentColor 30%, transparent) 0);
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(var(--glow, var(--accent)) calc(var(--level) * 1%), color-mix(in srgb, var(--on-ink) 22%, transparent) 0);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
   }
-  .glyph.dimmed .icon { font-size: 0.86em; }
+  .label { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+  .name { font-size: var(--label); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { font-size: var(--label-small); font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shortcut.on .state { color: color-mix(in srgb, var(--on-ink) 74%, transparent); }
   /* Without a state line a name may take two lines. */
   .shortcuts:not(.low):not(.wide) .label:not(:has(.state)) .name {
     white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15;
@@ -134,18 +133,22 @@ body {
   .shortcuts.low.two .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--label-small); line-height: 1.1; }
   .shortcuts.wide .shortcut { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; text-align: left; }
   .shortcuts.wide .label { align-items: flex-start; }
+  .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
+  .shortcut.inside .glyph { color: var(--accent); }
 
-  /* One row: the temperature as a tile beside the others. One column: the house above the tiles.
-     One cell: the house alone. */
+  /* Two cells wide: the pill below the status. One row: the temperature is the first tile, 8 dp from
+     every edge like the others. One column: the pill above the tiles. One cell: the temperature alone. */
+  [data-mode="grid"][data-w="2"] .head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  [data-mode="row"] .content { padding: var(--inset); }
   [data-mode="row"] .head { display: none; }
+  [data-mode="row"] .shortcuts { margin: 0; }
   [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
   [data-mode="column"] .head { justify-content: center; }
   [data-mode="mini"] .shortcuts { display: none; }
-  [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; align-items: center; }
-  .shortcut.inside .glyph { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-  .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
-  /* Two cells wide: no room for the house beside the status, so the temperatures join the weather line. */
-  [data-mode="grid"][data-w="2"] .house { display: none; }
+  [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; }
+  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; font-size: var(--title); }
+  [data-mode="mini"] .climate .icon { font-size: 22px; }
+  [data-mode="mini"] .climate small { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
 
   .message {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -172,9 +175,9 @@ body {
     <header class="head" id="head" data-action="app:io.homeassistant.companion.android" aria-label="Open Home Assistant">
       <div class="summary">
         <div class="status" id="status"></div>
-        <div class="climate" id="climate"></div>
+        <div class="note" id="note" hidden></div>
       </div>
-      <div class="house" id="house"></div>
+      <div class="climate" id="climate" hidden></div>
     </header>
     <div class="shortcuts" id="shortcuts">
       <div class="shortcut" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
@@ -240,14 +243,14 @@ body {
 <script>
 // Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
 const ICONS = {
-  'lightbulb': 'M480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM360-200q-17 0-28.5-11.5T320-240q0-17 11.5-28.5T360-280h240q17 0 28.5 11.5T640-240q0 17-11.5 28.5T600-200H360Zm-30-120q-69-41-109.5-110T180-580q0-125 87.5-212.5T480-880q125 0 212.5 87.5T780-580q0 81-40.5 150T630-320H330Z',
-  'lightbulb_off': 'M480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80Zm0-720q-44 0-81.5 15.5T332-742l-58-56q41-38 93.5-60T480-880q125 0 212.5 87.5T780-580q0 71-25 121.5T698-376l-56-56q21-23 39.5-59t18.5-89q0-92-64-156t-156-64Zm46 480H330q-69-41-109.5-110T180-580q0-20 2.5-39t7.5-37L84-764q-11-11-11.5-27.5T84-820q11-11 28-11t28 11l680 680q12 12 12 28t-12 28q-12 12-28.5 12T763-84L526-320Zm-172-80h92L260-586v6q0 54 24.5 101t69.5 79Zm-6-98Zm134-94ZM360-200q-17 0-28.5-11.5T320-240q0-17 11.5-28.5T360-280h246q17 0 28.5 11.5T646-240q0 17-11.5 28.5T606-200H360Z',
+  'lightbulb': 'M422.5-103.5Q399-127 399-161h162q0 34-23.5 57.5T480-80q-34 0-57.5-23.5ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
+  'lightbulb_off': 'M423.5-103Q401-126 399-161h162q-2 35-24.5 58T480-80q-34 0-56.5-23ZM670-368 250-787q41-48 100.5-79T480-897q122 0 211 89t89 211q0 72-29.5 130T670-368Zm-148 24H323q-68-45-105.5-108.5T180-597q0-21 3-41t8-37L78-788q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l711 711q9 9 9 21t-9 21q-9 9-21.5 9T789-78L522-344ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Z',
   'undo': 'M320-200q-17 0-28.5-11.5T280-240q0-17 11.5-28.5T320-280h244q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11L188-572q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l144-144q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H320Z',
   'toggle': 'M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm400-120q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z',
   'fan': 'M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33 10t-33 4q-63 0-111.5-55T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55-112.5T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-22 14-35.5 36T539-606l12 6q6 3 11 7l92-34q17-6 32.5-9.5T719-640q81 0 121 67t40 149q0 51-32 77.5T777-320q-25 0-48.5-11.5T689-367q-14-22-36-35.5T606-421l-6 12q-3 6-7 11l33 92q6 16 10 30.5t4 30.5q1 65-54 115T424-80Zm56-340q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z',
   'blinds': 'M160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v560h40q17 0 28.5 11.5T880-160q0 17-11.5 28.5T840-120H120q-17 0-28.5-11.5T80-160q0-17 11.5-28.5T120-200h40Zm80-480h320v-80H240v80Zm0 160h320v-80H240v80Zm0 320h480v-240h-80v73q14 10 22 25t8 32q0 29-20.5 49.5T600-240q-29 0-49.5-20.5T530-310q0-17 8-32t22-25v-73H240v240Zm400-480h80v-80h-80v80Zm0 160h80v-80h-80v80Z',
   'play': 'M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z',
-  'thermostat': 'M560-520q-17 0-28.5-11.5T520-560q0-17 11.5-28.5T560-600h120q17 0 28.5 11.5T720-560q0 17-11.5 28.5T680-520H560Zm0-160q-17 0-28.5-11.5T520-720q0-17 11.5-28.5T560-760h240q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H560ZM320-120q-83 0-141.5-58.5T120-320q0-48 21-89.5t59-70.5v-240q0-50 35-85t85-35q50 0 85 35t35 85v240q38 29 59 70.5t21 89.5q0 83-58.5 141.5T320-120ZM200-320h240q0-29-12.5-54T392-416l-32-24v-280q0-17-11.5-28.5T320-760q-17 0-28.5 11.5T280-720v280l-32 24q-23 17-35.5 42T200-320Z',
+  'thermostat': 'M553-580q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h170q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553Zm0-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h260q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553ZM167-174.24Q114-227.47 114-303q0-48 24-90.5t66-68.5v-286q0-38.33 26.76-65.17 26.77-26.83 65-26.83Q334-840 361-813.17q27 26.84 27 65.17v286q42 26 66 68.5t24 90.5q0 75.53-53 128.76Q372-121 296-121t-129-53.24ZM174-303h244q0-40-19-71.5T348-420l-20-9v-319q0-13.6-9.2-22.8-9.2-9.2-22.8-9.2-13.6 0-22.8 9.2-9.2 9.2-9.2 22.8v319l-20 9q-32 14-51 46t-19 71Z',
   'scene': 'm646-438-86 138q-11 17-30.5 14T505-309l-28-112-273 273q-11 11-27.5 11.5T148-148q-11-11-11-28t11-28l273-274-112-28q-20-5-23-24.5t14-30.5l138-85-12-163q-2-20 16-29t33 4l125 105 151-61q19-8 33 6t6 33l-61 151 105 124q13 15 4 33t-29 16l-163-11ZM134-706q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6l-52-52Zm572 572-52-52q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6Z',
   'sunny': 'M480-760q-17 0-28.5-11.5T440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760Zm198 82q-11-11-11-27.5t11-28.5l56-57q12-12 28.5-12t28.5 12q11 11 11 28t-11 28l-57 57q-11 11-28 11t-28-11Zm122 238q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM480-40q-17 0-28.5-11.5T440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40ZM226-678l-57-56q-12-12-12-29t12-28q11-11 28-11t28 11l57 57q11 11 11 28t-11 28q-12 11-28 11t-28-11Zm508 509-56-57q-11-12-11-28.5t11-27.5q11-11 27.5-11t28.5 11l57 56q12 11 11.5 28T791-169q-12 12-29 12t-28-12ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm89 271q-11-11-11-28t11-28l57-57q11-11 27.5-11t28.5 11q12 12 12 28.5T282-225l-56 56q-12 12-29 12t-28-12Zm311-71q-100 0-170-70t-70-170q0-100 70-170t170-70q100 0 170 70t70 170q0 100-70 170t-170 70Z',
   'bedtime': 'M524-40q-84 0-157.5-32t-128-86.5Q184-213 152-286.5T120-444q0-128 72-232t193-146q22-8 41 5.5t18 36.5q-3 85 27 162t90 137q60 60 137 90t162 27q26-1 38.5 17.5T903-305q-44 120-147.5 192.5T524-40Z',
@@ -257,7 +260,7 @@ const ICONS = {
   'weekend': 'M160-160q-50 0-85-35t-35-85v-200q0-33 23.5-56.5T120-560q33 0 56.5 23.5T200-480v160h560v-160q0-33 23.5-56.5T840-560q33 0 56.5 23.5T920-480v200q0 50-35 85t-85 35H160Zm120-240v-80q0-53-34.5-93T160-628v-52q0-50 35-85t85-35h400q50 0 85 35t35 85v52q-53 11-86.5 52.5T680-480v80H280Z',
   'tv': 'M160-200q-33 0-56.5-23.5T80-280v-480q0-33 23.5-56.5T160-840h640q33 0 56.5 23.5T880-760v480q0 33-23.5 56.5T800-200H640v40q0 17-11.5 28.5T600-120H360q-17 0-28.5-11.5T320-160v-40H160Z',
   'book': 'M520-278q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 97q-14 0-26.5-3.5T430-194q-39-23-82-34.5T260-240q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q47-23 96.5-35.5T260-800q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 101.5 12.5T898-752q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-45 0-88 11.5T530-194q-11 6-23.5 9.5T480-181Z',
-  'celebration': 'm108-160 151-420q5-13 15.5-20t22.5-7q8 0 15 3t13 9l270 270q6 6 9 13t3 15q0 12-7 22.5T580-259L160-108q-12 5-23 1.5T118-118q-8-8-11.5-19t1.5-23Zm813-519q-9 9-21 9t-21-9l-3-3q-14-14-35-14t-35 14L603-479q-9 9-21 9t-21-9q-9-9-9-21t9-21l203-203q32-32 77-32t77 32l3 3q9 9 9 21t-9 21ZM399-799q9-9 21-9t21 9l5 5q32 32 32 76t-32 76l-3 3q-9 9-21 9t-21-9q-9-9-9-21t9-21l3-3q14-14 14-34t-14-34l-5-5q-9-9-9-21t9-21Z',
+  'celebration': 'm101-140 149-416q4-10 11.5-15t16.5-5q5 0 10.5 2t10.5 7l270 266q5 5 7 10.5t2 11.5q0 9-5 16.5T558-251L140-101q-9 3-17.5 1t-14.5-8q-6-6-8-14.5t1-17.5Zm824-546q-7 7-17 7t-17-7l-2-2q-19-19-44-19.5T800-688L574-462q-7 7-17 7t-17-7q-7-7-7-17t7-17l223-223q32-32 81-32.5t81 31.5q7 7 7 17t-7 17ZM383-811q7-7 17-7t17 7l9 9q35 35 34.5 87.5T425-627l-10 10q-7 7-17 7t-17-7q-7-7-7-17t7-17l13-13q23-23 21.5-52.5T394-766l-11-11q-7-7-7-17t7-17Zm169-73q7-7 17-7t17 7l46 46q31 32 32 80.5T633-677L496-540q-7 7-17 7t-17-7q-7-7-7-17t7-17l135-135q19-19 18.5-48.5T596-806l-44-44q-7-7-7-17t7-17Zm300 505q-7 7-17 7t-17-7l-35-35q-23-23-48-23t-48 23l-33 33q-7 7-17 7t-17-7q-7-7-7-17t7-17l30-30q35-35 84-36t84 34l34 34q7 7 7 17t-7 17Z',
   'leave': 'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z',
   'power': 'M440-480v-320q0-17 11.5-28.5T480-840q17 0 28.5 11.5T520-800v320q0 17-11.5 28.5T480-440q-17 0-28.5-11.5T440-480Zm40 360q-74 0-139.5-28.5T226-226q-49-49-77.5-114.5T120-480q0-69 25-131t70-112q12-14 29.5-14.5T275-725q11 11 10 27.5T273-668q-35 38-54 86t-19 102q0 116 82 198t198 82q117 0 198.5-82T760-480q0-54-18.5-102T688-668q-12-13-13-29.5t10-27.5q13-13 31-12.5t30 14.5q45 50 69.5 112T840-480q0 74-28.5 139.5t-77 114.5q-48.5 49-114 77.5T480-120Z',
   'link_off': 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
@@ -266,7 +269,7 @@ const ICONS = {
   'water_drop': 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
   'smoke': 'M482-80q-16-5-23.5-19.5T456-130q9-29 8.5-54T448-236q-30-46-33-86.5t13-91.5q5-16 19.5-23.5T478-440q16 5 23.5 19.5T504-390q-9 29-9.5 53.5T512-284q28 45 31.5 86.5T532-106q-5 16-19.5 23.5T482-80Zm-176 0q-16-5-23.5-19.5T280-130q8-28 8.5-54T272-236q-30-44-32.5-86.5T252-414q5-16 19.5-23.5T302-440q16 5 23.5 19.5T328-390q-8 28-9 54t17 52q29 44 32 87t-12 91q-5 16-19.5 23.5T306-80Zm348 0q-16-5-23.5-19.5T628-130q8-28 8.5-54T620-236q-30-44-32.5-86.5T600-414q5-16 19.5-23.5T650-440q16 5 23.5 19.5T676-390q-9 29-9.5 54t17.5 52q28 44 31.5 87T704-106q-5 16-19.5 23.5T654-80ZM324-640l12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-40q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336Z',
   'garage': 'M200-120q-17 0-28.5-11.5T160-160v-400q0-19 8.5-36t23.5-28l240-180q11-8 23-12t25-4q13 0 25 4t23 12l240 180q15 11 23.5 28t8.5 36v400q0 17-11.5 28.5T760-120h-40q-17 0-28.5-11.5T680-160v-320q0-17-11.5-28.5T640-520H320q-17 0-28.5 11.5T280-480v320q0 17-11.5 28.5T240-120h-40Zm200-80q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280h160q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200H400Zm0-160q-17 0-28.5-11.5T360-400q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400q0 17-11.5 28.5T560-360H400Z',
-  'home': 'M160-200v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H600q-17 0-28.5-11.5T560-160v-200q0-17-11.5-28.5T520-400h-80q-17 0-28.5 11.5T400-360v200q0 17-11.5 28.5T360-120H240q-33 0-56.5-23.5T160-200Z',
+  'home': 'M160-180v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H590q-12.75 0-21.37-8.63Q560-137.25 560-150v-220q0-12.75-8.62-21.38Q542.75-400 530-400H430q-12.75 0-21.37 8.62Q400-382.75 400-370v220q0 12.75-8.62 21.37Q382.75-120 370-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Z',
   'clear_day_fill': 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
   'bedtime_fill': 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
   'partly_cloudy_day_fill': 'm749-169-63-63q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l63 63q9 9 9 21.5t-9 21.5q-9 9-21.5 9t-21.5-9Zm-509-11q-58 0-99-41t-41-99q0-58 41-99t99-41q39 0 71.5 21t47.5 57l18 41h44q33 0 56 24t23 57q0 33-23.5 56.5T420-180H240Zm318-73q0-61-41-104.5T416-401q-20-56-68-89t-108-30q14-88 82.5-144T480-720q100 0 170 70t70 170q0 78-44.5 140T558-253Zm242-197q-13 0-21.5-8.5T770-480q0-13 8.5-21.5T800-510h90q13 0 21.5 8.5T920-480q0 13-8.5 21.5T890-450h-90ZM233-685l-64-64q-9-9-9-21t9-21q9-9 21-9t21 9l64 64q9 9 9 21t-9 21q-9 9-21 9t-21-9Zm452 0q-9-9-9-21.5t9-21.5l63-63q9-9 21.5-9t21.5 9q9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm-226.5-93.5Q450-787 450-800v-90q0-13 8.5-21.5T480-920q13 0 21.5 8.5T510-890v90q0 13-8.5 21.5T480-770q-13 0-21.5-8.5Z',
@@ -282,9 +285,9 @@ const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="
 // Texts in the device's language where the widget has them, English otherwise.
 const TEXTS = {
   en: {
-    outside: (t) => `Outside ${t}`, inside: 'Inside', lights: 'All lights', lightsShort: 'Lights',
+    outside: (t) => `Outside ${t}`, lights: 'All lights', lightsShort: 'Lights',
     lightsOn: (n) => (n === 1 ? '1 light on' : `${n} lights on`), lightsOff: 'All lights off',
-    away: 'Nobody home', awayLights: (n) => (n === 1 ? 'Nobody home, 1 light on' : `Nobody home, ${n} lights on`),
+    away: 'Away', awayLights: (n) => (n === 1 ? 'Away\u00a0· 1 light on' : `Away\u00a0· ${n} lights on`),
     countOn: (n) => `${n} on`, ofOn: (n, all) => `${n} of ${all} on`, allOff: 'All off', backOn: 'Turn back on',
     on: 'On', off: 'Off', open: 'Open', closed: 'Closed', unreachable: 'Unreachable', asOf: (t) => `as of ${t}`,
     since: (t) => `since ${t}`, door: 'door open', garage: 'garage door open', gate: 'gate open',
@@ -296,9 +299,9 @@ const TEXTS = {
     runScene: (name) => `Scene ${name}`, runScript: (name) => `Run ${name}`, openClose: (name) => `Open or close ${name}`,
   },
   de: {
-    outside: (t) => `Draußen ${t}`, inside: 'Drinnen', lights: 'Alle Lichter', lightsShort: 'Licht',
+    outside: (t) => `Draußen ${t}`, lights: 'Alle Lichter', lightsShort: 'Licht',
     lightsOn: (n) => (n === 1 ? '1 Licht an' : `${n} Lichter an`), lightsOff: 'Alle Lichter aus',
-    away: 'Niemand zu Hause', awayLights: (n) => (n === 1 ? 'Niemand zu Hause, 1 Licht an' : `Niemand zu Hause, ${n} Lichter an`),
+    away: 'Abwesend', awayLights: (n) => (n === 1 ? 'Abwesend\u00a0· 1 Licht an' : `Abwesend\u00a0· ${n} Lichter an`),
     countOn: (n) => `${n} an`, ofOn: (n, all) => `${n} von ${all} an`, allOff: 'Alle aus', backOn: 'Wieder an',
     on: 'An', off: 'Aus', open: 'Offen', closed: 'Zu', unreachable: 'Nicht erreichbar', asOf: (t) => `Stand ${t}`,
     since: (t) => `seit ${t}`, door: 'Tür offen', garage: 'Garagentor offen', gate: 'Tor offen',
@@ -311,6 +314,8 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(widget.locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
+// Words break at the right places ("Geburts-tag") only in the widget's language.
+document.documentElement.lang = widget.locale || 'en';
 
 const VW = widget.width, VH = widget.height;
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
@@ -350,6 +355,11 @@ const act = (element, action, entity, label, data) => {
 };
 // Dark symbols on light colors, light ones on dark colors.
 const inkOn = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? '#1b1c18' : '#ffffff');
+// The accent as red, green and blue, to tone the colors of lamps toward it.
+const ACCENT = (() => {
+  const hex = getComputedStyle(document.documentElement).getPropertyValue('--sys-primary').trim();
+  return /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)) : [128, 128, 128];
+})();
 
 // Scenes get a symbol from their name, in German or English; the first match counts ("Filmabend" is a film).
 const SCENE_KINDS = [
@@ -418,106 +428,6 @@ function roomTemperatures(ha) {
     });
 }
 
-// A polygon whose corners are rounded by the given radii, as an SVG path.
-function rounded(points, radii, closed = true) {
-  const count = points.length;
-  let path = '';
-  points.forEach(([x, y], index) => {
-    const ends = !closed && (index === 0 || index === count - 1);
-    if (ends) {
-      path += (index ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-      return;
-    }
-    const [ax, ay] = points[(index + count - 1) % count];
-    const [bx, by] = points[(index + 1) % count];
-    const toA = Math.hypot(ax - x, ay - y), toB = Math.hypot(bx - x, by - y);
-    const r = Math.min(radii[index], toA / 2, toB / 2);
-    const start = [x + ((ax - x) * r) / toA, y + ((ay - y) * r) / toA];
-    const end = [x + ((bx - x) * r) / toB, y + ((by - y) * r) / toB];
-    path += (path ? 'L' : 'M') + start.map((v) => v.toFixed(1)).join(' ') +
-      'Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + end.map((v) => v.toFixed(1)).join(' ');
-  });
-  return closed ? path + 'Z' : path;
-}
-
-// The house: one shape, its roof edge in the accent. On its wall the rooms' temperatures (up to four,
-// as the size allows) or the indoor average; without temperatures, how many lights are on.
-function drawHouse(house, rooms, ha) {
-  const w = house.clientWidth, h = house.clientHeight;
-  const capacity = MODE === 'grid' && h >= 96 ? 4 : MODE === 'grid' && h >= 64 ? 2 : 1;
-  const shown = rooms.filter((entry) => entry.temperature !== null).slice(0, capacity);
-  const cells = shown.length > 1 ? shown : null;
-  const lightsOn = ha.lights.filter((light) => light.state === 'on').length;
-  const line = Math.max(2.5, Math.min(4.5, w * 0.042));
-  const top = line / 2 + 0.5;
-  const eave = Math.round(Math.min(h * 0.4, w * 0.36));
-  const apex = Math.max(4, w * 0.07);
-  const r = Math.min(12, w * 0.12);
-  const body = rounded([[0, h], [w, h], [w, eave], [w / 2, top], [0, eave]], [r, r, 2, apex, 2]);
-  const roof = rounded([[line / 2, eave], [w / 2, top], [w - line / 2, eave]], [0, apex, 0], false);
-
-  const pad = Math.max(4, w * 0.06), inner = Math.max(2, h * 0.03);
-  const area = { x: pad, y: eave + inner, w: w - 2 * pad, h: h - eave - inner - pad };
-  const columns = cells ? 2 : 1, rows = cells ? Math.ceil(cells.length / 2) : 1;
-  let rules = '';
-  if (cells) {
-    const midX = area.x + area.w / 2, midY = area.y + area.h / 2;
-    rules += `<path class="rule" d="M${midX} ${area.y + 2}V${area.y + area.h - 2}"/>`;
-    if (rows === 2) rules += `<path class="rule" d="M${area.x + 2} ${midY}H${area.x + area.w - 2}"/>`;
-  }
-  house.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="body" d="${body}"/>${rules}` +
-    `<path class="roof" stroke-width="${line}" d="${roof}"/></svg>`;
-
-  const place = (element, x, y, width, height) =>
-    Object.assign(element.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' });
-  const comfort = (value) => (value < 18 ? 'cool' : value > 24 ? 'warm' : '');
-  if (cells) {
-    const cw = area.w / columns, ch = area.h / rows;
-    cells.forEach((cell, index) => {
-      const element = make('div', 'room');
-      const size = Math.max(10.5, Math.min(ch * 0.42, cw * 0.32, 22));
-      const value = make('b', comfort(cell.temperature), degrees(cell.temperature, size >= 15 ? 1 : 0));
-      value.style.fontSize = size.toFixed(1) + 'px';
-      element.append(value);
-      if (ch >= 28) {
-        const label = make('span', '', shortName(cell.name));
-        label.style.fontSize = Math.max(8.5, Math.min(size * 0.55, 11)).toFixed(1) + 'px';
-        element.append(label);
-      }
-      const wide = cells.length === 3 && index === 2;
-      place(element, area.x + (index % 2) * cw, area.y + Math.floor(index / 2) * ch, wide ? area.w : cw, ch);
-      house.append(element);
-    });
-    return;
-  }
-  const element = make('div', 'room');
-  const size = Math.max(11, Math.min(area.h * 0.58, area.w * 0.36, 30));
-  const temperature = mean(shown.map((entry) => entry.temperature));
-  if (temperature !== null) {
-    const value = make('b', comfort(temperature), degrees(temperature, size >= 15 ? 1 : 0));
-    value.style.fontSize = size.toFixed(1) + 'px';
-    element.append(value);
-    if (MODE === 'mini' && lightsOn && area.h >= size * 1.9) {
-      // One cell: how many lights are on, under the temperature, where both fit.
-      const count = make('span', '', T.countOn(lightsOn));
-      count.style.fontSize = Math.max(9, size * 0.5).toFixed(1) + 'px';
-      element.append(count);
-    } else if (area.h >= 34 && MODE !== 'row') {
-      const label = make('span', '', rooms.length === 1 ? shortName(rooms[0].name) : T.inside);
-      label.style.fontSize = Math.max(9, Math.min(size * 0.48, 12)).toFixed(1) + 'px';
-      element.append(label);
-    }
-  } else {
-    element.innerHTML = icon(lightsOn ? 'lightbulb' : 'lightbulb_off');
-    element.querySelector('.icon').style.fontSize = Math.min(area.h * 0.5, 26) + 'px';
-    if (lightsOn) {
-      element.append(Object.assign(make('b', '', String(lightsOn)), { style: `font-size:${Math.min(area.h * 0.34, 18)}px;margin-top:2px` }));
-    }
-  }
-  place(element, area.x, area.y, area.w, area.h);
-  house.append(element);
-}
-
 // What matters most right now: a problem, lights left on while nobody is home, or how many lights are on.
 function statusOf(ha, stale) {
   if (stale) return { text: T.unreachable, note: T.asOf(clock.format(new Date(ha.time))), tone: 'alarm', icon: 'link_off' };
@@ -541,33 +451,40 @@ function statusOf(ha, stale) {
   return { text: on ? T.lightsOn(on) : T.lightsOff };
 }
 
-// Under the status: since when and the weather outside; where the house is not drawn, the indoor
-// temperature first, both by symbol only to fit two cells.
-function climateLine(element, ha, note, inside) {
+// The temperature inside as a pill, the one outside after it with its weather; one cell wide or high,
+// inside only. One cell: the temperature large, with how many lights are on below it.
+function climatePill(element, ha, inside, lightsOn) {
   element.replaceChildren();
-  const parts = [];
-  if (note) parts.push([null, note]);
-  if (inside !== null) parts.push(['home', degrees(inside)]);
-  const outdoor = numeric(ha.outdoor);
-  if (outdoor !== null) {
-    const symbol = weatherIcon(ha.condition, ha.night);
-    // Without a weather symbol the word says that it is the temperature outside.
-    parts.push([symbol, symbol ? degrees(outdoor, 0) : T.outside(degrees(outdoor, 0))]);
+  const outdoor = MODE === 'grid' ? numeric(ha.outdoor) : null;
+  if (MODE === 'mini') {
+    element.innerHTML = icon(inside === null ? (lightsOn ? 'lightbulb' : 'lightbulb_off') : 'home');
+    element.append(make('span', '', inside === null ? String(lightsOn) : degrees(inside, 0)));
+    if (inside !== null && lightsOn) element.append(make('small', '', T.countOn(lightsOn)));
+    element.hidden = false;
+    return;
   }
-  parts.forEach(([symbol, text], index) => {
-    if (index) element.append(make('span', '', '·'));
-    if (symbol) element.insertAdjacentHTML('beforeend', icon(symbol));
-    element.append(make('span', '', text));
-  });
-  element.hidden = !parts.length;
+  if (inside !== null) {
+    element.innerHTML = icon('home');
+    element.append(make('span', '', degrees(inside, 0)));
+  }
+  if (outdoor !== null) {
+    const part = make('span', inside === null ? '' : 'outdoor');
+    const symbol = weatherIcon(ha.condition, ha.night);
+    if (symbol) part.innerHTML = icon(symbol);
+    part.append(make('span', '', symbol ? degrees(outdoor, 0) : T.outside(degrees(outdoor, 0))));
+    element.append(part);
+  }
+  element.hidden = !element.childNodes.length;
 }
 
 function fill(tile, iconName, name, state, on, look = {}) {
   tile.replaceChildren();
   tile.classList.toggle('on', Boolean(on));
   if (look.rgb) {
-    tile.style.setProperty('--glow', `rgb(${look.rgb.join(',')})`);
-    tile.style.setProperty('--glow-ink', inkOn(look.rgb));
+    // A lamp shows its own color, halfway toward the accent so it belongs to the widget's colors.
+    const glow = look.rgb.map((value, index) => Math.round((value + ACCENT[index]) / 2));
+    tile.style.setProperty('--glow', `rgb(${glow.join(',')})`);
+    tile.style.setProperty('--glow-ink', inkOn(glow));
   } else {
     tile.style.removeProperty('--glow');
     tile.style.removeProperty('--glow-ink');
@@ -640,8 +557,8 @@ function entityTile(tile, entity) {
   else if (domain === 'cover') act(tile, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
-// Tile heights: with a state, without one, and symbol beside the text.
-const TILE = 64, LOW_TILE = 54, WIDE_TILE = 52;
+// Tile heights: at most, with a state line, without one, and with the symbol beside the text.
+const TILE_MAX = 80, TILE = 64, LOW_TILE = 52, WIDE_TILE = 52;
 
 function layout() {
   const content = $('content');
@@ -649,50 +566,30 @@ function layout() {
   const style = getComputedStyle(content);
   const innerW = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const innerH = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const gap = parseFloat(style.rowGap) || 10;
-  const house = $('house'), head = $('head');
-  let houseW, houseH, columns = 1, rows = 1, tileH = 0, room = 0, free = innerW;
-  if (MODE === 'mini') {
-    houseH = Math.round(Math.min(innerH, innerW * 0.95));
-    houseW = Math.round(Math.min(innerW, houseH * 1.05));
-  } else if (MODE === 'row') {
-    // No house: the temperature is a tile like the others, which share the row equally.
-    houseW = houseH = 0;
-    columns = Math.max(1, Math.min(4, Math.floor((innerW + 8) / 68)));
-    tileH = innerH;
-    room = innerH;
-  } else if (MODE === 'column') {
-    houseW = innerW;
-    houseH = Math.round(innerW * 0.9);
-    room = innerH - houseH - gap;
-    rows = Math.max(0, Math.floor((room + 8) / (TILE + 8)));
-    tileH = TILE;
-  } else {
-    // Shortcuts come first: two rows of them from three cells high, the house gets the height left.
-    const wanted = HC >= 3 ? 2 : 1;
-    houseH = Math.round(Math.min(innerH - wanted * TILE - (wanted - 1) * 8 - gap, HC >= 4 ? 132 : 108));
-    houseH = Math.max(44, houseH);
-    houseW = Math.round(Math.min(houseH * 1.12, innerW * 0.46));
-    if (WC === 2) houseW = houseH = 0;
-    columns = WC;
-    // Measured, not guessed: the status may take two lines, and a 2 × 2 cell is smaller on some phones.
-    // A row of tiles must fit, so the house shrinks first, then the weather line gives way.
-    const fits = () => {
-      Object.assign(house.style, { width: houseW + 'px', height: houseH + 'px' });
-      room = innerH - head.getBoundingClientRect().height - gap;
-      return room >= LOW_TILE;
-    };
-    while (!fits()) {
-      if (houseH > 44) {
-        houseH = Math.max(44, houseH - Math.ceil(LOW_TILE - room));
-        houseW = Math.round(Math.min(houseW, houseH * 1.12));
-      } else if (!$('climate').hidden) $('climate').hidden = true;
-      else break;
-    }
+  const gap = parseFloat(style.rowGap) || 12;
+  // Tiles reach from the text's 16 dp to the 8 dp of everything else: left, right and below.
+  const reach = Math.max(0, parseFloat(style.paddingLeft) - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset')));
+  const free = innerW + 2 * reach;
+  let columns = 1, rows = 0, tileH = 0, room = 0;
+  if (MODE === 'row') {
+    columns = Math.max(1, Math.min(4, Math.floor((free + 8) / 68)));
+    rows = 1;
+    tileH = room = innerH;
+  } else if (MODE !== 'mini') {
+    const head = $('head'), pill = $('climate'), status = $('status');
+    const outdoor = () => pill.querySelector('.outdoor');
+    const lines = (element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight);
+    // The status keeps one line where the pill beside it can do without the weather outside.
+    if (MODE === 'grid' && WC >= 3 && lines(status) > 1.5 && outdoor()) outdoor().remove();
+    if (pill.scrollWidth > pill.clientWidth + 0.5 && outdoor()) outdoor().remove();
+    // A row of tiles with their state must fit: the weather outside goes first, then the pill, then the note.
+    const measure = () => (room = innerH - head.getBoundingClientRect().height - gap + reach);
+    const drops = [() => outdoor()?.remove(), () => { pill.hidden = true; }, () => { $('note').hidden = true; }];
+    while (measure() < TILE && drops.length) drops.shift()();
+    columns = MODE === 'column' ? 1 : Math.min(4, WC);
     rows = room >= LOW_TILE ? Math.max(1, Math.floor((room + 8) / (TILE + 8))) : 0;
-    tileH = rows ? Math.min(TILE, (room - (rows - 1) * 8) / rows) : 0;
+    tileH = rows ? Math.min(TILE_MAX, (room - (rows - 1) * 8) / rows) : 0;
   }
-  Object.assign(house.style, { width: houseW + 'px', height: houseH + 'px' });
   setColumns(free, columns, tileH);
   return { columns, rows, free, room };
 }
@@ -704,7 +601,11 @@ function setColumns(free, columns, tileH) {
   tiles.classList.toggle('wide', wide);
   tiles.classList.toggle('low', !wide && tileH < TILE);
   const height = wide ? Math.min(tileH, WIDE_TILE + 4) : tileH;
-  tiles.style.setProperty('--glyph', (wide ? 32 : height >= TILE ? 28 : height >= LOW_TILE ? 26 : 22) + 'px');
+  const glyph = wide ? 36 : height >= 76 ? 36 : height >= TILE ? 32 : height >= LOW_TILE ? 30 : 26;
+  tiles.style.setProperty('--glyph', glyph + 'px');
+  // Symbols and names line up across a row, whether a tile has a state line below its name or not.
+  const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
+  tiles.style.setProperty('--top', Math.max(4, (height - block) / 2).toFixed(1) + 'px');
   tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   tiles.style.gridAutoRows = Math.floor(height) + 'px';
   return height;
@@ -721,15 +622,15 @@ function balance({ columns, rows, free, room }) {
     if (Math.ceil(count / width) <= rows && gaps(width) < gaps(best)) best = width;
   }
   if (best === columns) return;
-  const height = Math.min(TILE, (room - (Math.ceil(count / best) - 1) * 8) / Math.ceil(count / best));
-  setColumns(free, best, MODE === 'column' ? TILE : height);
+  const height = Math.min(TILE_MAX, (room - (Math.ceil(count / best) - 1) * 8) / Math.ceil(count / best));
+  setColumns(free, best, height);
 }
 
 // Room names that do not fit fall back to their first word ("Living" for "Living Room"); a name
-// that still does not fit, such as "Schlafzimmer", gets a little smaller before it is cut off.
+// that still does not fit, such as "Schlafzimmer", gets a little smaller before it would be cut off.
 function shorten() {
   const overflows = (element) => element.scrollWidth > element.clientWidth;
-  for (const element of document.querySelectorAll('[data-room] .name, .room span')) {
+  for (const element of document.querySelectorAll('[data-room] .name')) {
     const words = element.textContent.split(' ');
     if (overflows(element) && words.length > 1) element.textContent = words[0];
   }
@@ -737,12 +638,12 @@ function shorten() {
   const tiles = $('shortcuts');
   if (tiles.classList.contains('low') && [...tiles.querySelectorAll('.name')].some(overflows)) {
     tiles.classList.add('two');
-    tiles.style.setProperty('--glyph', '18px');
+    tiles.style.setProperty('--glyph', '24px');
   }
   for (const element of document.querySelectorAll('.shortcut .name')) {
     let size = parseFloat(getComputedStyle(element).fontSize);
     const clipped = () => overflows(element) || element.scrollHeight > element.clientHeight + 1;
-    while (clipped() && size > 10) element.style.fontSize = (size -= 0.5) + 'px';
+    while (clipped() && size > 9.5) element.style.fontSize = (size -= 0.5) + 'px';
   }
 }
 
@@ -756,19 +657,19 @@ function render(ha) {
   statusElement.className = 'status' + (status.tone ? ' ' + status.tone : '');
   statusElement.innerHTML = status.icon ? icon(status.icon) : '';
   statusElement.append(status.text);
-  const houseShown = MODE === 'mini' || MODE === 'column' || (MODE === 'grid' && WC >= 3);
+  $('note').textContent = status.note || '';
+  $('note').hidden = !status.note;
   const inside = mean(rooms.map((room) => room.temperature).filter((value) => value !== null));
-  climateLine($('climate'), ha, status.note, houseShown ? null : inside);
+  climatePill($('climate'), ha, inside, ha.lights.filter((light) => light.state === 'on').length);
   $('head').setAttribute('aria-label', T.openApp);
 
   const grid = layout();
-  if (houseShown) drawHouse($('house'), rooms, ha);
   // One row: the temperature inside first, as a tile that opens Home Assistant.
   let capacity = grid.columns * grid.rows;
   if (MODE === 'row' && inside !== null) {
     const tile = make('div', 'shortcut inside');
     $('shortcuts').prepend(tile);
-    fill(tile, 'thermostat', degrees(inside), null, false);
+    fill(tile, 'home', degrees(inside, 0), null, false);
     act(tile, 'app:io.homeassistant.companion.android', null, T.openApp);
     capacity -= 1;
   }
@@ -797,8 +698,8 @@ function render(ha) {
     }
   }
   if (!$('shortcuts').querySelector('.shortcut:not(:empty)') && MODE === 'grid' && !ha.lights.length && !ha.scenes.length) {
-    $('climate').hidden = false;
-    $('climate').textContent = T.nothingDetail;
+    $('note').hidden = false;
+    $('note').textContent = T.nothingDetail;
   }
   balance(grid);
   shorten();
