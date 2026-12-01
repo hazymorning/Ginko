@@ -5,7 +5,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 ## Summary
 
 - No account, no ads, no libraries for analytics, tracking or crash reporting. The app sends no data to the developer.
-- The app itself connects only to Open-Meteo (weather and location search), to your own Home Assistant, to the hosts you allow a template, and, when importing, to the URL you enter.
+- The app itself connects only to Open-Meteo (weather and location search), to your own Home Assistant, to the hosts you allow a template, when importing, to the URL you enter, and to GitHub for its own updates.
 - Everything else stays on the device.
 
 ## What goes where
@@ -53,11 +53,17 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 - If you allow a template a host, its WebView loads whatever the template requests from that host over https and wss, and the template can send whatever it sees to that host. Without the permission, the app blocks such connections (see [Template sandbox](#template-sandbox)).
 - In its Data safety section, Google Play also counts data that a WebView controlled by the app sends from the device as collected by the app (support.google.com/googleplay/android-developer/answer/10787469). In Ginko, the widgets' WebViews reach only their own origin, whose requests the app answers itself, Home Assistant through the app (with permission), and the hosts allowed for the respective template. The sign-in WebView shows only pages of the configured Home Assistant. The app is currently not distributed through Google Play.
 
-### Import, sharing, updates
+### Import and sharing
 
 - **Import from a URL:** one request to that URL over https, with no redirect to http, only after a tap on "Import". Import from a file uses the system's file picker.
 - **Sharing:** the app puts a copy of the template in its cache (`cache/shared/`) and gives the chosen app read access to it.
-- **"Check for updates"** opens the releases page on github.com in the browser; the app itself requests nothing from there.
+
+### Updates
+
+- **What:** a `GET` request for the app's newest release, without cookies and without an account. As with any connection, GitHub sees the IP address; the app sends `okhttp/5.5.1` as its User-Agent. The app downloads the release's APK only if it is newer than the installed version and you tap "Install" or "Install update".
+- **Where:** `https://api.github.com/repos/hazymorning/Ginko/releases/latest`; the APK from `https://github.com/hazymorning/Ginko/releases/download/…`, which GitHub redirects to its file host. The app downloads nothing outside this path on github.com, only over https, and at most 64 MB. GitHub shows publicly how often each APK was downloaded, not by whom.
+- **When:** once at each start of the app, when it comes to the front, if "Look for updates when Ginko starts" is on in Settings (it is by default); otherwise only after a tap on "Look for updates". Never in the background.
+- **Installing:** before the app hands the APK to Android's installer, it checks that the APK has Ginko's package name and is signed with one of the installed app's certificates; otherwise it deletes the APK. Android asks before it installs. The download stays in `cache/update/` until the next start of the app.
 
 ### System WebView
 
@@ -68,13 +74,14 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 
 | Location in app storage | Contents | Backup |
 |---|---|---|
-| `files/datastore/settings.json` | Live updates on or off; Home Assistant: URL, encrypted token, account name; weather location (name, coordinates, region) | never |
+| `files/datastore/settings.json` | Live updates on or off; looking for updates at start on or off; Home Assistant: URL, encrypted token, account name; weather location (name, coordinates, region) | never |
 | `files/templates/*.html` | Template sources | cloud backup, only end-to-end encrypted; device transfer |
 | `files/datastore/templates.json` | Names, source URLs, modification times and permissions of the templates | like the templates |
 | `files/datastore/widgets.json` | Which widget shows which template, checksum of the last render inputs | like the templates |
 | `files/weather.json` | Last forecast with its location, used for at most 24 hours | never |
 | `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events or values from Home Assistant | never; deleted when the widget is removed |
 | `cache/shared/` | Shared templates | never; the system clears the cache when storage runs low |
+| `cache/update/` | The downloaded update (APK) | never; deleted at the next start of the app |
 | `databases/` (WorkManager) | Pending work, for Home Assistant actions with service, entity and data | never |
 | The app's WebView profile | The app deletes storage and cookies of the widget pages before every render; whatever the Home Assistant login page stores remains | never |
 | Android Keystore | AES key `home-assistant-token`; it never leaves the Keystore | never |
@@ -89,13 +96,14 @@ The list is complete; `scripts/privacy-check.sh` fails as soon as the release AP
 
 | Permission | Purpose | When requested |
 |---|---|---|
-| `INTERNET` | Weather, location search, Home Assistant, hosts allowed for templates, import | at install |
+| `INTERNET` | Weather, location search, Home Assistant, hosts allowed for templates, import, updates | at install |
 | `ACCESS_NETWORK_STATE` | WorkManager (library for background work) | at install |
 | `ACCESS_LOCAL_NETWORK` | Android 17: Home Assistant and its discovery in the local network | at runtime, in Settings when searching, testing or signing in |
 | `ACCESS_COARSE_LOCATION` | Approximate location as the weather location | at runtime, after a tap on "Use current location" |
 | `READ_CALENDAR` | Events for templates with the permission | at runtime, when allowing events in the editor or after a tap on "Allow calendar access" |
 | `QUERY_ALL_PACKAGES` | `app:` actions and `/app-icon/` for any installed app, default apps for phone, SMS, camera and browser | at install |
 | `HIDE_OVERLAY_WINDOWS` | Hide other apps' overlays over the confirmation for Home Assistant actions | at install |
+| `REQUEST_INSTALL_PACKAGES` | Hand a downloaded update to Android's installer, which asks before it installs | at the first update, Android asks you to allow installing unknown apps from Ginko |
 | `POST_NOTIFICATIONS` | Notification for live updates | at runtime (Android 13 and later), after placing a widget that needs it |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Live updates while the screen is on | at install |
 | `RECEIVE_BOOT_COMPLETED` | Render widgets after a reboot (also WorkManager) | at install |
@@ -114,7 +122,7 @@ Other apps can reach only these components:
 - `update.SystemEventReceiver`: responds only to protected system broadcasts (reboot, app update, time, time zone, language, removed app), which only the system can send; it ignores other actions.
 - `SystemJobService` (WorkManager), only for callers with `BIND_JOB_SERVICE`, that is, the system; `DiagnosticsReceiver` (WorkManager) and `ProfileInstallReceiver` (androidx.profileinstaller), only for callers with `DUMP`, that is, the system and adb.
 
-The other 11 components are not exported, among them `ActionReceiver`, `WidgetErrorActivity`, `HaActionActivity`, `CalendarAccessActivity`, `LiveUpdateService` and the `FileProvider`.
+The other 12 components are not exported, among them `ActionReceiver`, `UpdateResultReceiver` (Android's answer to an update's installation), `WidgetErrorActivity`, `HaActionActivity`, `CalendarAccessActivity`, `LiveUpdateService` and the `FileProvider`.
 
 ## Tap actions
 
@@ -152,7 +160,7 @@ Templates run in an off-screen WebView:
 ## Safeguards
 
 - **Token:** encrypted with AES-256-GCM, with the key in the Android Keystore, decrypted only off the main thread and then kept in memory. It never appears in URLs, only in the `Authorization` header and in the authentication message of the WebSocket API; `HaConnection.toString()` leaves it out; the app's code contains no log calls; error messages are built from status codes and the messages of the network library, which do not contain headers.
-- **Transport:** Open-Meteo, imports and templates use https only (for templates enforced by the policy and the mixed-content block). Home Assistant over http only to addresses in the local network or on the device, checked on every connection right before it is established; Settings already reject http addresses outside the local network when they are entered. The Network Security Config allows cleartext (for Home Assistant in the local network) and trusts system and user certificates (for Home Assistant with its own CA); the app bundles no certificates or pins of its own.
+- **Transport:** Open-Meteo, imports, updates and templates use https only (for templates enforced by the policy and the mixed-content block). Home Assistant over http only to addresses in the local network or on the device, checked on every connection right before it is established; Settings already reject http addresses outside the local network when they are entered. The Network Security Config allows cleartext (for Home Assistant in the local network) and trusts system and user certificates (for Home Assistant with its own CA); the app bundles no certificates or pins of its own.
 - **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events and the weather location only for templates with the permission.
 - **No trackers:** no analytics, advertising or crash-reporting libraries; WebView metrics opted out; release build with R8, not debuggable.
 - **Components:** no exported deep links; `url:` and `intent` taps never start the app's own components.

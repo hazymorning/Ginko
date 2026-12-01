@@ -62,6 +62,7 @@ private val STATEMENTS =
         R.drawable.ic_shield to R.string.privacy_shared_data,
         R.drawable.ic_my_location to R.string.privacy_location,
         R.drawable.ic_partly_cloudy to R.string.privacy_weather,
+        R.drawable.ic_update to R.string.privacy_updates,
         R.drawable.ic_encrypted to R.string.privacy_home_assistant,
         R.drawable.ic_lan to R.string.privacy_local_http,
         R.drawable.ic_cloud_lock to R.string.privacy_backup,

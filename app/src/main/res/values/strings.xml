@@ -283,8 +283,6 @@
     <string name="settings_battery">Battery optimization</string>
     <string name="settings_battery_optimized">On: Android may delay background updates and stop live updates from starting after a restart.</string>
     <string name="settings_battery_exempt">Off for Ginko.</string>
-    <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_updates">Check for updates</string>
 
     <!-- Privacy -->
     <string name="privacy_title">Privacy</string>
@@ -294,6 +292,7 @@
     <string name="privacy_shared_data">The app shares events, location, weather and Home Assistant data only with templates that have permission for them.</string>
     <string name="privacy_location">The app gets your approximate location only when you tap “Use current location”, never in the background.</string>
     <string name="privacy_weather">For the weather, Open-Meteo receives your location rounded to about a kilometer.</string>
+    <string name="privacy_updates">For updates, the app asks GitHub for its newest version, at each start unless you turn that off. It downloads an update only when you tap “Install”.</string>
     <string name="privacy_home_assistant">Your Home Assistant access is stored encrypted on your device and never goes into a backup.</string>
     <string name="privacy_local_http">The app connects to Home Assistant over unencrypted http only on your local network.</string>
     <string name="privacy_backup">Only your templates and widget assignments go into Android’s cloud backup, and only when it’s end-to-end encrypted.</string>

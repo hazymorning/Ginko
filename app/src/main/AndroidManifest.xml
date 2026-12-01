@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Only for "use current location" when choosing the weather's place: asked once, never in the background. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- In-app updates from the releases on GitHub: Android's installer takes an update only from an
+         app with this permission, and asks before it installs. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Tap actions may target any app or intent, and templates may show any app's icon; resolving
          those needs visibility of all packages. The app is not distributed through Google Play. -->
     <uses-permission
@@ -72,6 +75,11 @@
 
         <receiver
             android:name=".widget.ActionReceiver"
+            android:exported="false" />
+
+        <!-- Android's answer to an update's install session, through the app's own PendingIntent. -->
+        <receiver
+            android:name=".appupdate.UpdateResultReceiver"
             android:exported="false" />
 
         <!-- Explains a widget's error and offers to try again; only the app's own taps start it. -->

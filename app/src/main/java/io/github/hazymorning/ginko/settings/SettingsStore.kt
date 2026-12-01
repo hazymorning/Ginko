@@ -14,6 +14,8 @@ data class Settings(
     val homeAssistant: HomeAssistantSettings? = null,
     /** The place weather widgets show. */
     val place: Place? = null,
+    /** Asks GitHub for a newer Ginko once at each start of the app (appupdate.UpdateController). */
+    val lookForUpdates: Boolean = true,
 )
 
 /** The access token is stored encrypted with a key from the Android Keystore. */
@@ -42,5 +44,9 @@ class SettingsStore(context: Context) {
 
     suspend fun setPlace(place: Place?) {
         store.updateData { it.copy(place = place) }
+    }
+
+    suspend fun setLookForUpdates(enabled: Boolean) {
+        store.updateData { it.copy(lookForUpdates = enabled) }
     }
 }

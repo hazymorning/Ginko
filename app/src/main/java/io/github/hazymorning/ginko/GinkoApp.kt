@@ -9,6 +9,9 @@ import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.hazymorning.ginko.appupdate.ApkInstaller
+import io.github.hazymorning.ginko.appupdate.UpdateController
 import io.github.hazymorning.ginko.ha.HaDiscovery
 import io.github.hazymorning.ginko.ha.HaHttp
 import io.github.hazymorning.ginko.ha.HomeAssistant
@@ -37,6 +40,7 @@ import io.github.hazymorning.ginko.widget.SnapshotStore
 import io.github.hazymorning.ginko.widget.WidgetProvider
 import io.github.hazymorning.ginko.widget.WidgetStore
 import io.github.hazymorning.ginko.widget.WidgetViews
+import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 import kotlinx.coroutines.CoroutineScope
@@ -63,6 +67,19 @@ open class GinkoApp : Application() {
         val graph = graph
         // Widgets of templates an app update changed render again, even without another trigger.
         graph.scope.launch { graph.renderWidgetsUsing(graph.templatesPrepared.await()) }
+        // In front while any of the app's activities is started; widget renders and the live service
+        // never count, so updates are not looked for in the background.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    graph.updates.setInFront(true)
+                    // Acts on the first call only: the app's start, not a return to it.
+                    graph.updates.checkAtStart { graph.settings.current().lookForUpdates }
+                }
+
+                override fun onStop(owner: LifecycleOwner) = graph.updates.setInFront(false)
+            },
+        )
     }
 
     // A new wallpaper or theme brings new system colors, and night mode changes widgets drawn in one
@@ -143,6 +160,21 @@ class AppGraph(private val context: Context) {
             homeAssistant,
             widgetData,
             scope,
+        )
+    private val apkInstaller = ApkInstaller(context)
+
+    /**
+     * Without the call timeout: an APK takes longer than a forecast on a slow connection, and the read
+     * timeout still ends a stalled download. No redirect from https to http on the way to the APK.
+     */
+    val updates =
+        UpdateController(
+            http.newBuilder().callTimeout(Duration.ZERO).followSslRedirects(false).build(),
+            context.getString(R.string.app_version),
+            scope,
+            context.cacheDir.resolve("update"),
+            apkInstaller::isOurs,
+            apkInstaller::install,
         )
 
     /** Allows [permissions] for a template; its widgets render with them right away. */

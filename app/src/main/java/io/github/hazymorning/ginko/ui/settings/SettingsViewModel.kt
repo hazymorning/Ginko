@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.appupdate.UpdateState
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.ha.DiscoveredServer
 import io.github.hazymorning.ginko.ha.HaConnection
@@ -68,6 +69,9 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
 
     /** Android refused to start the live service from the background. */
     val liveServiceBlocked: StateFlow<Boolean> = graph.scheduler.liveServiceBlocked
+
+    /** Ginko's own update, from its releases on GitHub. */
+    val update: StateFlow<UpdateState> = graph.updates.state
 
     var url by mutableStateOf("")
 
@@ -189,6 +193,14 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             graph.scheduler.reconcile()
         }
     }
+
+    fun setLookForUpdates(enabled: Boolean) {
+        graph.scope.launch { graph.settings.setLookForUpdates(enabled) }
+    }
+
+    fun checkForUpdate() = graph.updates.checkNow()
+
+    fun installUpdate(update: UpdateState.Available) = graph.updates.install(update)
 
     /** True when Android 17's local network permission is needed before connecting to [url]. */
     suspend fun needsLocalNetworkPermission(): Boolean {

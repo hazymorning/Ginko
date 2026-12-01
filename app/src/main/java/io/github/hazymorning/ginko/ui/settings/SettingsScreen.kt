@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -39,15 +40,20 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.appupdate.UpdateMessages
+import io.github.hazymorning.ginko.appupdate.UpdateState
 import io.github.hazymorning.ginko.settings.HomeAssistantSettings
+import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
 import io.github.hazymorning.ginko.ui.common.BackButton
 import io.github.hazymorning.ginko.ui.common.FieldShape
 import io.github.hazymorning.ginko.ui.common.Group
@@ -60,7 +66,7 @@ import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.common.withoutBottom
 import kotlinx.coroutines.launch
 
-/** The settings as connected groups: weather, Home Assistant, updates, and about the app. */
+/** The settings as connected groups: weather, Home Assistant, widget updates, app updates, and about the app. */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -72,6 +78,8 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val blocked by viewModel.liveServiceBlocked.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    UpdateMessages(snackbar)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val background = MaterialTheme.colorScheme.background
     Scaffold(
@@ -84,6 +92,7 @@ fun SettingsScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
@@ -119,29 +128,75 @@ fun SettingsScreen(
                 )
                 BatteryOptimization(index = 1, count = 2)
             }
+            GroupTitle(stringResource(R.string.updates_title))
+            UpdatesSection(viewModel, settings.lookForUpdates)
             GroupTitle(stringResource(R.string.settings_section_about))
             About(onOpenPrivacy)
         }
     }
 }
 
-/** The installed version with the release page, the privacy summary, and the credits. */
+/**
+ * Ginko's own updates from its releases on GitHub: where they stand, the one step that fits, and
+ * whether to look at each start.
+ */
+@Composable
+private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
+    val state = viewModel.update.collectAsStateWithLifecycle().value
+    val version = stringResource(R.string.app_version)
+    Group {
+        GroupCard(index = 0, count = 2) {
+            Text(
+                when (state) {
+                    UpdateState.Unknown -> stringResource(R.string.updates_current, version)
+                    UpdateState.Checking -> stringResource(R.string.updates_looking)
+                    UpdateState.Newest -> stringResource(R.string.updates_newest, version)
+                    is UpdateState.Available -> stringResource(R.string.updates_available, state.version)
+                    is UpdateState.Downloading -> stringResource(R.string.updates_downloading, state.update.version)
+                    UpdateState.Failed -> stringResource(R.string.updates_failed)
+                },
+                // Screen readers announce each change, such as the end of a check.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Button(
+                onClick = {
+                    if (state is UpdateState.Available) viewModel.installUpdate(state) else viewModel.checkForUpdate()
+                },
+                enabled = state != UpdateState.Checking && state !is UpdateState.Downloading,
+            ) {
+                Text(
+                    when (state) {
+                        is UpdateState.Available -> stringResource(R.string.updates_install)
+
+                        is UpdateState.Downloading -> {
+                            stringResource(R.string.updates_downloading_percent, (state.progress * PERCENT).toInt())
+                        }
+
+                        else -> stringResource(R.string.updates_look)
+                    },
+                )
+            }
+        }
+        GroupSwitchItem(
+            index = 1,
+            count = 2,
+            headline = stringResource(R.string.updates_at_start),
+            checked = lookAtStart,
+            onCheckedChange = viewModel::setLookForUpdates,
+            supporting = { Text(stringResource(R.string.updates_at_start_detail)) },
+        )
+    }
+}
+
+private const val PERCENT = 100
+
+/** The privacy summary and the credits; the installed version is under Updates. */
 @Composable
 private fun About(onOpenPrivacy: () -> Unit) {
-    val context = LocalContext.current
     Group {
         GroupItem(
             index = 0,
-            count = 3,
-            headline = stringResource(R.string.settings_about_version, stringResource(R.string.app_version)),
-            supporting = stringResource(R.string.settings_about_updates),
-            icon = R.drawable.ic_info,
-            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, RELEASES_URL.toUri())) },
-            trailing = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
-        )
-        GroupItem(
-            index = 1,
-            count = 3,
+            count = 2,
             headline = stringResource(R.string.privacy_title),
             supporting = stringResource(R.string.settings_privacy_text),
             icon = R.drawable.ic_privacy,
@@ -149,16 +204,14 @@ private fun About(onOpenPrivacy: () -> Unit) {
             trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
         )
         GroupItem(
-            index = 2,
-            count = 3,
+            index = 1,
+            count = 2,
             headline = stringResource(R.string.settings_about_licenses),
             supporting = stringResource(R.string.settings_about_credits),
             icon = R.drawable.ic_license,
         )
     }
 }
-
-private const val RELEASES_URL = "https://github.com/hazymorning/Ginko/releases/latest"
 
 @Composable
 private fun BatteryOptimization(index: Int, count: Int) {

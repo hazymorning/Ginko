@@ -43,6 +43,7 @@ android.permission.READ_CALENDAR                   # widget.events, asked when a
 android.permission.QUERY_ALL_PACKAGES              # app: taps and /app-icon/ for any installed app
 android.permission.POST_NOTIFICATIONS              # notification of the live-update service
 android.permission.HIDE_OVERLAY_WINDOWS            # hides other apps' overlays over the Home Assistant confirmation
+android.permission.REQUEST_INSTALL_PACKAGES        # in-app updates, Android asks before installing
 android.permission.FOREGROUND_SERVICE              # live updates while the screen is on
 android.permission.FOREGROUND_SERVICE_SPECIAL_USE  # type of that service
 android.permission.RECEIVE_BOOT_COMPLETED          # render widgets after a restart (WorkManager as well)
@@ -90,13 +91,15 @@ data-extraction-rules
 EOF
 )"
 
-# Hosts of URLs in the APK. Only the first two are contacted by the app's own code; Home
-# Assistant and the hosts a template is allowed are chosen by the user and appear in no file.
+# Hosts of URLs in the APK. The app's own code contacts only the first three, and github.com for
+# an update's APK, whose address comes from the release; Home Assistant and the hosts a template
+# is allowed are chosen by the user and appear in no file.
 expected_hosts="$(expected <<'EOF'
 api.open-meteo.com             # weather forecast for the chosen place
 geocoding-api.open-meteo.com   # place search by name
+api.github.com                 # newest release, at start if allowed and on request
 appassets.androidplatform.net  # origin of the widget pages, answered inside the app (WebViewAssetLoader), never on the network
-github.com                     # Home Assistant sign-in client id and redirect (never loaded), releases page opened in the browser, font source in its license
+github.com                     # Home Assistant sign-in client id and redirect (never loaded), font source in its license
 example.com                    # probe to find the default browser: resolved to an app, never loaded
 homeassistant.local            # example address in the settings
 schemas.android.com            # XML namespace

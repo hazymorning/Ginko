@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.appupdate.UpdateMessages
 import io.github.hazymorning.ginko.template.BuiltInTemplate
 import io.github.hazymorning.ginko.template.TemplateInfo
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
@@ -101,6 +102,7 @@ fun TemplateListScreen(
     val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    UpdateMessages(snackbar)
     var dialog by remember { mutableStateOf<ListDialog?>(null) }
     var newMenu by rememberSaveable { mutableStateOf(false) }
     val openDocument =
