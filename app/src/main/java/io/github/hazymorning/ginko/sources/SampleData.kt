@@ -188,11 +188,6 @@ class SampleData(private val context: Context) {
                     put("state", if (room.brightness != null) "on" else "off")
                     put("area", room.id)
                     put("brightness", room.brightness)
-                    if (room.color != null) {
-                        putJsonArray("rgb") { room.color.forEach { add(it) } }
-                    } else {
-                        put("rgb", JsonNull)
-                    }
                 }
             }
         }
@@ -224,14 +219,7 @@ class SampleData(private val context: Context) {
         putJsonArray("alerts") { add(JsonNull) }
     }
 
-    /** [color] is the light's color while it is on, as Home Assistant reports it (rgb_color). */
-    private class Room(
-        val id: String,
-        @param:StringRes val name: Int,
-        val temperature: String,
-        val brightness: Int?,
-        val color: List<Int>? = null,
-    )
+    private class Room(val id: String, @param:StringRes val name: Int, val temperature: String, val brightness: Int?)
 
     private class Day(val code: Int, val min: Double, val max: Double, val rain: Int)
 
@@ -271,10 +259,10 @@ class SampleData(private val context: Context) {
 
         val ROOMS =
             listOf(
-                Room("living_room", R.string.sample_room_living, "21.5", 180, listOf(255, 183, 120)),
+                Room("living_room", R.string.sample_room_living, "21.5", 180),
                 Room("kitchen", R.string.sample_room_kitchen, "20.5", null),
                 Room("bedroom", R.string.sample_room_bedroom, "18.5", null),
-                Room("office", R.string.sample_room_office, "21", 230, listOf(255, 228, 196)),
+                Room("office", R.string.sample_room_office, "21", 230),
             )
 
         val SCENES =

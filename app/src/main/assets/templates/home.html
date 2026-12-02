@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
-   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
-   and Material Symbols, filled. data-w and data-h (1 to 4) say
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
+   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
+   (Material 3) and Material Symbols, filled. data-w and data-h (1 to 4) say
    roughly how many cells wide and high it is. */
 :root {
   --panel: var(--sys-surface-container-low);
@@ -16,14 +16,16 @@
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget. */
-  --radius: 28px;
-  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
+  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
+  --radius: var(--sys-widget-radius, 28px);
+  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
+     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
+     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
+     together. */
   --pad: 16px;
-  /* Corners inside follow the widget's: its radius less the padding. */
-  --radius-inner: 12px;
-  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
-  --inset: 8px;
+  --pad-controls: 12px;
+  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
+  --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
   /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
@@ -34,6 +36,8 @@
   --title: 16px;
   --gap: 12px;
 }
+/* A layout of tiles: 12 dp around everything, status and tiles alike, as in Google's list and grid widgets. */
+:root { --pad: var(--pad-controls); }
 [data-h="1"] { --gap: 8px; }
 [data-w="1"] { --pad: 8px; --gap: 8px; }
 @media (prefers-color-scheme: dark) {
@@ -74,6 +78,7 @@ body {
      people want on a home screen. */
   .head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 28px; }
   .summary { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  /* Titles 16 sp from 260 dp across, 14 sp below, as in Google's list widgets. */
   .status {
     font-size: var(--title); font-weight: 600; line-height: 1.25; text-wrap: balance;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -82,8 +87,9 @@ body {
   .status.alarm { color: var(--sys-error); }
   .status.alarm .icon { color: inherit; }
   .status.warn .icon { color: var(--sys-tertiary); }
+  [data-narrow] .status { font-size: var(--body); }
   .note { font-size: var(--label); font-weight: 500; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Inside, and outside where there is room: one pill, on the same 16 dp lines as the text. */
+  /* Inside, and outside where there is room: one pill, on the same edge as the tiles below it. */
   .climate {
     flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; box-sizing: border-box;
     border-radius: 14px; background: var(--rest); font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums;
@@ -93,7 +99,7 @@ body {
   .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
   .climate .outdoor .icon { color: var(--ink-soft); }
 
-  /* Tiles keep the same 16 dp from the edges as the text above them and fill the height below it. */
+  /* Tiles: 8 dp apart, corners of 16 dp (the widget's 28 less the 12 dp margin), filling the height below the status. */
   .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end; }
   .shortcut {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -103,23 +109,13 @@ body {
   .shortcut:empty { display: none; }
   .shortcuts:not(.wide) .shortcut { justify-content: flex-start; padding-top: var(--top, 6px); }
   .shortcut.on { background: var(--on); color: var(--on-ink); }
-  /* Every symbol has the same box. At rest the symbol alone; on, a disc that fills the box; dimmed,
-     the brightness as a ring on the box's edge and the disc 5 dp inside it. */
+  /* Symbols of 24 dp as in Google's widgets, without a disc: a tile that is on is filled in the accent,
+     and how bright a lamp is stands in its state line. */
   .glyph {
-    flex: none; position: relative; width: var(--glyph, 40px); height: var(--glyph, 40px); display: grid; place-items: center;
-    font-size: calc(var(--glyph, 40px) * 0.5); color: var(--ink-soft);
+    flex: none; width: var(--glyph, 24px); height: var(--glyph, 24px); display: grid; place-items: center;
+    font-size: var(--glyph, 24px); color: var(--ink-soft);
   }
-  .glyph::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
-  .glyph .icon { position: relative; z-index: 1; }
-  .shortcut.on .glyph { color: var(--glow-ink, var(--on-ink)); }
-  .shortcut.on .glyph::after { background: var(--glow, color-mix(in srgb, var(--on-ink) 14%, transparent)); }
-  .glyph.dimmed::after { inset: 5px; }
-  .glyph.dimmed::before {
-    content: ''; position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(var(--on-ink) calc(var(--level) * 1%), color-mix(in srgb, var(--on-ink) 22%, transparent) 0);
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-  }
+  .shortcut.on .glyph { color: var(--on-ink); }
   .label { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
   .name { font-size: var(--label); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .state { font-size: var(--label-small); font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -132,24 +128,30 @@ body {
   .shortcuts.low .shortcut { gap: 2px; padding: 4px; }
   /* Low tiles whose names need two lines: smaller symbols in all of them, so they stay in line. */
   .shortcuts.low.two .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--label-small); line-height: 1.1; }
+  /* The symbol on the left, name and state beside it, 12 dp inside the tile as around the tiles; a
+     name without a state may take two lines. */
   .shortcuts.wide .shortcut { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; text-align: left; }
-  .shortcuts.wide .label { align-items: flex-start; }
+  .shortcuts.wide .label { align-items: flex-start; gap: 2px; }
+  .shortcuts.wide .name { font-size: var(--body); line-height: 1.15; }
+  .shortcuts.wide .state { font-size: var(--label); line-height: 1.15; }
+  .shortcuts.wide .label:not(:has(.state)) .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
   .shortcut.inside .glyph { color: var(--accent); }
 
-  /* Two cells wide: the pill below the status. One row: the temperature is the first tile, 8 dp from
-     every edge like the others. One column: the pill above the tiles. One cell: the temperature alone. */
+  /* Two cells wide: the pill below the status. One row: the temperature is the first tile. One column:
+     the pill above the tiles. One cell: the temperature alone. */
   [data-mode="grid"][data-w="2"] .head { flex-direction: column; align-items: flex-start; gap: 8px; }
-  [data-mode="row"] .content { padding: var(--inset); }
   [data-mode="row"] .head { display: none; }
-  [data-mode="row"] .shortcut { border-radius: calc(var(--radius) - var(--inset)); }
   [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
   [data-mode="column"] .head { justify-content: center; }
   [data-mode="mini"] .shortcuts { display: none; }
   [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; }
-  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; font-size: var(--title); }
-  [data-mode="mini"] .climate .icon { font-size: 22px; }
-  [data-mode="mini"] .climate small { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
+  /* One cell: symbol, temperature and lights on, 16 + 2 + 16 + 2 + 12 = 48 dp, the height inside 8 dp. */
+  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; font-size: var(--title); line-height: 1; }
+  [data-mode="mini"] .climate .icon { font-size: 16px; }
+  [data-mode="mini"] .climate small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
+  /* One column: no room for a pill around the temperature. */
+  [data-mode="column"] .climate { padding: 0; background: none; height: auto; }
 
   .message {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -199,7 +201,7 @@ body {
 {%- endmacro -%}
 {%- macro item(s) -%}
 {{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_id(s.entity_id),
-    'brightness': s.attributes.get('brightness'), 'rgb': s.attributes.get('rgb_color') if s.state == 'on' else none} | tojson }}
+    'brightness': s.attributes.get('brightness')} | tojson }}
 {%- endmacro -%}
 {%- macro reading(s) -%}
 {{ {'state': s.state, 'area': area_id(s.entity_id)} | tojson }}
@@ -322,6 +324,8 @@ const VW = widget.width, VH = widget.height;
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
 const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
 const MODE = WC === 1 && HC === 1 ? 'mini' : HC === 1 ? 'row' : WC === 1 ? 'column' : 'grid';
+// Below 260 dp across, titles take 14 sp instead of 16, as in Google's list widgets.
+if (VW < 260) document.documentElement.dataset.narrow = '';
 Object.assign(document.documentElement.dataset, { w: WC, h: HC, mode: MODE });
 
 const BEFORE = 'scene.ginko_lights_before';
@@ -354,13 +358,6 @@ const act = (element, action, entity, label, data) => {
   if (data) element.dataset.data = JSON.stringify(data); else delete element.dataset.data;
   element.setAttribute('aria-label', label);
 };
-// Dark symbols on light colors, light ones on dark colors.
-const inkOn = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? '#1b1c18' : '#ffffff');
-// The accent as red, green and blue, to tone the colors of lamps toward it.
-const ACCENT = (() => {
-  const hex = getComputedStyle(document.documentElement).getPropertyValue('--sys-primary').trim();
-  return /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)) : [128, 128, 128];
-})();
 
 // Scenes get a symbol from their name, in German or English; the first match counts ("Filmabend" is a film).
 const SCENE_KINDS = [
@@ -478,28 +475,21 @@ function climatePill(element, ha, inside, lightsOn) {
   element.hidden = !element.childNodes.length;
 }
 
-function fill(tile, iconName, name, state, on, look = {}) {
+// Names as people write them: "lichtgruppe_flur" is "Lichtgruppe flur".
+const human = (text) => {
+  const words = String(text || '').replace(/_/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  return words.charAt(0).toLocaleUpperCase(widget.locale) + words.slice(1);
+};
+
+function fill(tile, iconName, name, state, on) {
   tile.replaceChildren();
   tile.classList.toggle('on', Boolean(on));
-  if (look.rgb) {
-    // A lamp shows its own color, halfway toward the accent so it belongs to the widget's colors.
-    const glow = look.rgb.map((value, index) => Math.round((value + ACCENT[index]) / 2));
-    tile.style.setProperty('--glow', `rgb(${glow.join(',')})`);
-    tile.style.setProperty('--glow-ink', inkOn(glow));
-  } else {
-    tile.style.removeProperty('--glow');
-    tile.style.removeProperty('--glow-ink');
-  }
   const glyph = make('div', 'glyph');
   glyph.innerHTML = icon(iconName);
   const label = make('div', 'label');
-  label.append(make('div', 'name', name));
-  if (state) label.append(make('div', 'state', state));
+  label.append(make('div', 'name', human(name)));
+  if (state) label.append(make('div', 'state', human(state)));
   tile.append(glyph, label);
-  if (look.level) {
-    glyph.classList.add('dimmed');
-    glyph.style.setProperty('--level', look.level);
-  }
 }
 
 // The tile for all lights stays first: off while some are on, back on right after.
@@ -518,17 +508,16 @@ function allLightsTile(tile, ha) {
   }
 }
 
-// A room: its lights in their own color, how bright, and how many of them are on.
+// A room: how bright its lights are, or how many of them are on.
 function roomTile(tile, room) {
   tile.dataset.room = '';
   const on = room.lights.filter((light) => light.state === 'on');
   const levels = on.map((light) => light.brightness).filter((value) => typeof value === 'number');
   const level = levels.length ? percent(mean(levels)) : null;
-  const colored = on.find((light) => Array.isArray(light.rgb));
   const state = !on.length ? T.off
     : room.lights.length > 1 && on.length < room.lights.length ? T.ofOn(on.length, room.lights.length)
     : level !== null ? `${level} %` : T.on;
-  fill(tile, on.length ? 'lightbulb' : 'lightbulb_off', room.name, state, on.length, { rgb: colored?.rgb, level: on.length ? level : null });
+  fill(tile, on.length ? 'lightbulb' : 'lightbulb_off', room.name, state, on.length);
   if (on.length) act(tile, 'ha:light.turn_off', null, T.turnOff(room.name), { area_id: room.id });
   else act(tile, 'ha:light.turn_on', null, T.turnOn(room.name), { area_id: room.id });
 }
@@ -545,12 +534,13 @@ function entityTile(tile, entity) {
   const name = shortName(entity.name);
   const on = ['on', 'open', 'opening', 'playing', 'home'].includes(entity.state);
   const value = numeric(entity.state);
+  const level = domain === 'light' && on && typeof entity.brightness === 'number' ? percent(entity.brightness) : null;
   const state = value !== null && entity.unit ? `${value.toLocaleString(widget.locale)} ${entity.unit}`
+    : level !== null ? `${level} %`
     : on ? (domain === 'cover' ? T.open : T.on) : entity.state === 'off' ? T.off : entity.state === 'closed' ? T.closed : null;
   const iconName = { light: on ? 'lightbulb' : 'lightbulb_off', fan: 'fan', cover: 'blinds', scene: sceneIcon(entity.name),
     script: 'play', climate: 'thermostat', sensor: entity.unit === '°C' || entity.unit === '°F' ? 'thermostat' : 'toggle' }[domain] || 'toggle';
-  const level = domain === 'light' && on && typeof entity.brightness === 'number' ? percent(entity.brightness) : null;
-  fill(tile, iconName, name, domain === 'scene' || domain === 'script' ? null : state, on && domain !== 'sensor', { level });
+  fill(tile, iconName, name, domain === 'scene' || domain === 'script' ? null : state, on && domain !== 'sensor');
   if (tile.dataset.action) return;
   if (['light', 'switch', 'input_boolean', 'fan'].includes(domain)) act(tile, `ha:${domain}.toggle`, entity.id, T.toggle(name));
   else if (domain === 'scene') act(tile, 'ha:scene.turn_on', entity.id, T.runScene(name));
@@ -560,7 +550,10 @@ function entityTile(tile, entity) {
 
 // Tile heights: at most (they fill the height below the status), with a state line, without one,
 // and with the symbol beside the text.
-const TILE_MAX = 112, TILE = 64, LOW_TILE = 52, WIDE_TILE = 52;
+const TILE_MAX = 112, TILE = 64, LOW_TILE = 52;
+// Tiles with the symbol beside the name: at least 40 dp high, and two columns only where each tile
+// keeps 96 dp for the name beside its symbol (12 + 24 + 12 + 96 + 12 dp), enough for "Schlafzimmer".
+const WIDE_MIN = 40, WIDE_TILE = 156;
 
 function layout() {
   const content = $('content');
@@ -569,10 +562,9 @@ function layout() {
   const innerW = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const innerH = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   const gap = parseFloat(style.rowGap) || 12;
-  const free = innerW;
   let columns = 1, rows = 0, tileH = 0, room = 0;
   if (MODE === 'row') {
-    columns = Math.max(1, Math.min(4, Math.floor((free + 8) / 68)));
+    columns = Math.max(1, Math.min(4, Math.floor((innerW + 8) / 68)));
     rows = 1;
     tileH = room = innerH;
   } else if (MODE !== 'mini') {
@@ -586,64 +578,42 @@ function layout() {
     const measure = () => (room = innerH - head.getBoundingClientRect().height - gap);
     const drops = [() => outdoor()?.remove(), () => { pill.hidden = true; }, () => { $('note').hidden = true; }];
     while (measure() < TILE && drops.length) drops.shift()();
-    columns = MODE === 'column' ? 1 : Math.min(4, WC);
-    rows = room >= LOW_TILE ? Math.max(1, Math.floor((room + 8) / (TILE + 8))) : 0;
-    tileH = rows ? Math.min(TILE_MAX, (room - (rows - 1) * 8) / rows) : 0;
+    if (MODE === 'grid') {
+      columns = innerW >= 2 * WIDE_TILE + 8 ? 2 : 1;
+      rows = room >= WIDE_MIN ? Math.floor((room + 8) / (WIDE_MIN + 8)) : 0;
+      tileH = rows ? (room - (rows - 1) * 8) / rows : 0;
+    } else {
+      rows = room >= LOW_TILE ? Math.max(1, Math.floor((room + 8) / (TILE + 8))) : 0;
+      tileH = rows ? Math.min(TILE_MAX, (room - (rows - 1) * 8) / rows) : 0;
+    }
   }
-  setColumns(free, columns, tileH);
-  return { columns, rows, free, room };
+  setColumns(columns, tileH, MODE === 'grid');
+  return { columns, rows };
 }
 
-function setColumns(free, columns, tileH) {
+function setColumns(columns, height, wide) {
   const tiles = $('shortcuts');
-  const width = (free - (columns - 1) * 8) / columns;
-  const wide = width >= 124 && tileH >= WIDE_TILE;
   tiles.classList.toggle('wide', wide);
-  tiles.classList.toggle('low', !wide && tileH < TILE);
-  const height = wide ? Math.min(tileH, WIDE_TILE + 4) : tileH;
-  const glyph = wide ? 40 : height >= 76 ? 40 : height >= TILE ? 34 : height >= LOW_TILE ? 30 : 26;
+  tiles.classList.toggle('low', !wide && height < TILE);
+  const glyph = wide || height >= TILE ? 24 : 20;
   tiles.style.setProperty('--glyph', glyph + 'px');
   // Symbols and names line up across a row, whether a tile has a state line below its name or not.
   const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
   tiles.style.setProperty('--top', Math.max(4, (height - block) / 2).toFixed(1) + 'px');
   tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   tiles.style.gridAutoRows = Math.floor(height) + 'px';
-  return height;
 }
 
-// Gaps in the last row look unfinished: fewer, wider columns close them where the rows allow it.
-function balance({ columns, rows, free, room }) {
-  const tiles = $('shortcuts');
-  const count = tiles.querySelectorAll('.shortcut:not(:empty)').length;
-  if (!count || MODE === 'row') return;
-  const gaps = (width) => Math.ceil(count / width) * width - count;
-  let best = columns;
-  for (let width = columns - 1; width >= 2; width--) {
-    if (Math.ceil(count / width) <= rows && gaps(width) < gaps(best)) best = width;
-  }
-  if (best === columns) return;
-  const height = Math.min(TILE_MAX, (room - (Math.ceil(count / best) - 1) * 8) / Math.ceil(count / best));
-  setColumns(free, best, height);
-}
-
-// Room names that do not fit fall back to their first word ("Living" for "Living Room"); a name
-// that still does not fit, such as "Schlafzimmer", gets a little smaller before it would be cut off.
+// Low tiles have room for a second line of the name once their symbols get smaller.
 function shorten() {
   const overflows = (element) => element.scrollWidth > element.clientWidth;
-  for (const element of document.querySelectorAll('[data-room] .name')) {
-    const words = element.textContent.split(' ');
-    if (overflows(element) && words.length > 1) element.textContent = words[0];
-  }
-  // Low tiles have room for a second line once their symbols get smaller.
   const tiles = $('shortcuts');
+  // "All lights" where it fits, else "Lights".
+  const all = tiles.querySelector('[data-entity="all"] .name');
+  if (all && overflows(all)) all.textContent = T.lightsShort;
   if (tiles.classList.contains('low') && [...tiles.querySelectorAll('.name')].some(overflows)) {
     tiles.classList.add('two');
-    tiles.style.setProperty('--glyph', '24px');
-  }
-  for (const element of document.querySelectorAll('.shortcut .name')) {
-    let size = parseFloat(getComputedStyle(element).fontSize);
-    const clipped = () => overflows(element) || element.scrollHeight > element.clientHeight + 1;
-    while (clipped() && size > 9.5) element.style.fontSize = (size -= 0.5) + 'px';
+    tiles.style.setProperty('--glyph', '16px');
   }
 }
 
@@ -701,7 +671,6 @@ function render(ha) {
     $('note').hidden = false;
     $('note').textContent = T.nothingDetail;
   }
-  balance(grid);
   shorten();
 }
 
