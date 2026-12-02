@@ -132,17 +132,18 @@ body {
   [data-layout="column"] .info { align-items: center; gap: 8px; font-size: var(--label); }
   [data-layout="column"] .info .icon, [data-layout="column"] .info .ring { font-size: 16px; }
   [data-layout="square"] { grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
-  [data-layout="square"] .app { --size: 36px; }
   [data-layout="wide"] { grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
   [data-layout="wide"] .info { align-self: center; }
-  [data-layout="wide"] .app { --size: 44px; }
   [data-layout="tall"] { grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 12px; }
-  [data-layout="tall"] .app { --size: 36px; }
   [data-layout="large"], [data-layout="poster"] { grid-template: "date" auto "time" minmax(0, 1fr) "info" auto "apps" auto / 1fr; gap: 16px; }
   [data-layout="large"] .info, [data-layout="poster"] .info { flex-direction: row; gap: 16px; justify-content: flex-start; }
   [data-layout="large"] .info li, [data-layout="poster"] .info li { flex: none; }
   [data-layout="large"] .date, [data-layout="poster"] .date { font-size: var(--title); }
   [data-layout="large"] .app b, [data-layout="poster"] .app b { display: block; }
+  /* App buttons without names, as in one row: 40 dp circles that take taps over 48 dp, 12 dp from the
+     side and the bottom edge, at least 8 dp apart. */
+  [data-layout="square"] .apps, [data-layout="wide"] .apps, [data-layout="tall"] .apps { gap: 0; margin: 0 -8px -8px; }
+  [data-layout="square"] .app, [data-layout="wide"] .app, [data-layout="tall"] .app { --size: 40px; padding: 4px; }
 </style>
 </head>
 <body>
