@@ -25,7 +25,7 @@ html, body { margin: 0; height: 100%; }
 body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 .tile {
   position: relative; display: grid; place-items: center; place-self: center;
-  width: var(--size, 64px); height: var(--size, 64px); border-radius: 28px;
+  width: var(--size, 64px); height: var(--size, 64px); border-radius: var(--sys-widget-radius, 28px);
   background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); color: var(--symbol);
 }
 /* Material Symbols, filled, all in the same box: the same optical size. */
@@ -35,7 +35,7 @@ body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 .badge {
   position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 32%; height: 32%;
   border-radius: 50%; background: var(--badge); color: var(--on-badge);
-  font-size: calc(var(--size, 64px) * 0.18); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .badge svg { width: 64%; height: 64%; fill: currentColor; }
 </style>
