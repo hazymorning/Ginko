@@ -2,14 +2,21 @@
 
 ## [0.2.0] - 2026-12-01
 
-- New Tiles widget: app shortcuts that line up with your home screen grid.
-- Templates can read the home screen grid as `widget.grid`.
-- Cleaner built-in widgets: consistent spacing and corners, one icon style, solid backgrounds and larger touch targets.
-- Smart Home: room names in full, brightness or room temperature on the tiles, no more lamp colors.
-- Weather: the next hours at 2 × 2 and a clearer chart.
-- Clock & Apps and Next up: better layouts in one row and in small sizes.
-- Copies of the built-in widgets now get their updates too; edited ones show “New version” in the template list.
-- Editor: copy, paste from the clipboard, extra symbols for phone keyboards and auto-indent.
+### New
+
+- **Tiles widget** with clock, calendar, notes and weather.
+- **Copy and paste** in the editor.
+
+### Better
+
+- **Widgets** got reworked and look a lot cleaner.
+- **Smart Home** shows room temperatures and which lights are on.
+- **Weather** shows the next few hours in the small size.
+
+### Fixed
+
+- **Older widgets** now get the new design too.
+- **Long names** no longer get cut off.
 
 ## [0.1.0] - 2026-12-01
 
