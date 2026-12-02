@@ -99,16 +99,18 @@ body {
   .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
   .climate .outdoor .icon { color: var(--ink-soft); }
 
-  /* Tiles: 8 dp apart, corners of 16 dp (the widget's 28 less the 12 dp margin), filling the height below the status. */
-  .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; align-content: end; }
+  /* Tiles: 8 dp apart, corners of 16 dp (the widget's 28 less the 12 dp margin), filling the height below the status.
+     A tap counts 4 dp around a tile too, half the space to the next one: a transparent border, so a
+     tile 40 dp high still takes taps over 48 dp, as Android asks of touch targets. */
+  .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; margin: -4px; align-content: end; }
   .shortcut {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    min-width: 0; padding: 6px 8px; box-sizing: border-box; border-radius: var(--radius-inner);
-    background: var(--rest); color: var(--ink); overflow: hidden; text-align: center;
+    min-width: 0; padding: 6px 8px; box-sizing: border-box; border: 4px solid transparent; background-clip: padding-box;
+    border-radius: calc(var(--radius-inner) + 4px); background-color: var(--rest); color: var(--ink); overflow: hidden; text-align: center;
   }
   .shortcut:empty { display: none; }
   .shortcuts:not(.wide) .shortcut { justify-content: flex-start; padding-top: var(--top, 6px); }
-  .shortcut.on { background: var(--on); color: var(--on-ink); }
+  .shortcut.on { background-color: var(--on); color: var(--on-ink); }
   /* Symbols of 24 dp as in Google's widgets, without a disc: a tile that is on is filled in the accent,
      and how bright a lamp is stands in its state line. */
   .glyph {
@@ -601,7 +603,8 @@ function setColumns(columns, height, wide) {
   const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
   tiles.style.setProperty('--top', Math.max(4, (height - block) / 2).toFixed(1) + 'px');
   tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  tiles.style.gridAutoRows = Math.floor(height) + 'px';
+  // Rows hold the tiles with their 4 dp borders.
+  tiles.style.gridAutoRows = Math.floor(height) + 8 + 'px';
 }
 
 // Low tiles have room for a second line of the name once their symbols get smaller.
