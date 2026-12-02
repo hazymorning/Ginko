@@ -37,7 +37,6 @@ class ActionChoiceTest {
             assertThat(choice.effect).isEqualTo(ActionChoice.HomeAssistant.Effect.SHOW)
             assertThat(choice.attributes).containsExactly("data-entity" to "cover.x")
         }
-        // Home Assistant has no group.toggle; groups are only shown.
         assertThat(choice("group.downstairs").effect).isEqualTo(ActionChoice.HomeAssistant.Effect.SHOW)
         for (deviceClass in listOf("shutter", "blind", "awning", "curtain", "shade")) {
             assertThat(

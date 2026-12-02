@@ -10,11 +10,6 @@ import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.update.HomeAssistantActionWorker
 import io.github.hazymorning.ginko.update.RenderWorker
 
-/**
- * Receives taps that cannot go straight to an activity: `refresh`, `ha:` and actions that could
- * not be resolved. Work is handed to WorkManager as expedited work; hints are shown as a toast.
- * Also receives the launcher's report of a widget placed from within the app ([PinRequests]).
- */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val widgetId = intent.getIntExtra(EXTRA_WIDGET_ID, INVALID_WIDGET_ID)
@@ -31,8 +26,7 @@ class ActionReceiver : BroadcastReceiver() {
                     ) ?: return
                 val graph = context.graph
                 launchAsync(graph.scope) {
-                    // The approval may have been withdrawn since the widget was drawn (a reload
-                    // from the URL): then the tap only explains, and the new image asks first.
+                    // The approval may have been withdrawn since the widget was drawn.
                     val templateId = graph.widgets.record(widgetId)?.templateId
                     val permissions = templateId?.let { graph.templates.info(it) }?.permissions.orEmpty()
                     val taps = TapContext(templateId.orEmpty(), homeAssistantReady = true, permissions)
@@ -70,8 +64,7 @@ class ActionReceiver : BroadcastReceiver() {
                         message(context, hint, intent.getStringExtra(EXTRA_DETAIL)),
                         Toast.LENGTH_SHORT,
                     ).show()
-                // The app or handler may have been installed since the last render; the next tap then
-                // works. An invalid action or one that leads into this app stays as it is.
+                // Taps resolve at render time; the missing app may be installed now.
                 if (hint != Hint.INVALID_ACTION && hint != Hint.APP_INTERNAL) {
                     RenderWorker.enqueue(context, intArrayOf(widgetId), force = true)
                 }
@@ -89,7 +82,6 @@ class ActionReceiver : BroadcastReceiver() {
         Hint.APP_INTERNAL -> context.getString(R.string.hint_app_internal, detail)
     }
 
-    /** "Phone" for the role key "phone". */
     private fun roleName(context: Context, key: String?): String? =
         key?.let(AppRole::of)?.let { context.getString(it.label) } ?: key
 
@@ -120,7 +112,6 @@ class ActionReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_ENTITY, action.entityId)
                 .putExtra(EXTRA_DATA, action.data.toString())
 
-        /** One callback per template ([Intent.setIdentifier]), so two quick requests keep their templates apart. */
         fun pinned(context: Context, templateId: String): Intent = Intent(context, ActionReceiver::class.java)
             .setAction(ACTION_PINNED)
             .setIdentifier(templateId)

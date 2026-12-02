@@ -27,7 +27,6 @@ class SourceElementsTest {
         assertThat(annotated.html).contains("""<span data-ginko-src="1">""")
         assertThat(annotated.html).contains("""<p data-ginko-src="2" class="{{ 'a' if i else 'b' }}">""")
         assertThat(annotated.html).contains("""<img data-ginko-src="3" src="/app-icon/x"""")
-        // Only the markers were added.
         assertThat(annotated.html.replace(markers, "")).isEqualTo(source)
     }
 
@@ -78,11 +77,9 @@ class SourceElementsTest {
             .isEqualTo(
                 """<div class="tile" data-entity="sensor.power" data-action="app:com.example.energy" aria-label="Energy">""",
             )
-        // Without an action, removing the action removes what the element shows.
         assertThat(
             SourceElements.retag(shown, emptyList(), null),
         ).isEqualTo("""<div class="tile" aria-label="Power">""")
-        // A new entity replaces the old one.
         assertThat(SourceElements.retag(shown, listOf("data-entity" to "sensor.water"), "Water"))
             .isEqualTo("""<div class="tile" data-entity="sensor.water" aria-label="Water">""")
     }

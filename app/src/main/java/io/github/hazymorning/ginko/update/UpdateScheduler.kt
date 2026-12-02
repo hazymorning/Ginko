@@ -13,18 +13,12 @@ import io.github.hazymorning.ginko.widget.WidgetStore
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/**
- * Decides how widgets that need periodic updates (`widget-refresh` or Home Assistant content) are
- * kept current: the live service while it is allowed and enabled, otherwise WorkManager every
- * 15 minutes. Without such widgets, neither runs.
- */
 class UpdateScheduler(
     private val context: Context,
     private val widgets: WidgetStore,
     private val settings: SettingsStore,
     private val placedWidgetIds: () -> List<Int>,
 ) {
-    /** True after Android refused to start the live service from the background. */
     val liveServiceBlocked = MutableStateFlow(false)
 
     suspend fun reconcile() {
@@ -33,7 +27,7 @@ class UpdateScheduler(
             context.stopService(Intent(context, LiveUpdateService::class.java))
             return
         }
-        // The periodic work is a safety net; it skips its run while the live service is active.
+        // Safety net; skips its runs while the live service is active.
         val periodic =
             PeriodicWorkRequestBuilder<RenderWorker>(PERIODIC_MINUTES, TimeUnit.MINUTES)
                 .setInputData(workDataOf(RenderWorker.KEY_PERIODIC to true))
@@ -48,7 +42,6 @@ class UpdateScheduler(
         }
     }
 
-    /** Placed widgets whose template needs periodic updates. */
     suspend fun periodicWidgetIds(): List<Int> {
         val records = widgets.records()
         return placedWidgetIds().filter { records[it]?.periodic == true }
@@ -60,8 +53,6 @@ class UpdateScheduler(
                 ContextCompat.startForegroundService(context, Intent(context, LiveUpdateService::class.java))
                 false
             } catch (_: ForegroundServiceStartNotAllowedException) {
-                // Not allowed from the background without an exemption; the periodic work keeps the
-                // widgets current until the app is next opened. The settings screen explains this.
                 true
             }
     }
@@ -69,7 +60,7 @@ class UpdateScheduler(
     private companion object {
         const val PERIODIC_WORK = "periodic-refresh"
 
-        /** The shortest interval WorkManager allows for periodic work. */
+        /** WorkManager's minimum. */
         const val PERIODIC_MINUTES = 15L
     }
 }

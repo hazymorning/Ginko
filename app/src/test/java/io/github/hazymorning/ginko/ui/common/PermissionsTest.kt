@@ -10,7 +10,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
-/** How the app lists what a template is allowed, on Robolectric's Android. */
 @RunWith(AndroidJUnit4::class)
 class PermissionsTest {
     private fun shown(permission: String): String {

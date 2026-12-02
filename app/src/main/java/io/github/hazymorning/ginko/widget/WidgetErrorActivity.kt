@@ -19,11 +19,6 @@ import io.github.hazymorning.ginko.ui.MainActivity
 import io.github.hazymorning.ginko.ui.theme.GinkoTheme
 import io.github.hazymorning.ginko.update.RenderWorker
 
-/**
- * What a tap on a widget's error badge shows: the error in plain words, with trying again as the
- * first choice, the Home Assistant settings when the error comes from there, and the template in
- * the editor for everything else. Started only by the app's own PendingIntents; not exported.
- */
 class WidgetErrorActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +57,7 @@ class WidgetErrorActivity : ComponentActivity() {
         }
     }
 
-    /** In the app's own task: this dialog runs in a task of its own, which would get a second app. */
+    /** NEW_TASK puts it in the app's task, not this dialog's own. */
     private fun open(intent: Intent) {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()

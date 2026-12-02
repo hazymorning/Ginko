@@ -13,7 +13,7 @@ class ActionIntentsTest {
     fun `a tap may start another app's activity`() {
         assertThat(ActionIntents.refusal("com.android.chrome", ownPackage, Hint.NO_APP_FOR_LINK)).isNull()
         assertThat(ActionIntents.refusal("com.google.android.deskclock", ownPackage, Hint.NO_APP_FOR_INTENT)).isNull()
-        // The system's chooser when several apps take the intent.
+        // "android" is the system chooser.
         assertThat(ActionIntents.refusal("android", ownPackage, Hint.NO_APP_FOR_INTENT)).isNull()
     }
 
@@ -47,7 +47,6 @@ class ActionIntentsTest {
         assertThat(ActionIntents.homeAssistantRoute(kitchen, taps(approval))).isEqualTo(ActionIntents.HaRoute.DIRECT)
         assertThat(ActionIntents.homeAssistantRoute(call("light", "toggle", "light.garden"), taps(approval)))
             .isEqualTo(ActionIntents.HaRoute.CONFIRM)
-        // An approval of the service on any entity is none.
         assertThat(ActionIntents.homeAssistantRoute(kitchen, taps("ha-action:light.toggle")))
             .isEqualTo(ActionIntents.HaRoute.CONFIRM)
         assertThat(ActionIntents.homeAssistantRoute(kitchen, taps(approval, ready = false)))
@@ -77,7 +76,6 @@ class ActionIntentsTest {
             ),
         )
             .isEqualTo(ActionIntents.HaRoute.CONFIRM)
-        // The element's entity takes the place of the data's.
         val overridden =
             WidgetAction.CallHomeAssistant(
                 "light",
@@ -100,7 +98,6 @@ class ActionIntentsTest {
         val approval = heating("""{"temperature": 20.5}""").approvalKey!!
         assertThat(ActionIntents.homeAssistantRoute(heating("""{"temperature": 21}"""), taps(approval)))
             .isEqualTo(ActionIntents.HaRoute.DIRECT)
-        // Other data still belongs to the approval.
         val heatingMode = heating("""{"temperature": 21, "hvac_mode": "heat"}""")
         assertThat(ActionIntents.homeAssistantRoute(heatingMode, taps(approval)))
             .isEqualTo(ActionIntents.HaRoute.CONFIRM)

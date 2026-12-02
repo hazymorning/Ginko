@@ -6,11 +6,6 @@ import android.content.Intent
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.widget.launchAsync
 
-/**
- * System events after which every widget is rendered again: reboot and app update (also starting
- * the live service again), clock, time zone and language changes, and an uninstalled app (taps
- * on its `app:` elements must now show a hint).
- */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {

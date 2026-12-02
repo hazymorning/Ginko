@@ -22,7 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** GitHub answers from memory; "installing" hands the file to the test. */
 class UpdateControllerTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -68,7 +67,6 @@ class UpdateControllerTest {
             listOf(
                 "https://example.com/ginko.apk",
                 "http://github.com/hazymorning/Ginko/releases/download/v0.2.0/ginko-0.2.0.apk",
-                // Its text starts as Ginko's releases do; resolved, it is another repository's.
                 "$RELEASES../../../../evil/r/releases/download/v1/x.apk",
             )
         for (url in elsewhere) {

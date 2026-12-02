@@ -9,10 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * Files as released versions wrote them must keep reading: a change of the stored fields that
- * breaks one of these fails here, not on users' phones. Fields at their default are not written.
- */
+/** Files as released versions wrote them; add cases, never edit these. */
 class StoredDataTest {
     @Test
     fun `templates json reads with few fields and with all of them`() {

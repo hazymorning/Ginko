@@ -16,12 +16,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** Unsaved code when Android ends the app in the background, on Robolectric's Android. */
 @RunWith(AndroidJUnit4::class)
 class EditorViewModelTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
 
-    /** Lets the main thread work without moving its clock, so the preview's delay never ends. */
+    /** Never advances the main clock, so the preview's delay never ends. */
     private fun waitFor(condition: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
         while (!condition()) {
@@ -42,7 +41,6 @@ class EditorViewModelTest {
     private fun editor(templateId: String, state: SavedStateHandle) =
         EditorViewModel(application, state, templateId, null).also { editor -> waitFor { editor.loaded } }
 
-    /** What Android keeps of the editor's state when it ends the process, and hands back after. */
     private fun afterProcessDeath(state: SavedStateHandle): SavedStateHandle =
         SavedStateHandle.createHandle(state.savedStateProvider().saveState(), null)
 
@@ -73,11 +71,9 @@ class EditorViewModelTest {
     fun `allowing what a template needs sticks, also when the editor reads the template again right after`() {
         val id = template("<script>show(widget.weather)</script>")
         val editor = editor(id, SavedStateHandle())
-        // The preview starts after a pause in typing; this template stops before rendering, as it lacks a permission.
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
         waitFor { editor.missingPermissions.isNotEmpty() }
         editor.allowRequested()
-        // As when the editor comes back from Android's question, before the permission is written.
         editor.reloadIfUnchanged()
         waitFor { stored(id).contains(TemplatePermissions.LOCATION) }
         shadowOf(Looper.getMainLooper()).idle()

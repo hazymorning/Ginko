@@ -4,10 +4,7 @@ import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 
-/**
- * The app for Robolectric tests (robolectric.properties), which starts no app startup providers:
- * WorkManager is set up first, running work at once, before the app schedules any.
- */
+/** Robolectric skips startup providers: WorkManager is set up here first. */
 class TestApp : GinkoApp() {
     override fun onCreate() {
         WorkManagerTestInitHelper.initializeTestWorkManager(

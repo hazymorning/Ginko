@@ -18,14 +18,12 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Test
 
-/** "All lights off" keeps the lights that are on, so that the next tap can bring them back. */
 class HaActionsTest {
     private data class Request(val path: String, val body: String)
 
     private val requests = CopyOnWriteArrayList<Request>()
     private val connections = CopyOnWriteArrayList<Socket>()
 
-    /** How the server answers a path: status and body; every action succeeds unless set otherwise. */
     @Volatile
     private var answers: (String) -> Pair<Int, String> = { 200 to "[]" }
 
@@ -58,7 +56,6 @@ class HaActionsTest {
     fun stop() {
         server.close()
         acceptor.join(5_000)
-        // Kept connections would otherwise wait for another request.
         connections.forEach(Socket::close)
     }
 
@@ -145,7 +142,6 @@ class HaActionsTest {
         assertThat(HaActions.lightsOf("""{"light.a": "on"}""")).isEmpty()
     }
 
-    /** Answers each request on a kept connection with [answers] and records it, until the connection closes. */
     private fun serve(socket: Socket) {
         try {
             socket.use {

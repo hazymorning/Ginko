@@ -15,7 +15,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import org.junit.Test
 
-/** `/ha/` paths of a template: the token never goes anywhere but the configured server. */
 class HaClientTest {
     private val anyNetwork = LocalNetwork(enforced = false) { true }
     private val client = HaClient(HaHttp(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()), anyNetwork)
@@ -78,8 +77,6 @@ class HaClientTest {
             }
         val home = connection("http://127.0.0.1:${server.localPort}/")
         runBlocking {
-            // A render or lookup leaves its connection open; an action that reused it would be sent
-            // again when that connection breaks.
             client.state(home, "light.a")
             client.callService(home, "lock", "open", JsonObject(emptyMap()))
         }
@@ -88,7 +85,6 @@ class HaClientTest {
         assertThat(actions.get()).isEqualTo(1)
     }
 
-    /** Answers lookups on a kept connection and drops it after reading an action, as a lost network would. */
     private fun serve(socket: Socket, actions: AtomicInteger): Unit = socket.use {
         val input = socket.getInputStream().bufferedReader()
         while (true) {

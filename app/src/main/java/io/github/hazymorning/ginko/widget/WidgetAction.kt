@@ -12,11 +12,9 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** What a tap on an element with `data-action` does. */
 sealed interface WidgetAction {
     data class OpenApp(val packageName: String) : WidgetAction
 
-    /** `app:@phone` and the other roles: the device's default app, see [DefaultApps]. */
     data class OpenDefaultApp(val role: AppRole) : WidgetAction
 
     data class OpenUri(val uri: String) : WidgetAction
@@ -37,20 +35,13 @@ sealed interface WidgetAction {
         val entityId: String?,
         val data: JsonObject,
     ) : WidgetAction {
-        /** What Home Assistant gets: [data], with [entityId] as its `entity_id`. */
         val callData: JsonObject get() = HaActionPolicy.callData(entityId, data)
 
-        /** Null if Home Assistant could read them differently from the app; the parser rejects such actions. */
         val targets: HaTargets? get() = HaTargets.of(callData)
 
-        /** The permission that lets a tap run this call (a stepper's with any value); null if it asks on every tap. */
         val approvalKey: String? get() = HaActionPolicy.approvalKey(domain, service, callData)
 
         companion object {
-            /**
-             * The action as [ActionReceiver], [HaActionActivity] and the worker carry it, its parts as
-             * strings; null unless it is one the parser accepts.
-             */
             fun of(domain: String, service: String, entityId: String?, data: String): CallHomeAssistant? = try {
                 (Json.parseToJsonElement(data) as? JsonObject)
                     ?.let { CallHomeAssistant(domain, service, entityId, it) }
@@ -62,7 +53,6 @@ sealed interface WidgetAction {
     }
 }
 
-/** Extras from `data-intent-extras`: only JSON strings, numbers and booleans are allowed. */
 sealed interface IntentExtra {
     data class Text(val value: String) : IntentExtra
 
@@ -84,43 +74,33 @@ sealed interface ActionProblem {
 
     data object MissingTarget : ActionProblem
 
-    /** `app:@<name>` with a [name] that is not one of the [AppRole]s. */
     data class UnknownAppRole(val name: String) : ActionProblem
 
     data object UriWithoutScheme : ActionProblem
 
-    /** `file:` URIs: Android refuses to hand them to other apps. */
     data object FileUri : ActionProblem
 
     data object MissingIntentAction : ActionProblem
 
     data object ClassWithoutPackage : ActionProblem
 
-    /** [attribute] is not a JSON object of the allowed value types. */
     data class InvalidJson(val attribute: String) : ActionProblem
 
     data object InvalidHomeAssistantService : ActionProblem
 
-    /** Targets other than ids ([HaTargets.of]), which Home Assistant could read differently from the app. */
     data object InvalidHomeAssistantTarget : ActionProblem
 
-    /** The action's attributes together exceed [limitBytes] (UTF-8). */
     data class TooLarge(val limitBytes: Int) : ActionProblem
 }
 
-/** Parses the `data-*` attributes of one element (keys as in `element.dataset`). */
+/** Parses an element's `data-*` attributes, keyed as in `element.dataset`. */
 object ActionParser {
-    /** A scheme is enough: "sms:" opens the messaging app without a recipient. */
     private val uriWithScheme = Regex("""^[A-Za-z][A-Za-z0-9+.\-]*:.*""")
     private val haService = Regex("""^([a-z0-9_]+)\.([a-z0-9_]+)$""")
 
-    /**
-     * Upper limit for the attributes one action uses. They travel in intents, PendingIntents and
-     * WorkManager data (at most 10 KiB, where a character can take up to 6 bytes).
-     */
+    /** WorkManager Data holds 10 KiB, and a character can take 6 bytes. */
     const val MAX_ACTION_BYTES = 4096
 
-    /** Longer actions are shortened in hints and warnings. */
     private const val MAX_SHOWN_CHARS = 80
 
     private val ACTION_KEYS =
@@ -183,7 +163,6 @@ object ActionParser {
             action = action,
             data = intentData,
             packageName = packageName,
-            // Relative class names (".MainActivity") are resolved against the package.
             className = className?.let { if (it.startsWith('.')) packageName + it else it },
             extras = jsonObject(data["intentExtras"], "data-intent-extras").mapValues { (_, value) -> extra(value) },
         )
@@ -214,8 +193,7 @@ object ActionParser {
                 data = jsonObject(data["data"], "data-data"),
             )
         if (action.targets == null) throw Rejected(ActionProblem.InvalidHomeAssistantTarget)
-        // The tap hands the action to WorkManager with the data serialized again, where control
-        // characters grow to six bytes each ("\u0001"); the limit applies to that form.
+        // Re-serialized for WorkManager, control characters take six bytes.
         val transported =
             listOf(action.domain, action.service, action.entityId.orEmpty(), action.data.toString())
                 .sumOf { it.encodeToByteArray().size }

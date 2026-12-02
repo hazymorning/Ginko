@@ -41,10 +41,8 @@ class JinjaRegionTest {
             .isEqualTo(Triple("<p>", "\n  {%- if a %}a{% endif %}", "\n</p>"))
         assertThat(parts("<p>\n  {% if a %}a{% endif -%}\n</p>"))
             .isEqualTo(Triple("<p>\n  ", "{% if a %}a{% endif -%}\n", "</p>"))
-        // Inside the region it is Jinja's business; without it the whitespace stays.
         assertThat(parts("<p> {{ a }} {{- b -}} {{ c }} </p>"))
             .isEqualTo(Triple("<p> ", "{{ a }} {{- b -}} {{ c }}", " </p>"))
-        // Jinja decides: {#-#} removes only the whitespace before it, a -}} after the last marker is text.
         assertThat(parts("<p>{{ a }} {#-#} b</p>")).isEqualTo(Triple("<p>", "{{ a }} {#-#} ", "b</p>"))
         assertThat(parts("<p>{{ a }}</p><p>a -}} b</p>")).isEqualTo(Triple("<p>", "{{ a }}</p><p>a -}} ", "b</p>"))
         // U+0085 is whitespace to Jinja, not to Char.isWhitespace().
@@ -86,7 +84,6 @@ class JinjaRegionTest {
     fun `Home Assistant renders the region with autoescape and its result goes back between prefix and suffix`() {
         val jinja = checkNotNull(JinjaRegion.of("<p>\n  {% if a %} an{% endif %}\n</p>"))
         assertThat(jinja.request).isEqualTo("|{% autoescape true %}{% if a %} an{% endif %}{% endautoescape %}|")
-        // Home Assistant trims what it renders; the space the region produced stays.
         assertThat(jinja.splice("| an|")).isEqualTo("<p>\n   an\n</p>")
         assertThat(checkNotNull(JinjaRegion.of("<p>\n  {{- a -}}\n</p>")).splice("|A|")).isEqualTo("<p>A</p>")
     }

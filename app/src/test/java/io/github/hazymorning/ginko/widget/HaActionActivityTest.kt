@@ -24,7 +24,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** The question before a Home Assistant action runs, on Robolectric's Android. */
 @RunWith(AndroidJUnit4::class)
 class HaActionActivityTest {
     @get:Rule
@@ -34,7 +33,7 @@ class HaActionActivityTest {
     private var scenario: ActivityScenario<HaActionActivity>? = null
 
     private fun ask(domain: String, service: String, entity: String, data: String = "{}") {
-        // A normal permission, which Android grants at installation and Robolectric does not.
+        // Granted at install on devices, but not by Robolectric.
         shadowOf(context as Application).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
         val action = WidgetAction.CallHomeAssistant(domain, service, entity, Json.parseToJsonElement(data).jsonObject)
         scenario = ActivityScenario.launch(HaActionActivity.intent(context, 7, "template", action))
@@ -62,7 +61,6 @@ class HaActionActivityTest {
         compose.onNodeWithText(text(R.string.ha_confirm_entity).format("light.kitchen")).assertExists()
         compose.onNodeWithText(text(R.string.ha_confirm_remember)).assertExists()
         compose.onNodeWithText(text(R.string.ha_confirm_any_temperature)).assertDoesNotExist()
-        // The second tap of a double tap on the widget lands here: nothing runs yet.
         compose.onNodeWithText(text(R.string.ha_confirm_run)).assertIsNotEnabled()
         compose.mainClock.advanceTimeBy(600)
         val run = compose.onNodeWithText(text(R.string.ha_confirm_run)).assertIsEnabled()
@@ -103,7 +101,6 @@ class HaActionActivityTest {
 
     @Test
     fun `a cover that cannot be looked up is not offered to be allowed`() {
-        // Home Assistant is not set up here, so the cover's device class stays unknown.
         ask("cover", "open_cover", "cover.garage")
         compose.onNodeWithText(text(R.string.ha_confirm_unchecked)).assertExists()
         compose.onNodeWithText(text(R.string.ha_confirm_remember)).assertDoesNotExist()

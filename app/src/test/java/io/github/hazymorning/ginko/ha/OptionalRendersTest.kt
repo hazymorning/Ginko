@@ -66,12 +66,10 @@ class OptionalRendersTest {
         renders.rendered("a", quarter)
         renders.rendered("b", quarter)
         renders.rendered("c", quarter)
-        // Using "a" makes "b" the oldest.
         assertThat(renders.fallback("a", unreachable).homeAssistant).isTrue()
         renders.rendered("d", quarter)
         assertThat(renders.fallback("b", unreachable).homeAssistant).isFalse()
         for (kept in listOf("a", "c", "d")) assertThat(renders.fallback(kept, unreachable).homeAssistant).isTrue()
-        // Larger than all of the memory: not kept at all.
         renders.rendered("huge", "x".repeat(OptionalRenders.MAX_CHARS.toInt()))
         assertThat(renders.fallback("huge", unreachable).homeAssistant).isFalse()
     }

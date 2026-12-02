@@ -19,7 +19,6 @@ class WidgetProvider : AppWidgetProvider() {
             .toList()
     }
 
-    // Called after boot and app updates (and for widgets placed without configuration).
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         RenderWorker.enqueue(context, appWidgetIds, force = true)
     }
@@ -30,8 +29,7 @@ class WidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        // The sizes are part of the render inputs; unchanged ones need no render. The others too:
-        // a new size can tell more about the home screen grid, which tiles follow.
+        // All widgets: a new size can refine the grid that tiles follow.
         RenderWorker.enqueue(context, placedWidgetIds(context).plus(appWidgetId).distinct().toIntArray(), force = false)
     }
 
@@ -44,7 +42,6 @@ class WidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** Widgets restored from a backup get new ids; their bindings move along. */
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
         val graph = context.graph
         launchAsync(graph.scope) {
@@ -57,7 +54,6 @@ class WidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** Runs suspending work from a receiver, keeping the broadcast alive until it is done. */
 fun BroadcastReceiver.launchAsync(scope: CoroutineScope, block: suspend () -> Unit) {
     val pending = goAsync()
     scope.launch {

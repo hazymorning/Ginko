@@ -18,18 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/**
- * Runs a `ha:` tap: calls the action in Home Assistant, then, without live updates, renders the
- * widget again after about 0.5, 2 and 5 seconds until its result changed. A tap that did not ask
- * first runs only if the template still has the approval and the policy still allows it
- * ([HaActionPolicy]); for covers and scenes that is decided here, right before the call, from what
- * Home Assistant says about them.
- */
 class HomeAssistantActionWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        // Work that was cut off and runs again may have reached Home Assistant already: a second
-        // call could repeat a confirmed unlock much later, or switch a light back off.
+        // No retries: a cut-off attempt may have reached Home Assistant.
         if (runAttemptCount > 0) return Result.success()
         val graph = applicationContext.graph
         val widgetId = inputData.getInt(KEY_WIDGET_ID, 0)
@@ -65,11 +57,9 @@ class HomeAssistantActionWorker(context: Context, parameters: WorkerParameters) 
 
     private enum class Refusal { MUST_ASK, UNCHECKED }
 
-    /** Why a tap that did not ask may not run [action] now, or null if it may. */
     private suspend fun refusal(templateId: String?, action: WidgetAction.CallHomeAssistant): Refusal? {
         val graph = applicationContext.graph
         val key = action.approvalKey ?: return Refusal.MUST_ASK
-        // Taken back since the tap, perhaps while this work waited for its turn.
         val granted = templateId?.let { graph.templates.info(it) }?.permissions.orEmpty()
         if (key !in granted) return Refusal.MUST_ASK
         val inspection = HaActionPolicy.inspect(action.callData, graph.homeAssistant::inspected)
@@ -80,11 +70,6 @@ class HomeAssistantActionWorker(context: Context, parameters: WorkerParameters) 
         }
     }
 
-    /**
-     * A direct tap reached a call that must ask, for example on a cover that has become a garage
-     * door, or a scene that now unlocks the door: the template loses that approval, and its widgets
-     * are drawn again so the next tap asks.
-     */
     private suspend fun refuse(templateId: String?, action: WidgetAction.CallHomeAssistant) {
         toast(applicationContext.getString(R.string.hint_action_needs_confirmation))
         val key = action.approvalKey
@@ -99,7 +84,6 @@ class HomeAssistantActionWorker(context: Context, parameters: WorkerParameters) 
         val graph = applicationContext.graph
         for (wait in FOLLOW_UP_DELAYS_MILLIS) {
             delay(wait)
-            // The user waits for the result of the tap: not the long interval between renders.
             graph.updater.update(listOf(widgetId), force = false, urgent = true)
             if (graph.updater.shownHash(widgetId) != before) return
         }
@@ -114,10 +98,9 @@ class HomeAssistantActionWorker(context: Context, parameters: WorkerParameters) 
         private const val KEY_DATA = "data"
         private const val KEY_CONFIRMED = "confirmed"
 
-        /** Waits between follow-up renders: renders happen about 0.5, 2 and 5 seconds after the call. */
+        /** Cumulative: renders about 0.5, 2 and 5 s after the call. */
         private val FOLLOW_UP_DELAYS_MILLIS = longArrayOf(500, 1_500, 3_000)
 
-        /** [confirmed]: the user confirmed this tap ([io.github.hazymorning.ginko.widget.HaActionActivity]). */
         fun enqueue(
             context: Context,
             widgetId: Int,

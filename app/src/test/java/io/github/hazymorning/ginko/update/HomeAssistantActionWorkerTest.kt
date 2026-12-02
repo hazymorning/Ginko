@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
 
-/** What a widget tap's work does before it calls Home Assistant, on Robolectric's Android. */
 @RunWith(AndroidJUnit4::class)
 class HomeAssistantActionWorkerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -28,7 +27,7 @@ class HomeAssistantActionWorkerTest {
     private fun call(domain: String, service: String, entity: String) =
         WidgetAction.CallHomeAssistant(domain, service, entity, JsonObject(emptyMap()))
 
-    /** Waits for [future] on the test's thread, Robolectric's main one, which the app's work also needs. */
+    /** The test thread is the main thread, which the work also needs. */
     private fun <T> await(future: Future<T>): T {
         while (!future.isDone) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
         return future.get()
@@ -47,7 +46,6 @@ class HomeAssistantActionWorkerTest {
         info.id
     }
 
-    /** Runs the work as WorkManager would. */
     private fun work(templateId: String, action: WidgetAction.CallHomeAssistant, confirmed: Boolean, attempt: Int = 0) =
         await(
             TestListenableWorkerBuilder<HomeAssistantActionWorker>(context)
@@ -81,7 +79,6 @@ class HomeAssistantActionWorkerTest {
         val blinds = call("cover", "open_cover", "cover.living_room")
         val approval = blinds.approvalKey!!
         val templateId = template(approval)
-        // Home Assistant is not set up here, so the cover's device class cannot be looked up.
         work(templateId, blinds, confirmed = false)
         assertThat(ShadowToast.getTextOfLatestToast()).isEqualTo(context.getString(R.string.hint_action_unchecked))
         assertThat(permissions(templateId)).contains(approval)
@@ -90,7 +87,7 @@ class HomeAssistantActionWorkerTest {
     @Test
     fun `a confirmed tap calls Home Assistant`() {
         work(template(), call("lock", "unlock", "lock.front_door"), confirmed = true)
-        // Not set up here: the call fails, and says so.
+        // Home Assistant is not set up, so the call fails.
         assertThat(
             ShadowToast.getTextOfLatestToast(),
         ).startsWith(context.getString(R.string.ha_action_failed, "").trim())

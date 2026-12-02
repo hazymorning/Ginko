@@ -18,24 +18,14 @@ import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.widget.BitmapBudget
 import io.github.hazymorning.ginko.widget.WidgetFrame
 
-/** The images of one widget: every size the launcher may show it at, within Android's bitmap budget. */
 class FrameRenderer(private val context: Context, private val renderer: WidgetRenderer) {
     sealed interface Result {
-        data class Rendered(
-            val frames: List<WidgetFrame>,
-            /** Permissions the page tried to use without having them. */
-            val blocked: Set<String>,
-        ) : Result
+        data class Rendered(val frames: List<WidgetFrame>, val blocked: Set<String>) : Result
 
         data class Failed(val message: String) : Result
     }
 
-    /**
-     * Renders every size, in the current theme and, with [bothThemes], the other one too, so the
-     * launcher switches at once when night mode changes. Templates that are drawn again every minute
-     * while the live service runs need only the current theme: a change of night mode renders them
-     * anew right away (see GinkoApp), which halves the work of every minute.
-     */
+    /** Without [bothThemes], GinkoApp must re-render on night mode changes. */
     suspend fun render(
         document: HaDocument,
         sizes: List<WidgetSize>,

@@ -23,7 +23,6 @@ class HaHttpTest {
     private val token = "secret-token"
     private val anyNetwork = LocalNetwork(enforced = false) { true }
 
-    /** Resolves only the given names, without asking a real DNS server. */
     private fun dns(vararg entries: Pair<String, String>) = Dns { host ->
         entries.filter { it.first == host }.map { InetAddress.getByName(it.second) }.ifEmpty {
             throw UnknownHostException(host)
@@ -95,7 +94,7 @@ class HaHttpTest {
     @Test
     fun `the WebSocket API follows the same rule`() = runTest {
         val http = clients(dns("ha.example" to "203.0.113.7"))
-        // Real time for the handshake timeout: the answer comes from OkHttp's threads.
+        // Real time: OkHttp answers on its own threads.
         val result =
             withContext(Dispatchers.Default) {
                 HaSocket.open(http, anyNetwork, HaConnection("http://ha.example:8123/".toHttpUrl(), token), this)

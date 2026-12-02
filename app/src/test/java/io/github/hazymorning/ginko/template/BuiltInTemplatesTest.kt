@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 
-/** What the app relies on in the Smart Home card it ships. */
 class BuiltInTemplatesTest {
     private val home = File("src/main/assets/templates/home.html").readText()
 

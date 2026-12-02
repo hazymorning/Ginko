@@ -15,7 +15,6 @@ import org.junit.Test
 class OpenMeteoTest {
     private val berlin = Place("Berlin", 52.52, 13.41, "Berlin, Germany")
 
-    /** An answer in the shape Open-Meteo documents, local times without offset (timezone=auto). */
     private val answer: String by lazy {
         val hours =
             (0 until 48).map {
@@ -143,7 +142,7 @@ class OpenMeteoTest {
                 .jsonObject["time"]!!
                 .jsonPrimitive.content,
         ).isEqualTo("2026-11-29T09:00:00+01:00")
-        // Only the downloaded hours remain (until the end of the 29th).
+        // 09:00 to 23:00, the last downloaded hour.
         assertThat(hourly).hasSize(15)
         assertThat(
             hourly

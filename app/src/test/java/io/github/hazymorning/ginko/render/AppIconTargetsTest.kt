@@ -57,7 +57,6 @@ class AppIconTargetsTest {
                 charging = false,
                 nextAlarm = null,
             )
-        // What the session serves: the template behind the app's own head block.
         val document = PageDocument.compose(clock, device, WidgetSize(250f, 110f), false, false, emptyMap(), 1)
         assertThat(AppIconTargets.of(document)).containsExactly("@phone", "@messages", "@camera", "@browser")
     }

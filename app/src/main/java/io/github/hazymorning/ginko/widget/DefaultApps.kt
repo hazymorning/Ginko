@@ -9,15 +9,9 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import androidx.core.net.toUri
 
-/**
- * The package of the device's default app for each [AppRole]: the app the user chose, otherwise
- * the first app that handles the role's intent. Relies on the app's visibility of all packages
- * (QUERY_ALL_PACKAGES). Asks the package manager each time, so a new default counts at once.
- */
 class DefaultApps(private val context: Context) {
     private val packageManager: PackageManager = context.packageManager
 
-    /** Null if no app on the device fills [role]. */
     fun packageFor(role: AppRole): String? = when (role) {
         AppRole.PHONE -> defaultDialer() ?: resolve(Intent(Intent.ACTION_DIAL))
 
@@ -34,7 +28,6 @@ class DefaultApps(private val context: Context) {
     }
 
     private fun defaultDialer(): String? {
-        // Since API 33 telecom is a device feature of its own; without it there is no dialer to ask.
         val telecom =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 packageManager.hasSystemFeature(PackageManager.FEATURE_TELECOM)
@@ -48,13 +41,10 @@ class DefaultApps(private val context: Context) {
     }
 
     companion object {
-        /** Browsers handle every https address; no app can be verified for example.com. */
+        /** No app can verify links for example.com, so only browsers take it. */
         private const val BROWSER_PROBE = "https://example.com/"
 
-        /**
-         * The intent's default handler, or the first candidate if the user chose none: Android then
-         * resolves to its chooser, whose package is not among the candidates.
-         */
+        /** With no default, Android resolves to its chooser, not a candidate. */
         fun choose(resolved: String?, candidates: List<String>): String? =
             resolved?.takeIf { it in candidates } ?: candidates.firstOrNull()
     }

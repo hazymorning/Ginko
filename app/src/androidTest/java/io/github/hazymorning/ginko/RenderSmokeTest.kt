@@ -23,10 +23,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Renders a fixed template from a worker, without any activity, through the real pipeline
- * (virtual display, presentation, WebView) and checks the image, a tap area and the RemoteViews.
- */
 @RunWith(AndroidJUnit4::class)
 class RenderSmokeTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -44,11 +40,9 @@ class RenderSmokeTest {
 
         assertThat(bitmap.width).isEqualTo(px(WIDTH_DP))
         assertThat(bitmap.height).isEqualTo(px(HEIGHT_DP))
-        // The script ran with widget data and turned the box green; the second element stays blue.
-        // This render opens a new session, so it also checks that the page starts at the widget's size.
+        // Green only if the script saw widget data and the widget's page size.
         assertColor(bitmap.getPixel(px(35f), px(35f)), Color.rgb(0, 128, 0))
         assertColor(bitmap.getPixel(px(90f), px(40f)), Color.rgb(0, 0, 255))
-        // The page background is transparent.
         assertThat(Color.alpha(bitmap.getPixel(1, bitmap.height - 2))).isEqualTo(0)
 
         val hotspots = Hotspot.from(success.elements)
@@ -116,7 +110,7 @@ class RenderSmokeTest {
         const val SMOKE_WIDGET_ID = 4711
         const val COLOR_TOLERANCE = 8
 
-        /** Its second element opens [packageName], which must be installed: the app under test itself. */
+        /** [packageName] must be installed for the app tap to resolve. */
         fun template(packageName: String) =
             """
             <!DOCTYPE html>

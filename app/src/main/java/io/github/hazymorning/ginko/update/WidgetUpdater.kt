@@ -39,12 +39,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Renders placed widgets and pushes the result to the launcher. */
 class WidgetUpdater(
     private val context: Context,
     private val frameRenderer: FrameRenderer,
     private val templates: TemplateRepository,
-    /** Template changes of an app update; nothing renders before they are done. */
     private val templatesPrepared: Deferred<*>,
     private val widgets: WidgetStore,
     private val snapshots: SnapshotStore,
@@ -61,51 +59,28 @@ class WidgetUpdater(
                 widgetId,
                 force,
             ->
-            // Reading, packing bitmaps and pushing them stay off the main thread; the renderer
-            // moves only the WebView work there.
             withContext(Dispatchers.Default) {
                 try {
                     updateNow(widgetId, force)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (unexpected: RuntimeException) {
-                    // A fault of the app itself: the widget says so and the editor shows what failed,
-                    // instead of the widget waiting forever or the live service ending with the process.
+                    // An app bug: show it rather than hang the widget or end the process.
                     showFault(widgetId, unexpected)
                 }
             }
         }
 
-    /** What each widget shows, kept in memory so that not every update writes to storage. */
     private val shown = ConcurrentHashMap<Int, Shown>()
 
-    private class Shown(
-        val hash: String,
-        /** Hash of the inputs except the time: a snapshot with another key is outdated. */
-        val storedKey: String,
-        val storedAt: Long,
-        /** Whether the stored hash is this one; otherwise it was cleared, so a new process renders. */
-        val storedHashCurrent: Boolean,
-    )
+    private class Shown(val hash: String, val storedKey: String, val storedAt: Long, val storedHashCurrent: Boolean)
 
-    /** The last error per widget, until the next successful render. */
     private val failures = ConcurrentHashMap<Int, Failure>()
 
-    private class Failure(
-        /** What failed, without details that differ between attempts (ports, durations). */
-        val kind: String,
-        val at: Long,
-        val count: Int,
-    )
+    private class Failure(val kind: String, val at: Long, val count: Int)
 
     fun placedWidgetIds(): List<Int> = WidgetProvider.placedWidgetIds(context)
 
-    /**
-     * Updates the widgets; with [force] they are rendered even if nothing changed, [urgent] ones
-     * soon after a previous render (someone waits for the result). A [tick] (the live service's
-     * minute) skips widgets whose last updates failed for a while, so an unreachable server is not
-     * asked every minute.
-     */
     suspend fun update(widgetIds: Collection<Int>, force: Boolean, tick: Boolean = false, urgent: Boolean = force) =
         coroutineScope {
             widgetIds
@@ -128,7 +103,6 @@ class WidgetUpdater(
             showMessage(widgetId, context.getString(R.string.widget_needs_permission), permissionTap(widgetId, info.id))
             return
         }
-        // A template that uses Home Assistant only optionally shows without it: no message, no badge.
         val rendered = homeAssistant.document(source, features, permissions.homeAssistant, retryNow = force)
         val document =
             when (rendered) {
@@ -148,7 +122,7 @@ class WidgetUpdater(
         val data = widgetData.forTemplate(features, permissions, userAsked = force)
         val options = manager.getAppWidgetOptions(widgetId)
         val sizes = WidgetSizes.from(options).ifEmpty { listOfNotNull(defaultSize(widgetId)) }
-        // No sizes and no provider info: the widget was removed while this update waited.
+        // The widget was removed while this update waited.
         if (sizes.isEmpty()) return
         val night = isNight()
         val bothThemes = features.themed && !(features.needsPeriodicUpdates && LiveUpdateService.running)
@@ -170,8 +144,6 @@ class WidgetUpdater(
         if (!force && inputs.hash == previous) return
         when (val rendered = frameRenderer.render(document, sizes, features, night, bothThemes, permissions, data)) {
             is FrameRenderer.Result.Rendered -> {
-                // The page tried something it may not: it shows what it could render, and a badge
-                // that leads to the permission in the editor.
                 val unpermitted = rendered.blocked - info.permissions
                 val errorTap = if (unpermitted.isEmpty()) null else permissionTap(widgetId, info.id)
                 val pushed = pushFrames(widgetId, rendered.frames, night, tapContext(info), errorTap)
@@ -180,7 +152,6 @@ class WidgetUpdater(
                 } else {
                     failures.remove(widgetId)
                     remember(widgetId, inputs, pushed, features)
-                    // A template that gained or lost periodic updates changes what has to keep running.
                     if (record.periodic != features.needsPeriodicUpdates) scheduler.reconcile()
                 }
             }
@@ -189,12 +160,7 @@ class WidgetUpdater(
         }
     }
 
-    /**
-     * Keeps the render's hash in memory. Storage (the hash, and the snapshot shown with an error
-     * after a restart) is written when anything but the time changed, and otherwise at most every
-     * [STORE_INTERVAL_MILLIS], not for every clock minute. In between, the stored hash is cleared
-     * once, because it no longer describes what the widget shows.
-     */
+    /** Persists time-only changes at most every [STORE_INTERVAL_MILLIS]. */
     private suspend fun remember(
         widgetId: Int,
         inputs: RenderInputs,
@@ -214,13 +180,9 @@ class WidgetUpdater(
         }
     }
 
-    /** What the widget shows now, to tell whether an update changed it. */
     suspend fun shownHash(widgetId: Int): String? = shown[widgetId]?.hash ?: widgets.record(widgetId)?.renderedHash
 
-    /**
-     * An unreachable server is one failure however the attempt ended: the operating system's
-     * message names a new local port every time, which would make every attempt look new.
-     */
+    /** Unreachable errors name a new local port each time; treat them as one. */
     private fun errorKind(error: HaError): String =
         if (error is HaError.Unreachable) UNREACHABLE else HaErrorText.of(context, error)
 
@@ -236,7 +198,6 @@ class WidgetUpdater(
         showMessage(widgetId, context.getString(R.string.widget_error_tap), tap)
     }
 
-    /** A native message instead of the image; the next render pushes the image even with unchanged inputs. */
     private suspend fun showMessage(widgetId: Int, text: String, tap: PendingIntent) {
         failures.remove(widgetId)
         shown.remove(widgetId)
@@ -244,7 +205,6 @@ class WidgetUpdater(
         push(widgetId, views.message(text, tap))
     }
 
-    /** After failures, ticks wait 1, 2, 4 and 8 minutes, then 15 minutes, before trying again. */
     private fun backingOff(widgetId: Int): Boolean {
         val failure = failures[widgetId] ?: return false
         val steps = (failure.count - 1).coerceIn(0, MAX_BACKOFF_STEPS)
@@ -260,11 +220,6 @@ class WidgetUpdater(
         ?.toString()
         .orEmpty()
 
-    /**
-     * Pushes the frames; if the system rejects them for exceeding its bitmap budget (its screen
-     * size can differ from our estimate), retries with only the first size in the current theme.
-     * Returns the frames actually shown, or null if even that was rejected.
-     */
     private fun pushFrames(
         widgetId: Int,
         frames: List<WidgetFrame>,
@@ -278,7 +233,7 @@ class WidgetUpdater(
                 push(widgetId, views.content(widgetId, candidate, errorTap, taps))
                 true
             } catch (_: IllegalArgumentException) {
-                // Rejected for exceeding the bitmap budget.
+                // Over the bitmap budget: the system's screen size can differ from ours.
                 false
             }
         }
@@ -290,10 +245,6 @@ class WidgetUpdater(
         else -> copy(dark = null)
     }
 
-    /**
-     * Keeps the last good image and adds an error badge that opens the template in the editor.
-     * The same error again changes nothing on the widget, so it is not pushed again.
-     */
     private suspend fun showError(
         widgetId: Int,
         info: TemplateInfo,
@@ -304,7 +255,6 @@ class WidgetUpdater(
         val last = failures[widgetId]
         val repeated = last?.kind == kind
         failures[widgetId] = Failure(kind, SystemClock.elapsedRealtime(), if (repeated) last.count + 1 else 1)
-        // The next update renders again even if the inputs did not change.
         if (shown.remove(widgetId) != null || !repeated) widgets.invalidate(widgetId)
         if (repeated) return
         val tap =
@@ -316,7 +266,6 @@ class WidgetUpdater(
         val frames = snapshots.load(widgetId)
         val content =
             if (frames == null) {
-                // Never shown successfully: no image to keep, so the error itself is the content.
                 views.message(context.getString(R.string.widget_error_tap), tap)
             } else {
                 views.content(widgetId, frames, errorTap = tap, tapContext(info))
@@ -324,7 +273,7 @@ class WidgetUpdater(
         push(widgetId, content)
     }
 
-    /** Read from storage, not from a flow that may not have loaded yet right after process start. */
+    /** Not from a flow, which may not have loaded yet after process start. */
     private suspend fun homeAssistantReady(): Boolean = homeAssistant.connection() != null
 
     private fun push(widgetId: Int, content: RemoteViews) {
@@ -346,30 +295,23 @@ class WidgetUpdater(
     private fun isNight(): Boolean =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** The system colors, and [night] for images rendered in one theme only: what the image depends on. */
     private fun themeKey(night: Boolean?): String = night?.let { "night=$it;" }.orEmpty() +
         SystemColors.cssVariables(context, dark = false) + SystemColors.cssVariables(context, dark = true)
 
-    /** The cells of each size, for templates that line up with the home screen grid. */
     private fun gridOf(features: TemplateFeatures, sizes: List<WidgetSize>): String {
         if (!features.usesGrid) return ""
         val grid = WidgetSizes.grid(context)
         return sizes.joinToString { "${grid.cells(it)}" }
     }
 
-    /** Size of a freshly placed widget whose launcher has not reported sizes yet. */
     private fun defaultSize(widgetId: Int): WidgetSize? {
         val density = context.resources.displayMetrics.density
-        // Null when the widget was removed meanwhile.
         val info = manager.getAppWidgetInfo(widgetId) ?: return null
         return WidgetSize(info.minWidth / density, info.minHeight / density)
     }
 
     private companion object {
-        /** At most one render per widget in this interval; requests in between are merged. */
         const val MIN_INTERVAL_MILLIS = 5_000L
-
-        /** The same for forced updates (a tap, a saved template), which someone waits for. */
         const val FORCED_INTERVAL_MILLIS = 500L
         const val STORE_INTERVAL_MILLIS = 15 * 60 * 1000L
         const val BACKOFF_START_MILLIS = 60 * 1000L

@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-// currentTime (virtual time) is still marked experimental in kotlinx-coroutines-test.
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateThrottleTest {
     private data class Run(val key: Int, val force: Boolean, val at: Long)

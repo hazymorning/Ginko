@@ -41,7 +41,6 @@ class PageDocumentTest {
         val data = WidgetData(location = buildJsonObject { put("name", "<Berlin>") })
         val withData =
             PageDocument.compose("<p>x</p>", device, WidgetSize(100f, 100f), false, false, emptyMap(), 1, data = data)
-        // "<" in values cannot close the script element.
         assertThat(withData).contains(""""location":{"name":"\u003cBerlin>"}""")
     }
 
@@ -105,7 +104,6 @@ class PageDocumentTest {
         assertThat(policy).contains("connect-src 'self';")
         assertThat(policy).contains("form-action 'none'")
         assertThat(policy).doesNotContain("https://")
-        // Every HTML string a script inserts passes the page guard's policy, the only one allowed.
         assertThat(policy).contains("require-trusted-types-for 'script'; trusted-types default")
     }
 
@@ -130,7 +128,6 @@ class PageDocumentTest {
         assertThat(policy).isGreaterThan(0)
         assertThat(policy).isLessThan(document.indexOf("fetch("))
         assertThat(document).contains("securitypolicyviolation")
-        // A rounded body keeps its corners (no square background behind it).
         assertThat(document).contains("getComputedStyle(body).borderRadius")
     }
 }

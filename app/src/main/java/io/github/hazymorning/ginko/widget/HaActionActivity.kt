@@ -44,13 +44,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
-/**
- * Asks before a widget tap runs a Home Assistant action that the template may not run on its
- * own, so a template cannot hide, say, an unlock behind a harmless-looking button. Where the
- * policy allows it ([HaActionPolicy]), the user can allow this call from now on (a stepper's for any value); secure
- * ones come with a warning. Other apps' overlays are hidden while it shows. Started only by the
- * app's own PendingIntents; not exported.
- */
 class HaActionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,7 +67,6 @@ class HaActionActivity : ComponentActivity() {
             targets.entities.map { if (it == HaTargets.ALL) getString(R.string.ha_target_all) else it } + targets.others
         val details = JsonObject(action.callData - HaTargets.FIELDS)
         val shownData = details.takeIf { it.isNotEmpty() }?.let { HiddenCharacters.escaped(it.toString()) }
-        // A stepper's approval holds for every number it sets, not only the one shown here.
         val anyValueNote =
             when (action.approvalKey?.let(HaActionPolicy::approvalOf)?.anyValue) {
                 HaActionPolicy.AnyValue.TEMPERATURE -> R.string.ha_confirm_any_temperature
@@ -86,7 +78,6 @@ class HaActionActivity : ComponentActivity() {
                 val templateName by produceState("") {
                     value = graph.templates.info(templateId)?.name?.let(TemplateNames::clean).orEmpty()
                 }
-                // Null while covers and scenes are looked up; until then the action cannot run.
                 val verdict by produceState<Verdict?>(null) {
                     val inspection = HaActionPolicy.inspect(action.callData, graph.homeAssistant::inspected)
                     value =
@@ -120,7 +111,7 @@ class HaActionActivity : ComponentActivity() {
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.titleMedium,
                             )
-                            // Right below the action, where no amount of data can push it out of sight.
+                            // Above the details, so long data cannot push it out of sight.
                             verdict?.note?.let { note ->
                                 val warning = verdict == Verdict.SECURE
                                 Text(
@@ -129,7 +120,6 @@ class HaActionActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
-                            // Targets and data can be long; they scroll in a box of their own.
                             Column(
                                 Modifier.heightIn(max = DETAILS_MAX_HEIGHT).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -185,7 +175,6 @@ class HaActionActivity : ComponentActivity() {
         }
     }
 
-    /** What the policy says about the call, and the note the question shows for it. */
     private enum class Verdict(@param:StringRes val note: Int?) {
         MAY_REMEMBER(null),
         SECURE(R.string.ha_confirm_secure),
@@ -194,7 +183,6 @@ class HaActionActivity : ComponentActivity() {
         UNCHECKED(R.string.ha_confirm_unchecked),
     }
 
-    /** From now on this template runs this action without asking; its widgets get direct taps. */
     private fun allow(templateId: String, approvalKey: String) {
         val graph = graph
         graph.scope.launch { graph.grant(templateId, setOf(approvalKey)) }

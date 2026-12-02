@@ -12,7 +12,6 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.render.ActionElement
 import io.github.hazymorning.ginko.render.WidgetSize
 
-/** The rendered images of one widget size; with both themes the launcher switches instantly. */
 data class WidgetFrame(
     val size: WidgetSize,
     val light: Bitmap?,
@@ -22,9 +21,7 @@ data class WidgetFrame(
     val hotspots: List<Hotspot> get() = Hotspot.from(elements)
 }
 
-/** Builds the RemoteViews for a widget: image, tap areas, error badge or a placeholder message. */
 class WidgetViews(private val context: Context, private val intents: ActionIntents) {
-    /** One RemoteViews per size; the launcher picks the one that fits. [errorTap] shows the badge. */
     fun content(widgetId: Int, frames: List<WidgetFrame>, errorTap: PendingIntent?, taps: TapContext): RemoteViews {
         val bySize =
             frames.withIndex().associate { (index, frame) ->
@@ -34,7 +31,6 @@ class WidgetViews(private val context: Context, private val intents: ActionInten
         return bySize.values.singleOrNull() ?: RemoteViews(bySize)
     }
 
-    /** A native message instead of an image, for example "Tap to set up". */
     fun message(text: String, tap: PendingIntent): RemoteViews =
         RemoteViews(context.packageName, R.layout.widget).apply {
             HOTSPOT_IDS.forEach { setViewVisibility(it, View.GONE) }

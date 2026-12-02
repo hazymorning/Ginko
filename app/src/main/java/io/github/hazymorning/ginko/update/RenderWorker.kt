@@ -9,12 +9,10 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.hazymorning.ginko.graph
 
-/** Renders widgets in the background, keeping the process alive while it works. */
 class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val graph = applicationContext.graph
         if (inputData.getBoolean(KEY_PERIODIC, false)) {
-            // Periodic runs are the fallback for times without the live service.
             if (!LiveUpdateService.running) graph.updater.update(graph.scheduler.periodicWidgetIds(), force = false)
             return Result.success()
         }
@@ -28,7 +26,6 @@ class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         private const val KEY_WIDGET_IDS = "widgetIds"
         private const val KEY_FORCE = "force"
 
-        /** Renders [widgetIds] (all placed widgets if null) as soon as possible. */
         fun enqueue(context: Context, widgetIds: IntArray?, force: Boolean) {
             val request =
                 OneTimeWorkRequestBuilder<RenderWorker>()

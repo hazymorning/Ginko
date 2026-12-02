@@ -8,7 +8,6 @@ import androidx.core.os.BundleCompat
 import io.github.hazymorning.ginko.render.LauncherGrid
 import io.github.hazymorning.ginko.render.WidgetSize
 
-/** The sizes (in dp) a launcher may show a widget at, usually portrait and landscape. */
 object WidgetSizes {
     fun from(options: Bundle): List<WidgetSize> {
         val exact =
@@ -18,8 +17,7 @@ object WidgetSizes {
                 .map { WidgetSize(it.width, it.height) }
         val sizes =
             exact.ifEmpty {
-                // Launchers without OPTION_APPWIDGET_SIZES report min/max bounds instead:
-                // portrait uses the minimum width and maximum height, landscape the opposite.
+                // Portrait is min width × max height, landscape the opposite.
                 val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
                 val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).toFloat()
                 val maxWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).toFloat()
@@ -29,7 +27,6 @@ object WidgetSizes {
         return sizes.filter { it.widthDp >= 1f && it.heightDp >= 1f }.distinct()
     }
 
-    /** The home screen grid, as the sizes of the app's placed widgets show it. */
     fun grid(context: Context): LauncherGrid {
         val manager = AppWidgetManager.getInstance(context)
         return LauncherGrid.measure(

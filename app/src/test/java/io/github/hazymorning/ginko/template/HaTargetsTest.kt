@@ -27,7 +27,6 @@ class HaTargetsTest {
 
     @Test
     fun `targets Home Assistant could read differently from the app are refused`() {
-        // Home Assistant takes the keys of an object as entities; the app would see none.
         assertThat(targets("""{"entity_id": {"switch.garage_opener": 0}}""")).isNull()
         assertThat(targets("""{"entity_id": ["light.a", 1]}""")).isNull()
         assertThat(targets("""{"entity_id": 5}""")).isNull()
@@ -36,10 +35,8 @@ class HaTargetsTest {
         assertThat(targets("""{"entity_id": "area:kitchen"}""")).isNull()
         assertThat(targets("""{"entity_id": ["all"]}""")).isNull()
         assertThat(targets("""{"entity_id": "all, light.a"}""")).isNull()
-        // For areas a comma is part of one id, and ids are never text that could garble the dialog.
         assertThat(targets("""{"area_id": "kitchen,garage"}""")).isNull()
         assertThat(targets("""{"area_id": "kitchen\u202e"}""")).isNull()
-        // Home Assistant's REST API reads no targets from "target"; a script gets it as a variable.
         assertThat(targets("""{"target": {"entity_id": "light.a"}}""")).isNull()
         assertThat(targets("""{"target": "light.a"}""")).isNull()
     }

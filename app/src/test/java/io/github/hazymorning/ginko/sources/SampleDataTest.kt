@@ -46,7 +46,6 @@ class SampleDataTest {
     fun `only what is not set up is made up`() {
         val weather = TemplateFeatures.of("widget.weather")
         val place = buildJsonObject { put("name", "Leipzig") }
-        // A place without a forecast is a failed download: the widget says so instead of showing made-up weather.
         val failed = samples.fillIn(weather, WidgetData(location = place), now)
         assertThat(failed.sample).isFalse()
         assertThat(failed.data.weather).isEqualTo(JsonNull)

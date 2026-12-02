@@ -15,7 +15,6 @@ class HaActionPolicyTest {
     private fun key(service: String, json: String): String? =
         HaActionPolicy.approvalKey(service.substringBefore('.'), service.substringAfter('.'), data(json))
 
-    /** What Home Assistant knows in these tests; anything else does not exist. */
     private val home =
         mapOf(
             "cover.blinds" to Inspected("blind", emptyList()),
@@ -53,14 +52,12 @@ class HaActionPolicyTest {
             .isEqualTo(one)
         assertThat(key("light.turn_on", """{"entity_id": "light.a", "brightness": 11, "color_name": "red"}"""))
             .isNotEqualTo(one)
-        // A script cannot be pointed at other entities through its variables after the approval.
         assertThat(key("script.turn_on", """{"entity_id": "script.open", "variables": {"which": "light.a"}}"""))
             .isNotEqualTo(key("script.turn_on", """{"entity_id": "script.open", "variables": {"which": "light.b"}}"""))
     }
 
     @Test
     fun `calls across domains, through integrations or on unseen targets are never approved`() {
-        // homeassistant.toggle hands a garage door to cover.toggle.
         assertThat(key("homeassistant.toggle", """{"entity_id": "cover.garage_door"}""")).isNull()
         assertThat(key("homeassistant.turn_on", """{"entity_id": "light.a"}""")).isNull()
         assertThat(key("scene.apply", """{"entities": {"lock.front_door": "unlocked"}}""")).isNull()
@@ -69,7 +66,6 @@ class HaActionPolicyTest {
         assertThat(key("light.turn_off", """{"area_id": "kitchen"}""")).isNull()
         assertThat(key("light.turn_on", """{"entity_id": "light.a", "device_id": "abc"}""")).isNull()
         assertThat(key("script.morning", "{}")).isNull()
-        // script.<name> runs that script; the entity beside it is only a variable.
         assertThat(key("script.unlock_front_door", """{"entity_id": "script.good_night"}""")).isNull()
         assertThat(key("light.turn_on", """{"entity_id": "switch.garage"}""")).isNull()
         assertThat(key("light.turn_on", """{"entity_id": "group.downstairs"}""")).isNull()
@@ -79,7 +75,6 @@ class HaActionPolicyTest {
     @Test
     fun `all is approved only for lights and the like, which run and open nothing else`() {
         assertThat(key("fan.turn_off", """{"entity_id": "all"}""")).isEqualTo("ha-action:fan.turn_off@all")
-        // Every automation, with its conditions skipped, could include "open the garage".
         assertThat(key("automation.trigger", """{"entity_id": "all"}""")).isNull()
         assertThat(key("script.turn_on", """{"entity_id": "all"}""")).isNull()
         assertThat(key("scene.turn_on", """{"entity_id": "all"}""")).isNull()
@@ -101,10 +96,9 @@ class HaActionPolicyTest {
         assertThat(
             key("script.turn_on", """{"entity_id": "script.go", "variables": {"d": "scene.leaving"}}"""),
         ).isNull()
-        // Home Assistant strips the line break U+0085 around an id; the app still sees the lock.
+        // Home Assistant strips U+0085 around ids.
         assertThat(key("script.turn_on", """{"entity_id": "script.go", "variables": {"d": "lock.front_door\u0085"}}"""))
             .isNull()
-        // A cover or scene as the call's own target can be approved; it is looked up before each call.
         assertThat(key("cover.open_cover", """{"entity_id": "cover.blinds"}"""))
             .isEqualTo("ha-action:cover.open_cover@cover.blinds")
     }
@@ -131,7 +125,6 @@ class HaActionPolicyTest {
         assertThat(secure("scene.turn_on", """{"entity_id": "scene.welcome"}""")).isTrue()
         assertThat(secure("scene.turn_on", """{"entity_id": "scene.leaving"}""")).isTrue()
         assertThat(secure("cover.open_cover", """{"entity_id": "cover.blinds_group"}""")).isFalse()
-        // The group's own class says shutter; one of its members is the garage door.
         assertThat(secure("cover.open_cover", """{"entity_id": "cover.mixed_group"}""")).isTrue()
     }
 
@@ -143,7 +136,6 @@ class HaActionPolicyTest {
         val many = (1..13).joinToString(",") { "cover.c$it" }
         assertThat(inspect("""{"entity_id": "$many"}""")).isEqualTo(Inspection.TooMany)
         assertThat(secure("cover.open_cover", """{"entity_id": "$many"}""")).isTrue()
-        // Nothing to look up: an answer at once.
         assertThat(inspect("""{"entity_id": "light.a"}""")).isEqualTo(Inspection.Found(emptyMap()))
     }
 
@@ -170,11 +162,9 @@ class HaActionPolicyTest {
         assertThat(HaActionPolicy.toInspect(data("""{"entity_id": "light.a"}"""))).isEmpty()
     }
 
-    /** A heating stepper's call on climate.a with [fields] beside the entity. */
     private fun heating(fields: String): String? =
         key("climate.set_temperature", """{"entity_id": "climate.a", $fields}""")
 
-    /** A blinds stepper's call on [cover] with [fields] beside the entity. */
     private fun blinds(fields: String, cover: String = "cover.blinds"): String? =
         key("cover.set_cover_position", """{"entity_id": "$cover", $fields}""")
 
@@ -189,7 +179,6 @@ class HaActionPolicyTest {
         val down = blinds(""""position": 40""")
         assertThat(down).isEqualTo("""ha-action:cover.set_cover_position@cover.blinds#{"position":"*"}""")
         assertThat(blinds(""""position": 100""")).isEqualTo(down)
-        // The targets still belong to the approval.
         assertThat(blinds(""""position": 40""", cover = "cover.shutter")).isNotEqualTo(down)
     }
 
@@ -203,7 +192,6 @@ class HaActionPolicyTest {
             assertThat(heating(""""temperature": $value""")).isNull()
             assertThat(blinds(""""position": $value""")).isNull()
         }
-        // Only these services and fields: other numbers stay exact.
         assertThat(heating(""""humidity": 40"""))
             .isEqualTo("""ha-action:climate.set_temperature@climate.a#{"humidity":40}""")
         assertThat(key("climate.set_humidity", """{"entity_id": "climate.a", "temperature": 21}"""))
@@ -227,7 +215,6 @@ class HaActionPolicyTest {
         )
         assertThat(HaActionPolicy.approvalOf(blinds(""""position": 40""")!!)?.anyValue)
             .isEqualTo(HaActionPolicy.AnyValue.POSITION)
-        // A key with the number itself is not one the policy hands out; "*" elsewhere is plain data.
         assertThat(HaActionPolicy.approvalOf("""ha-action:cover.set_cover_position@cover.blinds#{"position":40}"""))
             .isNull()
         val effect = key("light.turn_on", """{"entity_id": "light.a", "effect": "*"}""")!!
@@ -254,7 +241,6 @@ class HaActionPolicyTest {
             .isEqualTo(HaActionPolicy.Approval("light.turn_on", listOf("light.a"), """{"color":"#ff0000"}"""))
         assertThat(HaActionPolicy.approvalOf("ha-action:light.turn_off@all"))
             .isEqualTo(HaActionPolicy.Approval("light.turn_off", listOf("all"), null))
-        // A service on any entity, calls the policy does not approve, and damaged keys.
         assertThat(HaActionPolicy.approvalOf("ha-action:light.toggle")).isNull()
         assertThat(HaActionPolicy.approvalOf("ha-action:homeassistant.toggle@cover.garage_door")).isNull()
         assertThat(HaActionPolicy.approvalOf("ha-action:light.turn_off@area:kitchen")).isNull()

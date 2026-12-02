@@ -24,7 +24,6 @@ class TemplatePermissionsTest {
             """<b data-action="ha:light.turn_on" data-data='{"entity_id": ["light.b", "light.a"]}'></b>""" +
                 """<b data-action="ha:light.turn_off" data-entity="all" """ +
                 """data-data="{&quot;transition&quot;: 2}"></b>""" +
-                // Calls without targets, or on areas, ask on every tap.
                 """<b data-action="ha:light.turn_off" data-data='{"area_id": "kitchen"}'></b>""" +
                 """<b data-action="ha:script.morning"></b>"""
         assertThat(TemplatePermissions.requestedBy(source)).containsExactly(
@@ -73,7 +72,6 @@ class TemplatePermissionsTest {
         assertThat(
             TemplatePermissions.kindOf(TemplatePermissions.CALENDAR),
         ).isEqualTo(TemplatePermissions.Kind.Calendar)
-        // A template reloaded from its address loses them, like internet access.
         assertThat(TemplatePermissions.keptOnReload(setOf(TemplatePermissions.LOCATION, TemplatePermissions.CALENDAR)))
             .isEmpty()
     }
@@ -91,7 +89,6 @@ class TemplatePermissionsTest {
         assertThat(TemplatePermissions.rendersWithHomeAssistant(optional, granted)).isTrue()
         assertThat(TemplatePermissions.rendersWithHomeAssistant(required, none)).isTrue()
         assertThat(TemplatePermissions.rendersWithHomeAssistant(TemplateFeatures.of("<p>x</p>"), granted)).isFalse()
-        // The editor still offers the permission, and other data still needs its own.
         assertThat(TemplatePermissions.requestedBy(optionalSource)).containsExactly(TemplatePermissions.HOME_ASSISTANT)
         val withWeather =
             TemplateFeatures.of(

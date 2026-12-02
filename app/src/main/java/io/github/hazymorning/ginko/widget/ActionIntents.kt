@@ -4,29 +4,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
-import io.github.hazymorning.ginko.template.HaActionPolicy
-import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.ui.MainActivity
 
-/** What the taps of one widget may do. */
-data class TapContext(
-    /** The template the widget shows; permissions are stored with it. */
-    val templateId: String,
-    /** False without a configured Home Assistant: `ha:` taps explain that instead. */
-    val homeAssistantReady: Boolean,
-    /** What the user allowed the template, see [TemplatePermissions]. */
-    val permissions: Set<String>,
-)
+data class TapContext(val templateId: String, val homeAssistantReady: Boolean, val permissions: Set<String>)
 
-/**
- * Turns tap actions into PendingIntents. `app:` (a package or a default app), `url:` and `intent`
- * are resolved now and become activity PendingIntents directly on the tap area (`url:` and `intent`
- * never for this app's own activities, see [refusal]); the app's own `ginko://` links
- * ([AppLink]) become explicit intents for its screens; `refresh`, allowed
- * `ha:` actions and anything that cannot be resolved go to [ActionReceiver]; other `ha:` actions
- * ask first ([HaActionActivity], see [homeAssistantRoute]). Every PendingIntent is immutable and
- * unique per widget and slot through [Intent.setIdentifier].
- */
 class ActionIntents(private val context: Context, private val defaultApps: DefaultApps) {
     fun forHotspot(widgetId: Int, slot: Int, action: ParsedAction, taps: TapContext): PendingIntent {
         val identifier = "widget/$widgetId/slot/$slot"
@@ -105,11 +86,9 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
         }
     }
 
-    /** Opens one of the app's own screens (editor, configuration). */
     fun forAppScreen(widgetId: Int, purpose: String, intent: Intent): PendingIntent =
         activity("widget/$widgetId/$purpose", intent)
 
-    /** The activity [intent] resolves to, unless [refusal] says no; then a hint with [detail]. */
     private fun otherAppsActivity(
         identifier: String,
         widgetId: Int,
@@ -122,9 +101,7 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
         return broadcast(identifier, ActionReceiver.hint(context, widgetId, hint, detail))
     }
 
-    /** The app's own screen for [link]: an explicit intent, since no component declares the scheme. */
     private fun appLinkIntent(link: AppLink): Intent = when (link) {
-        // MainActivity reads the link: the settings, or the settings with the place dialog.
         AppLink.SETTINGS, AppLink.PLACE -> Intent(
             Intent.ACTION_VIEW,
             link.uri.toUri(),
@@ -161,7 +138,6 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
 
                 is IntentExtra.Decimal -> intent.putExtra(key, extra.value)
 
-                // JSON has no integer width: values that fit become Int extras, larger ones Long.
                 is IntentExtra.Whole -> {
                     if (extra.value in Int.MIN_VALUE..Int.MAX_VALUE) {
                         intent.putExtra(key, extra.value.toInt())
@@ -174,30 +150,19 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
         return intent
     }
 
-    /** Where a `ha:` tap goes. */
     enum class HaRoute { NOT_CONFIGURED, DIRECT, CONFIRM }
 
     internal companion object {
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-        /**
-         * A tap runs [action] directly only if the template is allowed this call, a stepper's with any
-         * value ([HaActionPolicy]); everything else asks first. Whether a cover is secure needs its device
-         * class, which the worker checks right before the call.
-         */
+        /** Whether a cover or scene is secure is checked by the worker. */
         fun homeAssistantRoute(action: WidgetAction.CallHomeAssistant, taps: TapContext): HaRoute = when {
             !taps.homeAssistantReady -> HaRoute.NOT_CONFIGURED
             action.approvalKey?.let(taps.permissions::contains) == true -> HaRoute.DIRECT
             else -> HaRoute.CONFIRM
         }
 
-        /**
-         * Why a `url:` or `intent` tap may not start the activity of [resolvedPackage], or null if
-         * it may: [missing] when no activity takes the intent, [Hint.APP_INTERNAL] for one of this
-         * app's own activities. A tap's PendingIntent acts as this app, so it could otherwise start
-         * activities that are not exported (the confirmation of a Home Assistant action, say) with
-         * extras of the template's choosing. The app's screens are reached through [AppLink]s.
-         */
+        /** Taps act as this app and must not reach its own activities. */
         fun refusal(resolvedPackage: String?, ownPackage: String, missing: Hint): Hint? = when (resolvedPackage) {
             null -> missing
             ownPackage -> Hint.APP_INTERNAL
@@ -206,17 +171,12 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
     }
 }
 
-/** Why a tap cannot do what the template asked; shown as a short message instead of doing nothing. */
 enum class Hint {
     INVALID_ACTION,
     APP_NOT_INSTALLED,
-
-    /** No app fills the role of `app:@<role>`; the detail is the role's key. */
     NO_DEFAULT_APP,
     NO_APP_FOR_LINK,
     NO_APP_FOR_INTENT,
     HOME_ASSISTANT_MISSING,
-
-    /** The link or intent leads to one of this app's own activities; see [ActionIntents.refusal]. */
     APP_INTERNAL,
 }

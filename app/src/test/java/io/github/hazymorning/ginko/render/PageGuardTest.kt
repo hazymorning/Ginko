@@ -4,11 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import java.io.File
 import org.junit.Test
 
-/**
- * The markup half of the page guard; page-guard.js repeats it for HTML that scripts insert. Both
- * were run against an attack battery in Chromium, whose Blink is the WebView's: without the guard
- * 39 of 43 ways to make the page look up a name fired, with it none did.
- */
 class PageGuardTest {
     @Test
     fun `link hints become meta elements, which do nothing`() {
@@ -30,7 +25,6 @@ class PageGuardTest {
     fun `other links stay as they are`() {
         val stylesheet = """<link rel="stylesheet" href="/assets/a.css"><link rel=icon href=x.png>"""
         assertThat(PageGuard.markup(stylesheet)).isEqualTo(stylesheet)
-        // Only the rel attribute counts; "rel=preconnect" inside another value is text.
         assertThat(PageGuard.markup("""<link rel="stylesheet" data-x='rel=preconnect'>"""))
             .isEqualTo("""<link rel="stylesheet" data-x='rel=preconnect'>""")
     }

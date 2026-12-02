@@ -28,16 +28,8 @@ import io.github.hazymorning.ginko.ui.theme.GinkoTheme
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/**
- * The widget's settings: opened by the launcher when a widget is placed, and later from the
- * widget's "configure" entry or its "tap to set up" placeholder. Chooses, creates and edits the
- * widget's template.
- */
 class ConfigureActivity : ComponentActivity() {
-    // Asked for once the widget is set up, for the live-update notification; the placement succeeds
-    // whatever the answer, as the service also runs without a visible notification. The result is
-    // set again here because a recreation during the question (rotation, dark mode, process death)
-    // ran onCreate, which resets it to cancelled, and the launcher would remove the widget.
+    // Set again: onCreate after a recreation reset it to cancelled.
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             setResult(RESULT_OK, result(widgetId()))
@@ -51,14 +43,13 @@ class ConfigureActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val widgetId = widgetId()
-        // The activity is exported for the launcher; only widgets of this app are configured here.
+        // Exported for the launcher: accept only this app's widgets.
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID ||
             widgetId !in WidgetProvider.placedWidgetIds(this)
         ) {
             finish()
             return
         }
-        // Leaving without a choice cancels the placement (AppWidgetManager configuration contract).
         setResult(RESULT_CANCELED, result(widgetId))
         val graph = graph
         graph.trackScreen(lifecycle)
@@ -76,7 +67,6 @@ class ConfigureActivity : ComponentActivity() {
 
     private fun applied(widgetId: Int, liveUpdates: Boolean) {
         setResult(RESULT_OK, result(widgetId))
-        // Below Android 13 notifications need no runtime permission.
         if (liveUpdates &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -91,7 +81,6 @@ class ConfigureActivity : ComponentActivity() {
     private fun result(widgetId: Int) = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
     companion object {
-        /** Opens the configuration for an existing widget, for example from its placeholder. */
         fun reconfigureIntent(context: Context, widgetId: Int): Intent = Intent(context, ConfigureActivity::class.java)
             .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)

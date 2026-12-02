@@ -37,7 +37,6 @@ class ActionParserTest {
         assertThat(problem("action" to "app:@phone call")).isEqualTo(ActionProblem.MissingTarget)
         val long = problem("action" to "app:@" + "x".repeat(200)) as ActionProblem.UnknownAppRole
         assertThat(long.name).hasLength(80)
-        // Without "@" it stays a package name.
         assertThat(valid("action" to "app:phone")).isEqualTo(WidgetAction.OpenApp("phone"))
     }
 
@@ -56,11 +55,10 @@ class ActionParserTest {
             .isEqualTo(ActionProblem.TooLarge(ActionParser.MAX_ACTION_BYTES))
         val atLimit = "x".repeat(ActionParser.MAX_ACTION_BYTES - "app:".length)
         assertThat(valid("action" to "app:$atLimit")).isEqualTo(WidgetAction.OpenApp(atLimit))
-        // Control characters are short in the attribute but take six bytes once serialized again.
+        // Each control character serializes to six bytes.
         val controls = "{\"t\":\"" + "\u0001".repeat(ActionParser.MAX_ACTION_BYTES / 4) + "\"}"
         assertThat(problem("action" to "ha:light.turn_on", "data" to controls))
             .isEqualTo(ActionProblem.TooLarge(ActionParser.MAX_ACTION_BYTES))
-        // Unrelated data attributes of the element do not count.
         assertThat(valid("action" to "refresh", "label" to "x".repeat(10_000))).isEqualTo(WidgetAction.Refresh)
     }
 

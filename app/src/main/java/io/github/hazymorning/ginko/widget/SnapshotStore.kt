@@ -13,10 +13,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/**
- * The last successfully rendered frames of each widget. On a render error the widget keeps
- * showing these with an error badge, also after the process was restarted.
- */
 class SnapshotStore(context: Context) {
     private val root = File(context.noBackupFilesDir, "snapshots")
 
@@ -41,7 +37,6 @@ class SnapshotStore(context: Context) {
         check(staging.renameTo(target)) { "Could not store snapshot of widget $widgetId" }
     }
 
-    /** The stored frames, or null if there is no complete snapshot. */
     suspend fun load(widgetId: Int): List<WidgetFrame>? = withContext(Dispatchers.IO) {
         val directory = directory(widgetId)
         val index = File(directory, INDEX).takeIf(File::isFile) ?: return@withContext null
@@ -49,7 +44,6 @@ class SnapshotStore(context: Context) {
             try {
                 JSON.decodeFromString(StoredSnapshot.serializer(), index.readText())
             } catch (_: SerializationException) {
-                // Not a snapshot this version can read; the next successful render replaces it.
                 return@withContext null
             }
         snapshot.frames.mapIndexed { position, frame ->

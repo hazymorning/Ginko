@@ -10,11 +10,6 @@ import io.github.hazymorning.ginko.template.TemplateRepository
 import io.github.hazymorning.ginko.update.RenderWorker
 import io.github.hazymorning.ginko.update.UpdateScheduler
 
-/**
- * Puts a widget with a chosen template on the home screen from within the app. The launcher asks
- * the user where to place it and then reports the new widget's id to [ActionReceiver], which binds
- * it to the template via [bindPinned].
- */
 class PinRequests(
     private val context: Context,
     private val templates: TemplateRepository,
@@ -25,11 +20,10 @@ class PinRequests(
 
     val supported: Boolean get() = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
 
-    /** False if the launcher cannot place widgets for apps. */
     fun request(templateId: String): Boolean {
         val manager = AppWidgetManager.getInstance(context)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        // Mutable so the system can add the new widget's id; the receiver is not exported.
+        // Mutable so the system can add the widget id; receiver not exported.
         val callback =
             PendingIntent.getBroadcast(
                 context,
@@ -43,20 +37,15 @@ class PinRequests(
         return requested
     }
 
-    /**
-     * The template of a request from the last minutes. Some launchers open the configuration for a
-     * widget placed this way; it then starts with this template chosen.
-     */
+    /** Some launchers open the configuration for a pinned widget too. */
     fun recentRequest(): String? {
         val request = pending ?: return null
         pending = null
         return request.templateId.takeIf { SystemClock.elapsedRealtime() - request.at < MAX_AGE_MILLIS }
     }
 
-    /** True if the widget now shows the template (also if a launcher's configuration set it up). */
     suspend fun bindPinned(widgetId: Int, templateId: String): Boolean {
         if (widgetId !in WidgetProvider.placedWidgetIds(context)) return false
-        // Already set up, for example in the configuration a launcher opened for it.
         if (widgets.record(widgetId) != null) return true
         val source = templates.source(templateId) ?: return false
         widgets.bind(widgetId, templateId, TemplateFeatures.of(source).needsPeriodicUpdates)
