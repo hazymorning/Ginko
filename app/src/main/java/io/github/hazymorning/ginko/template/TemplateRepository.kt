@@ -37,6 +37,7 @@ class TemplateRepository(private val context: Context) {
     private val directory = File(context.filesDir, "templates")
 
     private val sources = ConcurrentHashMap<String, String>()
+    private val assetHashes = ConcurrentHashMap<BuiltInTemplate, String>()
 
     val templates: Flow<List<TemplateInfo>> =
         store.data.map { catalog -> catalog.templates.sortedBy { it.name.lowercase() } }
@@ -72,8 +73,11 @@ class TemplateRepository(private val context: Context) {
         val original = info(id) ?: return null
         val source = source(id) ?: return null
         val copy = create(context.getString(R.string.template_copy_name, original.name), source)
-        update(copy.id) { it.copy(permissions = original.permissions) }
-        return copy.copy(permissions = original.permissions)
+        val inherit: (TemplateInfo) -> TemplateInfo = {
+            it.copy(permissions = original.permissions, builtIn = original.builtIn, builtInHash = original.builtInHash)
+        }
+        update(copy.id, inherit)
+        return inherit(copy)
     }
 
     suspend fun grant(id: String, permissions: Set<String>) =
@@ -104,8 +108,38 @@ class TemplateRepository(private val context: Context) {
         val source = asset(builtIn.assetPath)
         val info = create(uniqueName(context.getString(builtIn.nameRes)), source)
         val permissions = TemplatePermissions.requestedBy(source)
-        update(info.id) { it.copy(permissions = permissions) }
-        return info.copy(permissions = permissions)
+        val origin: (TemplateInfo) -> TemplateInfo = {
+            it.copy(permissions = permissions, builtIn = builtIn.assetPath, builtInHash = sha256(source))
+        }
+        update(info.id, origin)
+        return origin(info)
+    }
+
+    /** The built-in a template comes from, when the app has a newer version of it. */
+    suspend fun newerBuiltIn(info: TemplateInfo): BuiltInTemplate? {
+        val source = source(info.id) ?: return null
+        val origin =
+            BuiltInTemplate.entries.firstOrNull { it.assetPath == info.builtIn }
+                ?: BuiltInTemplate.recognize(source)
+                ?: return null
+        val current = assetHash(origin)
+        return origin.takeIf { current != sha256(source) && current != info.builtInHash }
+    }
+
+    /** Replaces a template with the current version of [builtIn]; returns the new source. */
+    suspend fun updateToBuiltIn(id: String, builtIn: BuiltInTemplate): String {
+        val current = asset(builtIn.assetPath)
+        writeSource(id, current)
+        val permissions = TemplatePermissions.requestedBy(current)
+        update(id) {
+            it.copy(
+                updatedAt = System.currentTimeMillis(),
+                builtIn = builtIn.assetPath,
+                builtInHash = sha256(current),
+                permissions = it.permissions + permissions,
+            )
+        }
+        return current
     }
 
     private suspend fun uniqueName(baseName: String): String {
@@ -141,32 +175,48 @@ class TemplateRepository(private val context: Context) {
     }
 
     /** Updates unedited built-in copies; run before any widget renders. */
-    suspend fun prepare(): List<String> {
+    suspend fun prepare(): List<String> = prepare(earlierVersions())
+
+    internal suspend fun prepare(earlier: Map<String, BuiltInTemplate>): List<String> {
         val upgraded = mutableListOf<String>()
         for (info in store.data.first().templates) {
             val source = source(info.id) ?: continue
             val hash = sha256(source)
             val builtIn =
-                BuiltInTemplate.entries.firstOrNull { builtIn ->
-                    info.builtIn == builtIn.assetPath && info.builtInHash == hash
-                } ?: continue
+                BuiltInTemplate.entries.firstOrNull { info.builtIn == it.assetPath && info.builtInHash == hash }
+                    ?: earlier[hash]?.takeIf { info.builtIn == null || info.builtIn == it.assetPath }
+                    ?: continue
             val current = asset(builtIn.assetPath)
             val currentHash = sha256(current)
-            if (currentHash == hash) continue
-            writeSource(info.id, current)
+            if (currentHash == hash && info.builtIn == builtIn.assetPath && info.builtInHash == hash) continue
+            if (currentHash != hash) {
+                writeSource(info.id, current)
+                upgraded += info.id
+            }
             val permissions = TemplatePermissions.requestedBy(current)
             update(info.id) {
                 it.copy(
-                    updatedAt = System.currentTimeMillis(),
+                    updatedAt = if (currentHash != hash) System.currentTimeMillis() else it.updatedAt,
                     builtIn = builtIn.assetPath,
                     builtInHash = currentHash,
                     permissions = it.permissions + permissions,
                 )
             }
-            upgraded += info.id
         }
         return upgraded
     }
+
+    /** Earlier versions of the built-ins, for copies made before templates kept their origin. */
+    private suspend fun earlierVersions(): Map<String, BuiltInTemplate> = asset(EARLIER_ASSET)
+        .lineSequence()
+        .mapNotNull { line ->
+            val parts = line.trim().split(Regex("\\s+"))
+            val builtIn = BuiltInTemplate.entries.firstOrNull { it.assetPath == "templates/" + parts.getOrNull(1) }
+            if (parts.size == 2 && builtIn != null) parts[0] to builtIn else null
+        }.toMap()
+
+    private suspend fun assetHash(builtIn: BuiltInTemplate): String =
+        assetHashes.getOrPut(builtIn) { sha256(asset(builtIn.assetPath)) }
 
     private suspend fun update(id: String, change: (TemplateInfo) -> TemplateInfo) {
         store.updateData { catalog ->
@@ -193,13 +243,29 @@ class TemplateRepository(private val context: Context) {
 
     private companion object {
         const val SKELETON_ASSET = "templates/skeleton.html"
+        const val EARLIER_ASSET = "templates/earlier.sha256"
     }
 }
 
-enum class BuiltInTemplate(val assetPath: String, @param:StringRes val nameRes: Int) {
-    CLOCK("templates/clock.html", R.string.template_clock),
-    WEATHER("templates/weather.html", R.string.template_weather),
-    NEXT("templates/next.html", R.string.template_next),
-    HOME("templates/home.html", R.string.template_home),
-    TILES("templates/tiles.html", R.string.template_tiles),
+enum class BuiltInTemplate(
+    val assetPath: String,
+    @param:StringRes val nameRes: Int,
+    private val markers: List<String>,
+) {
+    CLOCK("templates/clock.html", R.string.template_clock, listOf("id=\"apps\"", "id=\"time\"", "id=\"battery\"")),
+    WEATHER("templates/weather.html", R.string.template_weather, listOf("id=\"now-icon\"", "id=\"condition\"")),
+    NEXT("templates/next.html", R.string.template_next, listOf("function compactCountdown")),
+    HOME("templates/home.html", R.string.template_home, listOf("id=\"status\"", "<template id=\"ha\">")),
+    TILES("templates/tiles.html", R.string.template_tiles, listOf("id=\"calendar\"", "id=\"notes\"", "id=\"sky\"")),
+    ;
+
+    companion object {
+        /** By elements every version of a built-in has, for copies that kept no origin. */
+        fun recognize(source: String): BuiltInTemplate? = entries.firstOrNull { builtIn ->
+            builtIn.markers.all {
+                it in
+                    source
+            }
+        }
+    }
 }
