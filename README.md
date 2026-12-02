@@ -2,14 +2,16 @@
 
 # Ginko
 
-Ginko lets you put small web pages on your home screen as live widgets.
+Ginko lets you turn HTML, CSS, and JavaScript into live widgets on your home screen. It's completely free, open source, and mostly exists as a replacement for KWGT (since it got bought out) and Tasker (since it makes my thumb hurt).
 
-Since widgets are just HTML, CSS, and JavaScript, you can create pretty much anything, like a custom clock or a Home Assistant panel for your rooms, lights, and actions. A few widgets are already included to get you started.
+You can build pretty much anything with it, from a custom clock to a Home Assistant panel for your rooms, lights, and actions. A few examples are already included so you don't have to start from scratch.
 
 **[Download for Android](https://github.com/hazymorning/Ginko/releases/latest)**
 
+<br>
+
 > [!TIP]
-> If you use AI, this is kind of a perfect job for it: give it the [template format](docs/WIDGET-FORMAT.md) and a short description of what you want, then paste the result into the editor.
+> Creating custom widgets is kind of a perfect job for AI, if that's your thing: give it the [template format](docs/WIDGET-FORMAT.md) and a description of what you want, then paste the result into the editor.
 
 <br>
 
@@ -92,3 +94,5 @@ Templates run JavaScript and can open other apps, so only import ones you trust.
 Ginko is free and open source under GPL-3.0.
 
 </details>
+
+<br><sub>If you like this app, a star is always appreciated. I don't really have any other way of knowing if anyone uses it, and it's a nice bit of motivation.</sub>
