@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-02
+
+### New
+
+- **Windows and doors** in the Smart Home widget, with a warning when one is open.
+- **Music** in the Smart Home widget, with play and pause.
+
+### Better
+
+- **Smart Home** got a new, calmer design.
+- **Room tiles** no longer ask for confirmation on every tap.
+
 ## [0.2.0] - 2026-12-01
 
 ### New
