@@ -76,12 +76,12 @@ body {
   .note { font-size: var(--label); font-weight: 500; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .climate {
     flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; box-sizing: border-box;
-    border-radius: 14px; background: var(--rest); font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums;
+    border-radius: 14px; background: var(--sys-primary-container); color: var(--sys-on-primary-container);
+    font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .climate .icon { font-size: 18px; color: var(--accent); }
+  .climate .icon { font-size: 18px; }
   .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
-  .climate .outdoor .icon { color: var(--ink-soft); }
 
   .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; margin: -4px; align-content: end; }
   .shortcut {
@@ -94,7 +94,7 @@ body {
   .shortcut.on { background-color: var(--on); color: var(--on-ink); }
   .glyph {
     flex: none; width: var(--glyph, 24px); height: var(--glyph, 24px); display: grid; place-items: center;
-    font-size: var(--glyph, 24px); color: var(--ink-soft);
+    font-size: var(--glyph, 24px); color: var(--accent);
   }
   .shortcut.on .glyph { color: var(--on-ink); }
   .label { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
@@ -112,6 +112,12 @@ body {
   .shortcuts.wide .name { font-size: var(--body); line-height: 1.15; }
   .shortcuts.wide .state { font-size: var(--label); line-height: 1.15; }
   .shortcuts.wide .label:not(:has(.state)) .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  [data-narrow] .shortcuts.wide .shortcut { gap: 8px; padding: 0 10px; }
+  [data-narrow] .shortcuts.wide .name { font-size: var(--label); }
+  [data-narrow] .shortcuts.wide .state { font-size: var(--label-small); }
+  [data-mode="column"] .shortcuts:not(.wide) .shortcut { justify-content: center; padding: 6px 4px; }
+  [data-mode="column"] .state { display: none; }
+  [data-mode="column"] .shortcuts .name { font-size: var(--label-small); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; hyphens: auto; }
   .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
   .shortcut.inside .glyph { color: var(--accent); }
 
@@ -121,10 +127,11 @@ body {
   [data-mode="column"] .head { justify-content: center; }
   [data-mode="mini"] .shortcuts { display: none; }
   [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; }
-  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; font-size: var(--title); line-height: 1; }
-  [data-mode="mini"] .climate .icon { font-size: 16px; }
+  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; color: var(--ink); font-size: var(--title); line-height: 1; }
+  [data-mode="mini"] .climate .icon { font-size: 16px; color: var(--accent); }
   [data-mode="mini"] .climate small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
-  [data-mode="column"] .climate { padding: 0; background: none; height: auto; }
+  [data-mode="column"] .climate { padding: 0; background: none; color: var(--ink); height: auto; }
+  [data-mode="column"] .climate .icon { color: var(--accent); }
 
   .message {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -261,8 +268,8 @@ const TEXTS = {
   en: {
     outside: (t) => `Outside ${t}`, lights: 'All lights', lightsShort: 'Lights',
     lightsOn: (n) => (n === 1 ? '1 light on' : `${n} lights on`), lightsOff: 'All lights off',
-    away: 'Away', awayLights: (n) => (n === 1 ? 'Away\u00a0· 1 light on' : `Away\u00a0· ${n} lights on`),
-    countOn: (n) => `${n} on`, ofOn: (n, all) => `${n} of ${all} on`, allOff: 'All off', backOn: 'Turn back on',
+    awayLights: (n) => (n === 1 ? 'Away\u00a0· 1 light on' : `Away\u00a0· ${n} lights on`),
+    countOn: (n) => `${n} on`, ofOn: (n, all) => `${n} of ${all} on`, backOn: 'Turn back on',
     on: 'On', off: 'Off', open: 'Open', closed: 'Closed', unreachable: 'Unreachable', asOf: (t) => `as of ${t}`,
     since: (t) => `since ${t}`, door: 'door open', garage: 'garage door open', gate: 'gate open',
     unlocked: 'unlocked', moisture: 'water leak', smoke: 'smoke alarm', gas: 'gas alarm',
@@ -275,8 +282,8 @@ const TEXTS = {
   de: {
     outside: (t) => `Draußen ${t}`, lights: 'Alle Lichter', lightsShort: 'Licht',
     lightsOn: (n) => (n === 1 ? '1 Licht an' : `${n} Lichter an`), lightsOff: 'Alle Lichter aus',
-    away: 'Abwesend', awayLights: (n) => (n === 1 ? 'Abwesend\u00a0· 1 Licht an' : `Abwesend\u00a0· ${n} Lichter an`),
-    countOn: (n) => `${n} an`, ofOn: (n, all) => `${n} von ${all} an`, allOff: 'Alle aus', backOn: 'Wieder an',
+    awayLights: (n) => (n === 1 ? 'Abwesend\u00a0· 1 Licht an' : `Abwesend\u00a0· ${n} Lichter an`),
+    countOn: (n) => `${n} an`, ofOn: (n, all) => `${n} von ${all} an`, backOn: 'Wieder an',
     on: 'An', off: 'Aus', open: 'Offen', closed: 'Zu', unreachable: 'Nicht erreichbar', asOf: (t) => `Stand ${t}`,
     since: (t) => `seit ${t}`, door: 'Tür offen', garage: 'Garagentor offen', gate: 'Tor offen',
     unlocked: 'nicht abgeschlossen', moisture: 'Wasser erkannt', smoke: 'Rauchalarm', gas: 'Gasalarm',
@@ -358,6 +365,11 @@ function sceneParts(scene, rooms) {
   if (room && name.toLowerCase().startsWith(room.name.toLowerCase() + ' ')) {
     return { name: name.slice(room.name.length + 1), place: room.name };
   }
+  const words = name.replace(/_/g, ' ');
+  const rest = words.replace(/^(licht)?gruppe\s+|^light\s+group\s+|^group\s+/i, '');
+  const named = [...rooms].sort((a, b) => b.name.length - a.name.length)
+    .find((entry) => rest.toLowerCase().startsWith(entry.name.toLowerCase() + ' '));
+  if (named) return { name: rest.slice(named.name.length + 1), place: named.name };
   return { name, place: room ? room.name : null };
 }
 
@@ -407,8 +419,7 @@ function statusOf(ha, stale) {
   const people = ha.people || [];
   const away = people.length > 0 && !people.includes('home');
   if (away && on) return { text: T.awayLights(on), tone: 'warn', icon: 'away' };
-  if (away) return { text: T.away, icon: 'away' };
-  return { text: on ? T.lightsOn(on) : T.lightsOff };
+  return on ? { text: T.lightsOn(on), icon: 'lightbulb' } : { text: T.lightsOff, icon: 'lightbulb_off' };
 }
 
 function climatePill(element, ha, inside, lightsOn) {
@@ -457,12 +468,9 @@ function allLightsTile(tile, ha) {
   if (on) {
     fill(tile, 'lightbulb', name, T.countOn(on), true);
     act(tile, 'ha:light.turn_off', 'all', T.allOffLabel);
-  } else if (ha.restore) {
+  } else {
     fill(tile, 'undo', name, T.backOn, false);
     act(tile, 'ha:scene.turn_on', BEFORE, T.backOnLabel);
-  } else {
-    fill(tile, 'lightbulb_off', name, T.allOff, false);
-    act(tile, 'ha:light.turn_off', 'all', T.allOffLabel);
   }
 }
 
@@ -471,7 +479,7 @@ function roomTile(tile, room) {
   const on = room.lights.filter((light) => light.state === 'on');
   const levels = on.map((light) => light.brightness).filter((value) => typeof value === 'number');
   const level = levels.length ? percent(mean(levels)) : null;
-  const state = !on.length ? T.off
+  const state = !on.length ? (room.temperature == null ? null : degrees(room.temperature, 0))
     : room.lights.length > 1 && on.length < room.lights.length ? T.ofOn(on.length, room.lights.length)
     : level !== null ? `${level} %` : T.on;
   fill(tile, on.length ? 'lightbulb' : 'lightbulb_off', room.name, state, on.length);
@@ -481,7 +489,7 @@ function roomTile(tile, room) {
 
 function sceneTile(tile, scene, rooms) {
   const parts = sceneParts(scene, rooms);
-  fill(tile, sceneIcon(scene.name), parts.name, parts.place, false);
+  fill(tile, sceneIcon(parts.name), parts.name, parts.place, false);
   act(tile, 'ha:scene.turn_on', scene.id, T.runScene(scene.name));
 }
 
@@ -505,7 +513,7 @@ function entityTile(tile, entity) {
 }
 
 const TILE_MAX = 112, TILE = 64, LOW_TILE = 52;
-const WIDE_MIN = 40, WIDE_TILE = 158;
+const WIDE_MIN = 52, WIDE_MAX = 76, WIDE_TILE = 158, UPRIGHT_TILE = 96;
 
 function layout() {
   const content = $('content');
@@ -514,7 +522,7 @@ function layout() {
   const innerW = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const innerH = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   const gap = parseFloat(style.rowGap) || 12;
-  let columns = 1, rows = 0, tileH = 0, room = 0;
+  let columns = 1, rows = 0, tileH = 0, room = 0, wide = MODE === 'grid';
   if (MODE === 'row') {
     columns = Math.max(1, Math.min(4, Math.floor((innerW + 8) / 68)));
     rows = 1;
@@ -529,15 +537,16 @@ function layout() {
     const drops = [() => outdoor()?.remove(), () => { pill.hidden = true; }, () => { $('note').hidden = true; }];
     while (measure() < TILE && drops.length) drops.shift()();
     if (MODE === 'grid') {
-      columns = innerW >= 2 * WIDE_TILE + 8 ? 2 : 1;
       rows = room >= WIDE_MIN ? Math.floor((room + 8) / (WIDE_MIN + 8)) : 0;
       tileH = rows ? (room - (rows - 1) * 8) / rows : 0;
+      wide = !(rows === 1 && tileH > WIDE_MAX);
+      columns = wide ? (innerW >= 2 * WIDE_TILE + 8 ? 2 : 1) : Math.max(2, Math.floor((innerW + 8) / (UPRIGHT_TILE + 8)));
     } else {
       rows = room >= LOW_TILE ? Math.max(1, Math.floor((room + 8) / (TILE + 8))) : 0;
       tileH = rows ? Math.min(TILE_MAX, (room - (rows - 1) * 8) / rows) : 0;
     }
   }
-  setColumns(columns, tileH, MODE === 'grid');
+  setColumns(columns, tileH, wide);
   return { columns, rows };
 }
 
@@ -590,19 +599,23 @@ function render(ha) {
     capacity -= 1;
   }
 
+  // With every light off and nothing to restore, the tile for all lights would do nothing.
+  const lightsOn = ha.lights.some((light) => light.state === 'on');
+  if (!ha.lights.length || (!lightsOn && !ha.restore)) document.querySelector('[data-entity="all"]')?.remove();
   const all = [...document.querySelectorAll('.shortcut:not(.inside)')];
   const slots = all.slice(0, capacity);
   for (const extra of all.slice(capacity)) extra.remove();
   const free = slots.filter((slot) => !slot.dataset.entity);
+  const temperatureOf = new Map(rooms.map((room) => [room.id, room.temperature]));
   const lightRooms = ha.rooms
-    .map((room) => ({ ...room, lights: ha.lights.filter((light) => light.area === room.id) }))
+    .map((room) => ({ ...room, temperature: temperatureOf.get(room.id), lights: ha.lights.filter((light) => light.area === room.id) }))
     .filter((room) => room.lights.length);
   const scenes = ha.scenes.filter((scene) => !assigned.has(scene.id));
   const roomCount = Math.min(lightRooms.length, Math.max(free.length - scenes.length, Math.ceil(free.length / 2)));
   const queue = [...lightRooms.slice(0, roomCount), ...scenes];
   for (const slot of slots) {
     if (slot.dataset.entity === 'all') {
-      if (ha.lights.length) allLightsTile(slot, ha); else slot.remove();
+      allLightsTile(slot, ha);
     } else if (slot.dataset.entity) {
       const entity = assigned.get(slot.dataset.entity);
       if (entity) entityTile(slot, entity); else slot.remove();
