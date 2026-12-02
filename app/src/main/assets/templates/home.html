@@ -603,8 +603,9 @@ function setColumns(columns, height, wide) {
   const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
   tiles.style.setProperty('--top', Math.max(4, (height - block) / 2).toFixed(1) + 'px');
   tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  // Rows hold the tiles with their 4 dp borders.
-  tiles.style.gridAutoRows = Math.floor(height) + 8 + 'px';
+  // Rows hold the tiles with their 4 dp borders, exactly: rounded down, the rest would widen the gap
+  // below the status.
+  tiles.style.gridAutoRows = height + 8 + 'px';
 }
 
 // Low tiles have room for a second line of the name once their symbols get smaller.
