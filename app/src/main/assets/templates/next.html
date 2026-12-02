@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="widget-refresh" content="60">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
-   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
-   (Material 3) and Material Symbols, filled. */
 :root {
   --panel: var(--sys-surface-container-low);
   --edge: color-mix(in srgb, #000 6%, transparent);
@@ -14,21 +11,13 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
   --radius: var(--sys-widget-radius, 28px);
-  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
-     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
-     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
-     together. */
   --pad: 16px;
   --pad-controls: 12px;
-  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
   --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
-  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
   --on-ink: var(--sys-on-primary);
@@ -84,7 +73,6 @@ body {
 </style>
 <style>
   .content { display: flex; flex-direction: column; gap: 12px; }
-  /* The button for a new event beside the first two lines only: the title below it gets the full width. */
   .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; align-content: start; min-width: 0; }
   .next { display: contents; }
   .next > * { grid-column: 1 / -1; }
@@ -98,7 +86,6 @@ body {
   .place { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .place span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .place .icon { font-size: 16px; color: var(--ink-faint); }
-  /* 40 dp to see, 48 dp to tap: a transparent border, the circle where it was. */
   .add { grid-column: 2; grid-row: 1 / span 2; margin: -4px -4px 0 8px; width: 48px; height: 48px; box-sizing: border-box;
     border: 4px solid transparent; background-clip: padding-box; border-radius: 50%; background-color: var(--control); color: var(--on-control);
     display: grid; place-items: center; }
@@ -147,7 +134,6 @@ body {
   .week i u { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); }
 
   [data-layout="tiny"] { justify-content: center; }
-  /* One row: when on the left, what on the right, both on the 16 dp lines. */
   [data-layout="bar"] { flex-direction: row; align-items: center; gap: 12px; }
   [data-layout="bar"] .compact { flex: none; gap: 4px; align-items: flex-start; }
   [data-layout="bar"] .compact small { text-box: trim-both cap alphabetic; }
@@ -169,7 +155,6 @@ body {
   [data-layout="wide"] .side .row-time { font-size: var(--body); color: var(--accent); }
   [data-layout="wide"] .side .row-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
     [data-layout="large"] .title, [data-layout="poster"] .title { font-size: 22px; }
-      /* Two cells wide the "+" sits beside the title: it may take three lines. */
   [data-layout="tall"] .title { -webkit-line-clamp: 3; }
   [data-layout="tall"] .row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: 4px 0; }
   [data-layout="tall"] .row-time { font-size: var(--label); color: var(--accent); }
@@ -181,23 +166,20 @@ body {
   <div class="content" id="content"></div>
 </main>
 <script>
-// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+// Material Symbols Rounded, Apache License 2.0
 const ICONS = {
   'event_available': 'm433-313 163-163q9-9 21-8.5t21 9.5q9 9 9 21.2 0 12.19-9 20.8L454-249q-9 9-21 9t-21-9l-96-95q-9-8.61-9-20.8 0-12.2 9-21.2t21-8.5q12 .5 21 8.5l75 73ZM180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Z',
   'calendar_month': 'M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm300-260q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z',
   'add': 'M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z',
   'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
 };
-// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
 const VW = widget.width, VH = widget.height;
-// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
 const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
 document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
-// Texts in the device's language where the widget has them, English otherwise.
 const TEXTS = {
   en: {
     noTitle: '(No title)', newEvent: 'New event', now: 'Now', allDay: 'All day', min: 'min', hr: 'hr',
@@ -217,13 +199,11 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-// Words break at the right places ("Geburts-tag") only in the widget's language.
 document.documentElement.lang = widget.locale || 'en';
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-// A system color as RRGGBB for /app-icon/…?tint=, or null.
 const tintOf = (name) => {
   const value = cssVar(name);
   return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
@@ -237,10 +217,7 @@ const make = (tag, cls, content) => {
   if (content !== undefined) element.textContent = content;
   return element;
 };
-// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
 const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-// The font size at which single-line text fits into width × height (height by cap height). It is
-// measured again at the size found: the font's optical size makes small text wider than large text.
 function fitSize(element, width, height, lines = 1, gap = 0.18) {
   const byHeight = height / (lines * CAP + (lines - 1) * gap);
   const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
@@ -267,14 +244,12 @@ const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numer
 const calendarAt = (date) => 'url:content://com.android.calendar/time/' + date.getTime();
 const eventAction = (event) => 'url:content://com.android.calendar/events/' + event.id;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
-// All-day events are dates and start at local midnight; one that began before today counts as today.
 const startOf = (event) => {
   const start = new Date(event.allDay ? event.start + 'T00:00:00' : event.start);
   return event.allDay && start < dayStart(now) ? dayStart(now) : start;
 };
 const endOf = (event) => new Date(event.allDay ? event.end + 'T00:00:00' : event.end);
 const daysFromToday = (date) => Math.round((dayStart(date) - dayStart(now)) / 86400000);
-// "Today" and "Tomorrow" in the device's language, like the weekdays.
 const relativeDay = (days) => {
   const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
   return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
@@ -299,7 +274,6 @@ function message(icon, title, short, detail, value, label, withAdd = false) {
   text(content.querySelector('strong'), WC === 1 ? short : title);
   text(content.querySelector('span'), detail);
   action(panel, value, label);
-  // A free week: a button for a new event where there is room for it.
   if (withAdd && HC >= 2 && WC >= 2) {
     const add = make('div', 'chip add-event');
     add.innerHTML = svg('add') + `<span>${T.newEvent}</span>`;
@@ -311,14 +285,12 @@ function message(icon, title, short, detail, value, label, withAdd = false) {
   }
 }
 
-// A place that does not fit whole is left out, instead of a time followed by "· …".
 function wholePlaces() {
   for (const meta of content.querySelectorAll('.meta[data-short]')) {
     if (meta.scrollWidth > meta.clientWidth) meta.textContent = meta.dataset.short;
   }
 }
 
-// "in 25 min", "in 2 hr 10 min", "in 5 hr", or the day.
 function countdown(start) {
   const minutes = minutesUntil(start);
   if (daysFromToday(start) > 0) return dayName(start);
@@ -328,12 +300,10 @@ function countdown(start) {
   if (hours < 3 && rest > 0) return T.inHoursMinutes(hours, rest);
   return T.inHours(Math.round(minutes / 60));
 }
-// The same for one cell: a big part and a small one.
 function compactCountdown(event) {
   const start = startOf(event);
   const minutes = minutesUntil(start);
   const days = daysFromToday(start);
-  // All day: the weekday like a calendar page, with "today" or the date below it.
   if (event.allDay) return [weekdayShort.format(start).replace('.', ''), days === 0 ? todayName : dayMonth.format(start)];
   if (days > 0) return days === 1 ? [clock.format(start), tomorrowName] : [weekdayShort.format(start).replace('.', ''), clock.format(start)];
   if (minutes < 1) return [T.now, clock.format(start)];
@@ -362,13 +332,10 @@ function render(next, rest, running, allDay) {
   const start = startOf(next);
   action(panel, eventAction(next), T.openEvent(titleOf(next)));
   if (layout === 'tiny' || layout === 'column' || layout === 'bar') {
-    // Four cells wide: the countdown or the day alone, and when it is on the line under the title,
-    // where the descenders of day names cannot run into it.
     const wide = WC === 4 && layout === 'bar';
     const [big, small] = wide
       ? [
         next.allDay ? dayName(start) : countdown(start),
-        // On a later day the countdown already is the day.
         next.allDay ? T.allDay : (daysFromToday(start) > 0 ? '' : dayName(start) + ' · ') + clock.format(start),
       ]
       : compactCountdown(next);
@@ -380,7 +347,6 @@ function render(next, rest, running, allDay) {
     if (layout === 'bar') {
       const side = make('div', 'side');
       const where = (next.location || '').trim();
-      // Two and three cells: on a later day the compact part already shows the time.
       const when = wide ? small : next.allDay || daysFromToday(start) > 0 ? '' : clock.format(start);
       const meta = [when, where].filter(Boolean).join(' · ');
       side.append(make('div', 'title', titleOf(next)));
@@ -391,7 +357,6 @@ function render(next, rest, running, allDay) {
       content.append(compact);
       if (layout === 'column') {
         content.append(make('div', 'title', titleOf(next)));
-        // Tall and narrow: when it is, and what comes after it.
         if (HC >= 3 && !next.allDay) {
           content.append(make('div', 'meta', clock.format(start) + '–' + clock.format(endOf(next))));
           content.lastChild.dataset.short = clock.format(start);
@@ -410,10 +375,8 @@ function render(next, rest, running, allDay) {
       const style = getComputedStyle(content);
       const inner = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const width = layout === 'bar' ? (WC === 4 ? box.width * 0.5 : Math.min(box.width * 0.42, 120)) : inner;
-      // One row: the cap height of the numbers in the other widgets there, 24 dp; 20 with a line below it.
       const height = layout === 'column' ? 46 : layout === 'tiny' ? box.height * 0.4 : wide ? 24 : 20;
       number.style.fontSize = fitSize(number, width, height).toFixed(1) + 'px';
-      // A title on two lines leaves no room for the line below it.
       const title = content.querySelector('.side .title'), meta = content.querySelector('.side .meta');
       if (title && meta && title.getBoundingClientRect().height > parseFloat(getComputedStyle(title).lineHeight) * 1.5) meta.remove();
       wholePlaces();
@@ -421,7 +384,6 @@ function render(next, rest, running, allDay) {
     return;
   }
 
-  // The event: when, the countdown, title and place.
   const head = make('div', 'head');
   const box = make('div', 'next');
   const days = daysFromToday(start);
@@ -459,14 +421,12 @@ function render(next, rest, running, allDay) {
   }
   content.append(head);
 
-  // 4 × 2: the event after it beside it; an all-day event of today is not after anything.
   if (layout === 'wide' && VW >= 340) {
     const after = rest.find((event) => !event.allDay || daysFromToday(startOf(event)) > 0);
     if (after) {
       const side = make('div', 'side');
       const when = startOf(after);
       const label = daysFromToday(when) === 0 ? '' : dayName(when, false) + ' · ';
-      // An all-day event later is its day; "All day" would only make the line longer.
       const at = after.allDay ? (daysFromToday(when) === 0 ? T.allDay : dayName(when, false)) : label + clock.format(when);
       side.append(make('div', 'label', T.afterThat), make('div', 'row-time', at), make('div', 'row-title', titleOf(after)));
       action(side, eventAction(after), T.openEvent(titleOf(after)));
@@ -475,7 +435,6 @@ function render(next, rest, running, allDay) {
   }
 
   if (layout === 'large' || layout === 'poster' || layout === 'tall') {
-    // What is going on right now, with how much of it is left.
     const current = running[0];
     if (current && current !== next) {
       const line = make('div', 'now');
@@ -485,7 +444,6 @@ function render(next, rest, running, allDay) {
       action(line, eventAction(current), T.openEvent(titleOf(current)));
       content.append(line);
     }
-    // The next twelve hours: when there is something on.
     if (WC >= 3) {
       const hours = 12, span = hours * 3600000, from = now.getTime();
       const line = make('div', 'timeline');
@@ -512,10 +470,8 @@ function render(next, rest, running, allDay) {
       const label = make('div', 'tick start', T.now);
       label.style.left = '0';
       line.insertBefore(label, line.children[1]);
-      // Only when something happens in these hours.
       if (line.querySelector('.block')) content.append(line);
     }
-    // Further events: the day once, at its first event.
     const list = make('div', 'later');
     let shownDay = daysFromToday(start);
     for (const event of rest.filter((event) => !event.allDay || event !== next)) {
@@ -532,7 +488,6 @@ function render(next, rest, running, allDay) {
       list.append(row);
     }
     if (list.children.length) content.append(list);
-    // The week ahead: a dot per event and day.
     if (layout !== 'tall' && VH >= 330) {
       const week = make('div', 'week');
       const days = [...Array(7)].map((_, index) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + index));
@@ -554,10 +509,8 @@ function render(next, rest, running, allDay) {
     }
   }
 
-  // Sizes once the font is there: the countdown as wide as its space; rows that do not fit go.
   fonts.then(() => {
     const room = box.querySelector('.when').getBoundingClientRect().width;
-    // Largest font size and cap height of the countdown: as large as the temperature beside it.
     const sizes = { square: [45, 32], wide: [50, 36], tall: [45, 32], large: [62, 44], poster: [67, 48] }[layout] || [45, 32];
     hero.style.fontSize = Math.min(sizes[0], fitSize(hero, room, sizes[1])).toFixed(1) + 'px';
     wholePlaces();

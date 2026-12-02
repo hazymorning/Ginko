@@ -5,9 +5,6 @@
 <meta name="widget-refresh" content="60">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
-   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
-   (Material 3) and Material Symbols, filled. */
 :root {
   --panel: var(--sys-surface-container-low);
   --edge: color-mix(in srgb, #000 6%, transparent);
@@ -15,21 +12,13 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
   --radius: var(--sys-widget-radius, 28px);
-  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
-     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
-     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
-     together. */
   --pad: 16px;
   --pad-controls: 12px;
-  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
   --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
-  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
   --on-ink: var(--sys-on-primary);
@@ -109,21 +98,13 @@ body {
   .app img, .app i .icon { width: 58%; height: 58%; display: block; }
   .app b { display: none; font-size: var(--label); font-weight: 500; color: var(--ink-soft); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  /* Layouts by cells; the script picks one (data-layout) from the widget's size. */
   [data-layout="tiny"] { grid-template: "time" 1fr / 1fr; }
-  /* One row: the time on the left, the date on two lines on the right, both on the 16 dp lines. */
-  /* One row: the time on the left, the date on one line on the right, in the middle of the height and
-     away from the rounded ends. Two cells: the date below the time, both in the middle. */
   [data-layout="bar"] { grid-template: "time date" 1fr / minmax(0, 1fr) auto; column-gap: 16px; }
   [data-layout="bar"] .date, [data-layout="dock"] .date { align-self: center; font-size: var(--label); line-height: 1.15; }
   [data-layout="bar"] .date { text-align: right; }
   [data-layout="dock"] .date small { margin-top: 2px; }
   [data-w="2"] [data-layout="bar"] { grid-template: "time" auto "date" auto / 1fr; align-content: center; justify-items: center; row-gap: 5px; }
   [data-w="2"] [data-layout="bar"] .date { text-align: center; text-box: trim-both cap alphabetic; overflow: visible; }
-  /* 4 × 1: time and date together on the left, the buttons on the right. Round buttons keep 12 dp to
-     the top, the bottom and the right edge alike (Google's toolbar widgets, Apple's margins for round
-     shapes), which makes them concentric with the rounded end; 8 dp lie between them, and around
-     each 4 dp more belong to its 48 dp tap area. */
   [data-layout="dock"] { grid-template: "time date . apps" 1fr / auto auto minmax(0, 1fr) auto; column-gap: 16px; }
   [data-layout="dock"] .apps { align-items: center; gap: 0; margin: -8px -8px -8px 0; }
   [data-layout="dock"] .app { --size: 40px; padding: 4px; }
@@ -140,8 +121,6 @@ body {
   [data-layout="large"] .info li, [data-layout="poster"] .info li { flex: none; }
   [data-layout="large"] .date, [data-layout="poster"] .date { font-size: var(--title); }
   [data-layout="large"] .app b, [data-layout="poster"] .app b { display: block; }
-  /* App buttons without names, as in one row: 40 dp circles that take taps over 48 dp, 12 dp from the
-     side and the bottom edge, at least 8 dp apart. */
   [data-layout="square"] .apps, [data-layout="wide"] .apps, [data-layout="tall"] .apps { gap: 0; margin: 0 -8px -8px; }
   [data-layout="square"] .app, [data-layout="wide"] .app, [data-layout="tall"] .app { --size: 40px; padding: 4px; }
 </style>
@@ -181,7 +160,7 @@ body {
              'kind': state_attr(room, 'device_class'), 'name': state_attr(room, 'friendly_name')} if room else none} | tojson }}
 </template>
 <script>
-// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+// Material Symbols Rounded, Apache License 2.0
 const ICONS = {
   'alarm': 'M512-450v-160q0-13-8.5-21.5T482-640q-13 0-21.5 8.5T452-610v172q0 6 2 11t7 10l118 118q9 9 21 9t21-9q9-9 9-21t-9-21L512-450ZM339.5-110q-65.5-28-114-77t-77-114Q120-366 120-441q0-74 28.5-139.5t77-114.5q48.5-49 114-77T479-800q74 0 139.5 28T733-695q49 49 77 114.5T838-441q0 75-28 140t-77 114q-49 49-114.5 77T479-82q-74 0-139.5-28ZM71-688q-9-9-8.5-21t9.5-21l121-117q9-8 21.5-7.5T235-846q9 9 8.5 21t-9.5 21L113-687q-9 8-21.5 7.5T71-688Zm816 0q-8 8-20.5 8.5T845-687L724-804q-9-8-9.5-20.5T723-846q8-8 20.5-8.5T765-847l121 117q9 8 9.5 20.5T887-688Z',
   'device_thermostat': 'M338.5-138.5Q280-197 280-280q0-51 23-96t68-67v-328q0-45.42 32-77.21Q435-880 480-880t77 31.79q32 31.79 32 77.21v328q45 22 68 67t23 96q0 83-58.5 141.5T480-80q-83 0-141.5-58.5ZM431-515h98v-53h-49v-39h49v-87h-49v-38.5h49V-771q0-20.83-14.12-34.91-14.13-14.09-35-14.09Q459-820 445-805.91q-14 14.08-14 34.91v256Z',
@@ -190,16 +169,13 @@ const ICONS = {
   'sensors': 'M140-480q0 63 21 118t58 100q8 10 8.5 22.5T219-218q-9 9-22.5 8T174-222q-45-52-69.5-117.5T80-480q0-75 24.5-140.5T174-738q8-11 21.5-11.5T218-741q9 9 8.5 21.5T218-697q-37 45-57.5 99.5T140-480Zm160 0q0 29 8.5 56t25.5 50q8 10 7 22.5T331-331q-9 9-21 8.5T290-333q-23-30-36.5-67.5T240-480q0-42 13.5-79.5T290-627q8-10 20-10.5t21 8.5q9 9 9.5 21.5T333-584q-16 22-24.5 48.5T300-480Zm123.5 56.5Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5ZM660-480q0-29-8.5-56T626-586q-8-10-7-22.5t10-20.5q9-9 21-8.5t20 10.5q23 30 36.5 67.5T720-480q0 42-13.5 79.5T669-332q-8 10-19.5 9.5T629-332q-9-9-9.5-21t7.5-23q16-22 24.5-48.5T660-480Zm160 0q0-63-21-118t-58-100q-8-10-8.5-22.5T741-742q9-9 23-8t22 12q45 53 69.5 118.5T880-480q0 75-25.5 141T784-220q-8 10-20.5 10t-21.5-9q-9-9-8.5-21.5T742-263q37-45 57.5-99.5T820-480Z',
   'link': 'M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280Zm75-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h250q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H355Zm185 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H540q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H540Z',
 };
-// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
 const VW = widget.width, VH = widget.height;
-// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
 const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
 document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
-// Texts in the device's language where the widget has them, English otherwise.
 const TEXTS = {
   en: {
     openClock: 'Open clock', alarm: 'Alarm', battery: 'Battery', room: 'Room temperature', calendar: 'Open calendar',
@@ -213,15 +189,12 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-// Words break at the right places ("Geburts-tag") only in the widget's language.
 document.documentElement.lang = widget.locale || 'en';
 for (const [id, key] of [['time', 'openClock'], ['date', 'calendar'], ['alarm', 'alarm'], ['battery', 'battery'], ['room', 'room']]) {
   document.getElementById(id)?.setAttribute('aria-label', T[key]);
 }
-// The date opens the calendar on today.
 const dateElement = document.getElementById('date');
 if (dateElement?.dataset.action === 'url:content://com.android.calendar/time/') dateElement.dataset.action += now.getTime();
-// The default apps' buttons are named in the device's language; buttons changed in the editor keep their label.
 const ROLES = { '@phone': 'phone', '@messages': 'messages', '@camera': 'camera', '@browser': 'browser' };
 for (const button of document.querySelectorAll('.app')) {
   const role = ROLES[(button.dataset.action || '').slice(4)];
@@ -231,7 +204,6 @@ const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-// A system color as RRGGBB for /app-icon/…?tint=, or null.
 const tintOf = (name) => {
   const value = cssVar(name);
   return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
@@ -245,10 +217,7 @@ const make = (tag, cls, content) => {
   if (content !== undefined) element.textContent = content;
   return element;
 };
-// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
 const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-// The font size at which single-line text fits into width × height (height by cap height). It is
-// measured again at the size found: the font's optical size makes small text wider than large text.
 function fitSize(element, width, height, lines = 1, gap = 0.18) {
   const byHeight = height / (lines * CAP + (lines - 1) * gap);
   const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
@@ -274,7 +243,6 @@ const shows = (area) => ({
 })[layout].includes(area);
 for (const id of ['date', 'info', 'apps']) if (!shows(id)) document.getElementById(id).remove();
 
-// Date: long where there is room, short where there is not.
 const date = document.getElementById('date');
 if (date) {
   const short = layout === 'square' || layout === 'tall' || layout === 'column' || (layout === 'wide' && WC === 3) || layout === 'bar';
@@ -291,7 +259,6 @@ if (date) {
   }
 }
 
-// Details: next alarm, battery, room temperature from Home Assistant.
 const info = document.getElementById('info');
 const wideInfo = layout === 'large' || layout === 'poster';
 if (info) {
@@ -323,7 +290,6 @@ if (info) {
     try {
       ha = JSON.parse(document.getElementById('ha').content.textContent);
     } catch (error) {
-      // Not the expected data (for example a template error): the value stays hidden.
       console.warn('Home Assistant data unreadable: ' + error.message);
     }
   }
@@ -336,16 +302,13 @@ if (info) {
     const icon = { temperature: 'device_thermostat', humidity: 'water_drop' }[sensor.kind] || 'sensors';
     room.innerHTML = svg(icon) + '<span></span>';
     text(room.lastChild, degrees ? number + '°' : number + (sensor.unit ? ' ' + sensor.unit : ''));
-    // The room: the sensor's name without its measurement words (German or English).
     const name = (sensor.name || '').replace(/\b(temperatur|temperature|luftfeuchtigkeit|humidity|sensor)\b/gi, '').trim();
     if (wideInfo && name) room.append(make('span', 'extra', name));
     room.hidden = false;
   }
 }
 
-// App buttons: the themed icon of the app each button opens, in the button's colors.
 const apps = document.getElementById('apps');
-// One row beside the time and date has room for two, two cells across for three.
 const room = { dock: 2, square: 3, tall: 3 }[layout];
 if (apps && room) [...apps.children].slice(room).forEach((button) => button.remove());
 if (apps) {
@@ -366,7 +329,6 @@ if (apps) {
   }
 }
 
-// Details in one row: the additions go first when they do not fit, then the last details.
 fonts.then(() => {
   if (!info || !wideInfo) return;
   const extras = [...info.querySelectorAll('.extra')];
@@ -375,14 +337,11 @@ fonts.then(() => {
   while (info.scrollWidth > info.clientWidth + 0.5 && items.length > 1) items.pop().remove();
 });
 
-// The time, as large as its area allows once the font is there; stacked where that makes it larger.
 const time = document.getElementById('time');
 const [hours, minutes] = clock.format(now).split(':');
 fonts.then(() => {
   const box = time.getBoundingClientRect();
   const single = () => { time.innerHTML = '<span></span>'; time.firstChild.append(hours, make('span', 'colon', ':'), minutes); };
-  // Two cells, one row: above the date, as large as the 16 dp above and below allow. Four cells: as
-  // large as the numbers in the other widgets one row high, beside the date.
   if ((layout === 'bar' && WC === 2) || layout === 'dock') {
     single();
     time.style.fontSize = ((layout === 'dock' ? 24 : 19) / CAP).toFixed(1) + 'px';
@@ -400,7 +359,6 @@ fonts.then(() => {
     time.style.fontSize = two.toFixed(1) + 'px';
   } else {
     single();
-    // One row high, the time is as large as the numbers of the other widgets there: 24 px cap height.
     const most = HC > 1 ? Infinity : 24 / CAP;
     time.style.fontSize = Math.min(one, most).toFixed(1) + 'px';
   }

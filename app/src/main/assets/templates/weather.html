@@ -3,9 +3,6 @@
 <head>
 <meta charset="utf-8">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
-   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
-   (Material 3) and Material Symbols, filled. */
 :root {
   --panel: var(--sys-surface-container-low);
   --edge: color-mix(in srgb, #000 6%, transparent);
@@ -13,21 +10,13 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  /* Buttons rest on the surface for elements at rest, with their symbol in the accent. */
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
   --radius: var(--sys-widget-radius, 28px);
-  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
-     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
-     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
-     together. */
   --pad: 16px;
   --pad-controls: 12px;
-  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
   --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
-  /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
   --on-ink: var(--sys-on-primary);
@@ -133,12 +122,10 @@ body {
   .days b span { font-weight: 500; color: var(--ink-faint); }
   [data-layout="narrow"] .days { border-top: 1px solid var(--hairline); padding-top: 10px; }
 
-  /* One cell: the symbol above the temperature. */
   [data-layout="tiny"] { flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
   [data-layout="tiny"] .now { flex-direction: column; gap: 4px; }
   [data-layout="tiny"] .now .icon { font-size: 20px; }
   [data-layout="tiny"] .summary, [data-layout="tiny"] .chart, [data-layout="tiny"] .week { display: none; }
-  /* 2 × 1: symbol, temperature, condition and today's range. */
   [data-layout="pill"] { flex-direction: row; align-items: center; }
   [data-layout="pill"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="pill"] .now .icon { font-size: 24px; }
@@ -147,8 +134,6 @@ body {
   [data-layout="pill"] .range { font-size: var(--label); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   [data-layout="pill"] .range .separator { display: none; }
   [data-layout="pill"] .chart, [data-layout="pill"] .week, [data-layout="pill"] .place { display: none; }
-  /* 3 × 1: the next hours as symbols. */
-  /* 3 × 1: as 2 × 1, with the sky in words above the high and low. */
   [data-layout="strip"] { flex-direction: row; align-items: center; }
   [data-layout="strip"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="strip"] .now .icon { font-size: 24px; }
@@ -156,14 +141,11 @@ body {
   [data-layout="strip"] .condition { font-size: var(--body); line-height: 1.1; }
   [data-layout="strip"] .range { font-size: var(--label); line-height: 1.1; }
   [data-layout="strip"] .chart, [data-layout="strip"] .week, [data-layout="strip"] .place { display: none; }
-  /* 4 × 1: the temperature beside a slim curve of the next hours. */
   [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
   [data-layout="row"] .now { gap: 8px; }
-  /* The curve is a graphic: like round shapes it may come to 12 dp from the edges, its text stays at 16. */
   [data-layout="row"] .chart { margin-block: calc(var(--pad-controls) - var(--pad)); }
   [data-layout="row"] .now .icon { font-size: 24px; }
   [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
-  /* One column: symbol, temperature, range, condition; taller ones the next days. */
   [data-layout="column"] { padding-block: 16px; align-items: center; text-align: center; gap: 12px; }
   [data-layout="column"] .now { flex-direction: column; gap: 8px; }
   [data-layout="column"] .now .icon { font-size: 24px; }
@@ -175,14 +157,10 @@ body {
   [data-layout="column"] .days div { grid-template-columns: 1fr auto; }
   [data-layout="column"] .days b { min-width: 0; }
   [data-layout="column"] .days small { text-align: left; }
-  /* 2 × 2 and taller: the next twelve hours. */
-  /* 2 × 2: temperature and sky on one line, below them the sky in words with the high and low on
-     the same line, then the curve. Everything on the right ends at the same 16 dp. */
   [data-layout="narrow"] { gap: 12px; }
   [data-layout="narrow"] .now {
     display: grid; grid-template: "temp icon" auto "condition range" auto / minmax(0, 1fr) auto; gap: 12px 8px;
   }
-  /* The symbol's drawing ends on the right 16 dp line, the number's on the left one and on the top. */
   [data-layout="narrow"] .now .icon { grid-area: icon; font-size: 32px; align-self: center; justify-self: end; margin-right: -0.083em; }
   [data-layout="narrow"] .temp { grid-area: temp; align-self: center; margin: 1px 0 0 -0.05em; }
   [data-layout="narrow"] .summary { display: contents; }
@@ -196,7 +174,6 @@ body {
   .slot b { font-size: var(--body); font-weight: 600; line-height: 1; }
   [data-layout="regular"] .week { display: none; }
   [data-layout="regular"] .now .icon { font-size: 32px; }
-  /* Large (4 × 3): sunrise and sunset on the curve, the week below. */
   [data-layout="large"] { gap: 12px; }
   [data-layout="large"] .now .icon { font-size: 32px; }
   [data-layout="tall"] { gap: 16px; }
@@ -223,7 +200,7 @@ body {
   </div>
 </main>
 <script>
-// Material Symbols Rounded (Apache License 2.0), viewBox 0 -960 960 960.
+// Material Symbols Rounded, Apache License 2.0
 const ICONS = {
   'clear_day_fill': 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
   'bedtime_fill': 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
@@ -253,16 +230,13 @@ const iconOf = (condition, isDay = true) => {
   const names = CONDITION_ICONS[condition] || ['cloud_fill'];
   return names[isDay ? 0 : names.length - 1];
 };
-// Shared by the built-in widgets: size classes, formatting, icons, fitting text.
 const VW = widget.width, VH = widget.height;
-// Columns and rows of a launcher grid: 1 = one cell, 4 = full width (columns) or four rows and more.
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
 const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
 document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
 const locale = widget.locale;
 const now = new Date(widget.now);
-// Texts in the device's language where the widget has them, English otherwise.
 const TEXTS = {
   en: {
     refresh: 'Refresh weather', forecast: (place) => `Forecast for ${place}`, search: 'weather',
@@ -282,13 +256,11 @@ const TEXTS = {
   },
 };
 const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-// Words break at the right places ("Geburts-tag") only in the widget's language.
 document.documentElement.lang = widget.locale || 'en';
 const CAP = 0.716; // cap height of Google Sans Flex in em
 const svg = (name, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-// A system color as RRGGBB for /app-icon/…?tint=, or null.
 const tintOf = (name) => {
   const value = cssVar(name);
   return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
@@ -302,10 +274,7 @@ const make = (tag, cls, content) => {
   if (content !== undefined) element.textContent = content;
   return element;
 };
-// Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
 const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-// The font size at which single-line text fits into width × height (height by cap height). It is
-// measured again at the size found: the font's optical size makes small text wider than large text.
 function fitSize(element, width, height, lines = 1, gap = 0.18) {
   const byHeight = height / (lines * CAP + (lines - 1) * gap);
   const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
@@ -317,7 +286,6 @@ function fitSize(element, width, height, lines = 1, gap = 0.18) {
   return Math.max(8, size);
 }
 const degrees = (value) => Math.round(value).toString().replace('-', '\u2212') + '°';
-// Times of the forecast are local to its place: read them from the text, not in the phone's zone.
 const hhmm = (iso) => iso.slice(11, 16);
 const content = document.getElementById('content');
 const mode =
@@ -326,7 +294,6 @@ const mode =
   : WC === 2 ? 'narrow'
   : HC === 2 ? 'regular' : HC === 3 ? 'large' : 'tall';
 content.dataset.layout = mode;
-// Hours of the chart: a whole number of the steps on its time axis, and the hour it starts in.
 const HOURS = { row: 13, narrow: 10, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
 const panel = document.querySelector('.panel');
 
@@ -358,10 +325,8 @@ function render(weather) {
     document.getElementById('range').innerHTML =
       `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
   }
-  // An old forecast says how old it is instead of the place.
   const place = document.getElementById('place');
   const updated = new Date(weather.updated);
-  // A tap shows the full forecast for the place; an old forecast is loaded again instead.
   const stale = now - updated > 3 * 3600 * 1000;
   panel.dataset.action = stale ? 'refresh' : 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${weather.place}`);
   panel.setAttribute('aria-label', stale ? T.refresh : T.forecast(weather.place));
@@ -371,7 +336,6 @@ function render(weather) {
     place.classList.add('stale');
     place.style.display = 'block';
     if (mode === 'regular' || mode === 'pill' || mode === 'strip') document.getElementById('condition').style.display = 'none';
-    // Two cells: how old the forecast is, in place of the sky in words.
     if (mode === 'narrow') {
       text(document.getElementById('condition'), place.textContent).classList.add('stale');
       place.style.display = 'none';
@@ -379,7 +343,6 @@ function render(weather) {
   } else {
     place.textContent = weather.place;
   }
-  // Rain or snow in the coming hours, in words.
   const rain = document.getElementById('rain');
   const sentence = rainSentence(weather.hourly);
   if (sentence && (mode === 'regular' || mode === 'large' || mode === 'tall')) {
@@ -387,8 +350,6 @@ function render(weather) {
     rain.hidden = false;
     if (mode === 'regular') document.getElementById('range').style.display = 'none';
   }
-  // The temperature at the size of its layout; a long one on a narrow widget loses the symbol first.
-  // Cap heights: 24 in one row, as the clock's time and the countdown there; 28 to 44 in two rows and more.
   const sizes = { tiny: 22, pill: 24, strip: 24, row: 24, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
   temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
   fonts.then(() => {
@@ -399,8 +360,6 @@ function render(weather) {
       temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, inner, sizes[mode])).toFixed(1) + 'px';
       return;
     }
-    // Two cells: the number must not run into the symbol on the right; elsewhere the row must fit,
-    // and a long number takes the symbol's place first.
     const icon = document.getElementById('now-icon');
     const tight = () => (mode === 'narrow'
       ? temp.firstChild.getBoundingClientRect().right + 8 > icon.getBoundingClientRect().left
@@ -409,7 +368,6 @@ function render(weather) {
     let size = parseFloat(getComputedStyle(temp).fontSize);
     while (tight() && size > 24) temp.style.fontSize = (size -= 2) + 'px';
   });
-  // Without a chart a column takes as many days as fit; beside a chart, 2 × 3 keeps three so the chart keeps its height.
   if ((mode === 'column' || mode === 'narrow') && HC >= 3) drawDays(weather.daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
   const week = document.getElementById('week');
   if (mode === 'large' || mode === 'tall') drawWeek(week, weather.daily);
@@ -419,7 +377,6 @@ function render(weather) {
   else document.getElementById('chart').remove();
 }
 
-// "Rain from 09:00", "Regen bis 13:00", "Schnee morgen ab 06:00"; nothing when the next day stays dry.
 function rainSentence(hourly) {
   const LIKELY = 50;
   const wet = (hour) => (hour.precipitationProbability || 0) >= LIKELY;
@@ -436,8 +393,6 @@ function rainSentence(hourly) {
   return T.from(word, hhmm(hourly[first].time), tomorrow(hourly[first]));
 }
 
-// Two cells: the next hours in four columns, now and every third hour of the clock after it. A curve
-// that small says little: across a few hours it is mostly flat.
 function drawSlots(hourly) {
   const picks = [0];
   for (let index = 1; index < hourly.length && picks.length < 4; index++) {
@@ -455,7 +410,6 @@ function drawSlots(hourly) {
   document.getElementById('chart').replaceWith(slots);
 }
 
-// One column: the next days as rows.
 function drawDays(days) {
   const list = make('div', 'days');
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
@@ -472,13 +426,11 @@ function drawDays(days) {
     list.append(row);
   }
   content.append(list);
-  // As many days as fit below the rest.
   while (list.children.length > 1 && content.scrollHeight > content.clientHeight + 1) list.lastChild.remove();
 }
 
 function drawWeek(week, daily) {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-  // "Today" in the device's language, like the weekdays.
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
   const todayName = relative.charAt(0).toLocaleUpperCase(locale) + relative.slice(1);
   const days = daily.slice(0, 7);
@@ -498,7 +450,6 @@ function drawWeek(week, daily) {
   }).join('');
 }
 
-// Monotone cubic interpolation (Fritsch-Carlson): smooth, without bumps between the hours.
 function monotone(points) {
   const n = points.length, dx = [], slope = [];
   for (let i = 0; i < n - 1; i++) {
@@ -521,7 +472,6 @@ function monotone(points) {
     }
     return d;
   };
-  // The curve's height at x, for marks that sit on it.
   const at = (x) => {
     const i = Math.max(0, Math.min(n - 2, points.findIndex((point, index) => index < n - 1 && x <= points[index + 1][0])));
     const t = (x - points[i][0]) / dx[i], t2 = t * t, t3 = t2 * t;
@@ -538,18 +488,14 @@ function drawChart(hourly, daily) {
   const compact = mode === 'row', withSun = mode === 'large' || mode === 'tall';
   const measure = document.createElement('canvas').getContext('2d');
   const textWidth = (text, font) => { measure.font = font + ' "Google Sans Flex"'; return measure.measureText(text).width; };
-  // The time axis: "Now" and every few hours after it at even steps, from the left edge to the right
-  // one, each label centered on its hour.
   const every = withSun ? 6 : 3;
   const hourText = (index) => hourly[index].time.slice(11, 13);
   const left = Math.max(6, textWidth(T.now, '550 11px') / 2);
   const right = width - Math.max(6, textWidth(hourText(hourly.length - 1), '550 11px') / 2);
   const step = (right - left) / (hourly.length - 1);
   const xOf = (index) => left + index * step;
-  // From the bottom: hour labels, rain bars (only when rain is likely), the curve.
   const RAIN = 20;
   const rainy = !compact && hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
-  // One row high the chart reaches 12 dp from the edges, its text keeps to the 16 dp lines.
   const textTop = compact ? 4 : -8, baseline = height - (compact ? 5 : 1);
   const rainBottom = baseline + 1 - (compact ? 11 : 13) - (compact ? 3 : 6);
   const rainMax = rainy ? Math.round(Math.max(8, Math.min(16, height * 0.15))) : 0;
@@ -557,14 +503,12 @@ function drawChart(hourly, daily) {
   const bottom = rainBottom - rainMax - (compact ? 3 : rainy ? 9 : 4);
   const temps = hourly.map((hour) => hour.temperature);
   const low = Math.min(...temps), high = Math.max(...temps);
-  // The curve uses the height it has, from the lowest to the highest temperature (at least 1°).
   const scale = (bottom - top) / Math.max(high - low, 1);
   const middle = (top + bottom) / 2;
   const yOf = (value) => middle - (value - (high + low) / 2) * scale;
   const points = temps.map((value, index) => [xOf(index), yOf(value)]);
   const curve = monotone(points);
   const last = points[points.length - 1];
-  // Labels go where they touch nothing: other labels, marks and the curve itself.
   const boxes = [];
   for (let x = points[0][0]; x <= last[0]; x += 3) {
     const y = curve.at(x);
@@ -590,7 +534,6 @@ function drawChart(hourly, daily) {
   const nudge = (x) => (anchorOf(x) === 'start' ? x - 3 : anchorOf(x) === 'end' ? x + 3 : x);
   const around = (x, y) => [[nudge(x), y - 7, anchorOf(x)], [nudge(x), y + 15, anchorOf(x)]];
   let marks = '', texts = '';
-  // Rain chances as a soft area along the bottom; the most likely hour gets its number.
   let peak = null;
   if (rainy) {
     const chances = hourly.map((hour) => hour.precipitationProbability || 0);
@@ -606,7 +549,6 @@ function drawChart(hourly, daily) {
     const index = chances.indexOf(most);
     peak = { chance: most, index, y: rainPoints[index][1] };
   }
-  // The temperature: a soft fill below the curve, the curve, a dot at the present hour.
   const line = curve.path();
   const floor = (bottom + rainBottom) / 2;
   marks += `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`
@@ -615,7 +557,6 @@ function drawChart(hourly, daily) {
   const dot = (x, y, r, fill, ring) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
   marks += dot(points[0][0], points[0][1], compact ? 3.5 : 4.5, 'var(--accent)', 'var(--panel)');
   boxes.push({ x0: points[0][0] - 6, x1: points[0][0] + 6, y0: points[0][1] - 6, y1: points[0][1] + 6, margin: 1 });
-  // Sunrise and sunset on the curve, with their times.
   const suns = [];
   if (withSun) {
     const startMillis = new Date(hourly[0].time).getTime();
@@ -639,8 +580,6 @@ function drawChart(hourly, daily) {
       + dot(x, y, 3.25, 'var(--panel)', 'var(--ink-soft)');
     boxes.push({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5, margin: 1 }, { x0: x - 1, x1: x + 1, y0: y, y1: baseline - 12, margin: 2 });
   }
-  // The highest and lowest temperature at their point on the curve, marked with a dot; the present
-  // one is the big number.
   const highIndex = temps.indexOf(high), lowIndex = temps.lastIndexOf(low);
   const extreme = (index, value, candidates) => {
     const [x, y] = points[index];
