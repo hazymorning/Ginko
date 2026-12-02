@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Template cards in as many columns as fit, inside a scaffold's [padding], with [bottom] space after the last row. */
 @Composable
 fun TemplateGrid(padding: PaddingValues, bottom: Dp = 16.dp, content: LazyGridScope.() -> Unit) {
     val direction = LocalLayoutDirection.current
@@ -30,7 +29,7 @@ fun TemplateGrid(padding: PaddingValues, bottom: Dp = 16.dp, content: LazyGridSc
             ),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
-        // A stretched grid would cover its windows onto the wallpaper.
+        // Overscroll stretch would hide the wallpaper windows.
         overscrollEffect = null,
         content = content,
     )

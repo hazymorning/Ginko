@@ -22,7 +22,6 @@ import io.github.hazymorning.ginko.ui.common.GroupItem
 import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.common.withoutBottom
 
-/** What the app does with personal data, in short statements. */
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

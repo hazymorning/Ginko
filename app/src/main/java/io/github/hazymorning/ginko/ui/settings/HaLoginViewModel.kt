@@ -26,7 +26,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 sealed interface HaLoginPhase {
-    /** The Home Assistant login page is shown. */
     data object Page : HaLoginPhase
 
     data object Working : HaLoginPhase
@@ -36,17 +35,14 @@ sealed interface HaLoginPhase {
     data class Failed(val message: String) : HaLoginPhase
 }
 
-/** Signs in on the Home Assistant login page and stores the token it leads to. */
 class HaLoginViewModel(private val application: Application, url: String) : ViewModel() {
     private val graph = application.graph
     private val baseUrl = url.toHttpUrlOrNull()?.let(HaLoginPage::root)
 
-    /** Ties the redirect to this sign-in, so no other page can complete it. */
     private val state = UUID.randomUUID().toString()
 
     val loginUrl: String = baseUrl?.let { HaLoginPage.authorizeUrl(it, state).toString() }.orEmpty()
 
-    /** The server the password goes to, shown above the page so the user can check it. */
     val server: String =
         baseUrl
             ?.let {
@@ -68,12 +64,7 @@ class HaLoginViewModel(private val application: Application, url: String) : View
     )
         private set
 
-    /**
-     * True if the page must not load [target]: the end of the sign-in, and any address outside
-     * the chosen server (a page elsewhere could ask for the password). [pageUrl] is where the login
-     * page ended up, for example after Home Assistant redirected http to https on the same host;
-     * the code belongs to that server, so it is redeemed and stored there.
-     */
+    /** HA may redirect to https, so the code goes to [pageUrl]'s server. */
     fun onNavigation(target: String, pageUrl: String?): Boolean {
         val result = HaLoginPage.resultOf(target, state) ?: return !onChosenServer(target)
         when (result) {
@@ -106,8 +97,7 @@ class HaLoginViewModel(private val application: Application, url: String) : View
 
     private fun finish(server: HttpUrl, code: String) {
         phase = HaLoginPhase.Working
-        // In the app scope: pressing back must not stop the sign-in between creating the token in
-        // Home Assistant and storing it here.
+        // App scope: leaving must not orphan a created token.
         graph.scope.launch {
             val insecure = withContext(Dispatchers.IO) { !server.isHttps && !LocalNetwork.isLocal(server.host) }
             if (insecure) {
@@ -118,7 +108,6 @@ class HaLoginViewModel(private val application: Application, url: String) : View
             phase =
                 when (result) {
                     is HaResult.Ok -> {
-                        // Widgets that waited for Home Assistant render now.
                         RenderWorker.enqueue(application, widgetIds = null, force = true)
                         graph.scheduler.reconcile()
                         HaLoginPhase.Done
@@ -129,7 +118,7 @@ class HaLoginViewModel(private val application: Application, url: String) : View
         }
     }
 
-    /** Names the token in the Home Assistant profile; Home Assistant requires each name only once. */
+    /** Home Assistant requires unique token names. */
     private fun clientName(): String {
         val time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
         return application.getString(R.string.ha_login_token_name, Build.MODEL, time)

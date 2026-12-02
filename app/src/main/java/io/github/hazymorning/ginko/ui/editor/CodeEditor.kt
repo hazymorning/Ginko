@@ -45,10 +45,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
-/**
- * Monospace code field with line numbers and syntax highlighting, on the surface around it; undo
- * and redo come from [state].
- */
 @Composable
 fun CodeEditor(state: TextFieldState, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -78,10 +74,6 @@ fun CodeEditor(state: TextFieldState, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Numbers each logical line at the height of its first visual line, so wrapped lines stay aligned.
- * Only the numbers in view are drawn, as the editor scrolls as a whole; each one is laid out once.
- */
 @Composable
 private fun LineNumbers(layout: TextLayoutResult?, scroll: ScrollState, style: TextStyle) {
     val measurer = rememberTextMeasurer()
@@ -100,7 +92,7 @@ private fun LineNumbers(layout: TextLayoutResult?, scroll: ScrollState, style: T
         Modifier
             .width(20.dp + (digits * 8).dp)
             .height(height)
-            // In its own layer, scrolling redraws only the numbers, and the blinking cursor does not redraw them.
+            // Keeps cursor blinks from redrawing the numbers.
             .graphicsLayer()
             .drawBehind {
                 val result = layout ?: return@drawBehind
@@ -117,7 +109,6 @@ private fun LineNumbers(layout: TextLayoutResult?, scroll: ScrollState, style: T
     )
 }
 
-/** Where the logical lines of a text start, and which of them a part of the text shows. */
 internal object LineNumbering {
     fun starts(text: CharSequence): IntArray {
         val starts = IntArray(text.count { it == '\n' } + 1)
@@ -126,7 +117,6 @@ internal object LineNumbering {
         return starts
     }
 
-    /** The lines from the one around offset [first] to the one around offset [last]. */
     fun shown(starts: IntArray, first: Int, last: Int): IntRange = lineAt(starts, first)..lineAt(starts, last)
 
     private fun lineAt(starts: IntArray, offset: Int): Int {
@@ -135,17 +125,12 @@ internal object LineNumbering {
     }
 }
 
-/**
- * Scans the text for [SyntaxHighlighting] off the main thread, as a scan of a large template takes
- * longer than a frame; while the user types, it waits for a pause.
- */
 private class TokenScanner {
     var latest by mutableStateOf<Scan?>(null)
         private set
 
     suspend fun follow(state: TextFieldState) {
         snapshotFlow { state.text.toString() }.collectLatest { text ->
-            // The template the editor opens with is colored right away, edits once typing pauses.
             if (!latest?.text.isNullOrEmpty()) delay(SCAN_DELAY_MILLIS)
             latest = withContext(Dispatchers.Default) { Scan(text, CodeTokens.scan(text)) }
         }
@@ -154,7 +139,6 @@ private class TokenScanner {
     class Scan(val text: String, val tokens: List<Token>)
 }
 
-/** Colors HTML, CSS, JavaScript and Jinja without changing the text. */
 private class SyntaxHighlighting(colors: ColorScheme, private val scanner: TokenScanner) : OutputTransformation {
     private val styles =
         mapOf(
@@ -170,11 +154,9 @@ private class SyntaxHighlighting(colors: ColorScheme, private val scanner: Token
 
     override fun TextFieldBuffer.transformOutput() {
         val scan = scanner.latest ?: return
-        // Until the next scan, the last one's tokens follow the edits.
         val tokens = CodeTokens.carryOver(scan.tokens, scan.text, asCharSequence())
         if (tokens.isEmpty()) return
-        // Compose records every style as a change and checks it against all earlier ones, merging only
-        // touching changes; a first, empty style over the whole text keeps them at one instead of thousands.
+        // Avoids O(n²) change tracking: later styles merge into this one.
         addStyle(SpanStyle(), 0, length)
         for (token in tokens) {
             styles[token.kind]?.let { addStyle(it, token.start, token.end) }
@@ -184,7 +166,6 @@ private class SyntaxHighlighting(colors: ColorScheme, private val scanner: Token
 
 private const val SCAN_DELAY_MILLIS = 100L
 
-/** A line break typed on the keyboard keeps the indentation of the line it ends. */
 private object KeepIndent : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         if (changes.changeCount != 1) return

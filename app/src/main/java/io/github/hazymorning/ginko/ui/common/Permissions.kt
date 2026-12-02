@@ -25,7 +25,6 @@ import io.github.hazymorning.ginko.template.HaActionPolicy
 import io.github.hazymorning.ginko.template.HaTargets
 import io.github.hazymorning.ginko.template.TemplatePermissions
 
-/** What a permission of a template allows, in words. */
 @Composable
 fun permissionText(permission: String): String = when (val kind = TemplatePermissions.kindOf(permission)) {
     TemplatePermissions.Kind.HomeAssistant -> stringResource(R.string.permission_home_assistant)
@@ -40,7 +39,6 @@ fun permissionText(permission: String): String = when (val kind = TemplatePermis
 private fun actionText(action: TemplatePermissions.Kind.Action): String {
     val all = stringResource(R.string.ha_target_all)
     val targets = action.entities.joinToString(", ") { if (it == HaTargets.ALL) all else it }
-    // A stepper's number is held as "*" in the key; in words it is "any temperature".
     val anyValue =
         when (action.anyValue) {
             HaActionPolicy.AnyValue.TEMPERATURE -> stringResource(R.string.permission_any_temperature)
@@ -57,7 +55,6 @@ private fun actionText(action: TemplatePermissions.Kind.Action): String {
         ?: stringResource(R.string.permission_action_target, action.service, targets)
 }
 
-/** The symbol of a permission's kind. */
 fun permissionIcon(permission: String): Int = when (TemplatePermissions.kindOf(permission)) {
     TemplatePermissions.Kind.HomeAssistant -> R.drawable.ic_home
     is TemplatePermissions.Kind.Internet -> R.drawable.ic_language
@@ -67,10 +64,6 @@ fun permissionIcon(permission: String): Int = when (TemplatePermissions.kindOf(p
     null -> R.drawable.ic_shield
 }
 
-/**
- * What a template is allowed, each with a way to take it back ([onRevoke]). Actions of Home
- * Assistant here run on a tap without asking first.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionsSheet(templateName: String, granted: Set<String>, onRevoke: (String) -> Unit, onDismiss: () -> Unit) {

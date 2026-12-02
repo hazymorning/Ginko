@@ -41,7 +41,6 @@ import io.github.hazymorning.ginko.ui.common.Group
 import io.github.hazymorning.ginko.ui.common.GroupItem
 import io.github.hazymorning.ginko.ui.common.LoaderLine
 
-/** The place weather widgets show, with a dialog to search one or use the current location. */
 @Composable
 fun PlaceSection(viewModel: SettingsViewModel, place: Place?, openInitially: Boolean) {
     var open by rememberSaveable { mutableStateOf(openInitially) }

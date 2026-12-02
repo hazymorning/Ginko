@@ -30,7 +30,6 @@ import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateInfo
 
-/** The template rendered at a widget size, null until the first image is ready. */
 @Composable
 fun rememberTemplatePreview(template: TemplateInfo, size: WidgetSize): State<TemplatePreview?> {
     val previews = LocalContext.current.graph.previews
@@ -41,11 +40,6 @@ fun rememberTemplatePreview(template: TemplateInfo, size: WidgetSize): State<Tem
     }
 }
 
-/**
- * A [preview] of a template, scaled to the available space; meant for a window onto the wallpaper.
- * Until the first image is ready a loading indicator shows (after a moment, so fast renders do not
- * flash it); later changes keep the previous image until the new one.
- */
 @Composable
 fun TemplateThumbnail(preview: TemplatePreview?, size: WidgetSize, modifier: Modifier = Modifier) {
     Box(modifier.aspectRatio(size.widthDp / size.heightDp), contentAlignment = Alignment.Center) {
@@ -76,7 +70,6 @@ fun TemplateThumbnail(preview: TemplatePreview?, size: WidgetSize, modifier: Mod
     }
 }
 
-/** A short note on a chip, readable on any wallpaper. */
 @Composable
 fun WindowNotice(icon: Int, text: String, modifier: Modifier = Modifier) {
     Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {

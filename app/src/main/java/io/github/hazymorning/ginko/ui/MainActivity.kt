@@ -29,7 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 class MainActivity : ComponentActivity() {
-    /** A screen a widget asked to open; the navigation consumes it. */
     private val requested = MutableStateFlow<Route?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,10 +39,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             graph.scope.launch {
                 graph.templates.installBuiltIns()
-                // Starts the live service if needed; allowed now because the app is in the foreground.
+                // May start the live service, allowed only in the foreground.
                 graph.scheduler.reconcile()
             }
-            // Opening the app updates all widgets whose inputs changed (a WebView update counts).
             RenderWorker.enqueue(this, widgetIds = null, force = false)
             requested.value = routeOf(intent)
         }
@@ -55,17 +53,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // With CLEAR_TOP and SINGLE_TOP, a tap on a widget while the app is open arrives here and adds
-    // the screen on top instead of replacing the task, so an editor with unsaved changes stays.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         requested.value = routeOf(intent)
     }
 
-    // The activity is exported (launcher), so extras and data may come from any app and have any type.
     private fun routeOf(intent: Intent): Route? {
         val templateId = intent.getStringExtra(EXTRA_TEMPLATE_ID)
-        // Widget taps on url:ginko://settings and …/settings/location, as explicit intents.
         val link = intent.dataString?.let(AppLink::of)
         return when {
             templateId != null -> EditorRoute(templateId, intent.getStringExtra(EXTRA_MESSAGE))
@@ -80,14 +74,12 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_MESSAGE = "message"
         private const val EXTRA_SETTINGS = "settings"
 
-        /** Opens a template in the editor, with an error message from the widget. */
         fun editorIntent(context: Context, templateId: String, message: String): Intent =
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_TEMPLATE_ID, templateId)
                 .putExtra(EXTRA_MESSAGE, message)
                 .addFlags(REUSE_FLAGS)
 
-        /** Opens the settings, for example from a widget that needs Home Assistant. */
         fun settingsIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_SETTINGS, true).addFlags(REUSE_FLAGS)
 
@@ -103,10 +95,8 @@ private data object TemplateListRoute : Route
 @Serializable
 private data class EditorRoute(val templateId: String, val widgetError: String? = null) : Route
 
-/** Saved-state key for a widget error that arrives while the template's editor is already open. */
 private const val LATER_WIDGET_ERROR = "laterWidgetError"
 
-/** With [place], the dialog to choose the weather's place opens right away. */
 @Serializable
 private data class SettingsRoute(val place: Boolean = false) : Route
 
@@ -161,7 +151,7 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
         composable<HaLoginRoute> { entry ->
             HaLoginScreen(
                 url = entry.toRoute<HaLoginRoute>().url,
-                // Only this screen: if the user already went back, nothing else is closed.
+                // No-op if the user already went back.
                 onDone = { navController.popBackStack<HaLoginRoute>(inclusive = true) },
                 onBack = { navController.popBackStack() },
             )
@@ -177,8 +167,7 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
                     entry.toRoute<EditorRoute>().templateId == editorRoute.templateId
             }
         if (editorRoute != null && openEditor != null) {
-            // The editor of this template is open, maybe with unsaved changes: show the message
-            // there instead of a second editor on top whose saving would hide or undo them.
+            // A second editor on top could overwrite unsaved changes.
             openEditor.savedStateHandle[LATER_WIDGET_ERROR] = editorRoute.widgetError
         } else {
             navController.navigate(requested) { launchSingleTop = requested is SettingsRoute }

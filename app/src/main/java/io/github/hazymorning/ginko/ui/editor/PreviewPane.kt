@@ -63,12 +63,6 @@ import io.github.hazymorning.ginko.widget.Hotspot
 import io.github.hazymorning.ginko.widget.ParsedAction
 import io.github.hazymorning.ginko.widget.WidgetAction
 
-/**
- * Live preview on the wallpaper, with size and light or dark choice below, then what the tap areas
- * do and the page's warnings and messages. A tap on the preview reports the point in bitmap pixels
- * ([onTap]); a tap on a tap area of the list reports its index ([onEditHotspot]). [highlight]
- * marks the element being changed.
- */
 @Composable
 fun PreviewPane(
     state: PreviewState,
@@ -81,12 +75,11 @@ fun PreviewPane(
     onTap: (x: Int, y: Int) -> Unit,
     onEditHotspot: (Int) -> Unit,
     highlight: PxRect?,
-    /** The pane reaches the bottom edge, under the floating toolbar and the navigation bar. */
     reachesBottom: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        // No overscroll stretch: it would cover the window onto the wallpaper.
+        // Overscroll stretch would hide the wallpaper window.
         modifier.verticalScroll(rememberScrollState(), overscrollEffect = null),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -115,7 +108,6 @@ fun PreviewPane(
     }
 }
 
-/** The preview at its size (smaller if the screen is narrower) in a window onto the wallpaper. */
 @Composable
 private fun PreviewWindow(
     state: PreviewState,
@@ -154,7 +146,6 @@ private fun PreviewWindow(
 
             is PreviewState.Rendered -> Rendered(state, size, highlight, onTap)
         }
-        // A new image is on its way; the old one stays until then.
         if (rendering && state !is PreviewState.Waiting) {
             DelayedLoader(Modifier.align(Alignment.TopEnd), size = CORNER_LOADER_SIZE)
         }
@@ -210,7 +201,6 @@ private fun Rendered(
     }
 }
 
-/** Size, and light or dark for templates that follow the theme, as connected button groups. */
 @Composable
 private fun Controls(
     sizes: List<WidgetSize>,
@@ -237,7 +227,6 @@ private fun Controls(
                 }
             }
         }
-        // Null: the template does not follow the theme, so there is no dark variant to show.
         if (dark != null) {
             val themes = listOf(false to R.drawable.ic_light_mode, true to R.drawable.ic_dark_mode)
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
@@ -266,7 +255,6 @@ private fun Controls(
     }
 }
 
-/** Each button keeps its place's shape when pressed or checked; corners that morph would feel restless. */
 @Composable
 private fun connectedShapes(index: Int, count: Int): ToggleButtonShapes {
     val shape =
@@ -278,7 +266,6 @@ private fun connectedShapes(index: Int, count: Int): ToggleButtonShapes {
     return ToggleButtonShapes(shape, pressedShape = shape, checkedShape = shape)
 }
 
-/** Tonal: the screen's accent stays with the preview's tap areas. */
 @Composable
 private fun connectedColors(): ToggleButtonColors = ToggleButtonDefaults.colors(
     containerColor = AppColors.raised,
@@ -287,7 +274,6 @@ private fun connectedColors(): ToggleButtonColors = ToggleButtonDefaults.colors(
     checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 )
 
-/** Short notes under the controls, each with its symbol. */
 @Composable
 private fun Notes(content: @Composable () -> Unit) {
     Column(
@@ -296,7 +282,6 @@ private fun Notes(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** What each outlined area does when tapped, so no action stays hidden behind a harmless look. */
 @Composable
 private fun Hotspots(hotspots: List<Hotspot>, onEdit: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -327,7 +312,6 @@ private fun Hotspots(hotspots: List<Hotspot>, onEdit: (Int) -> Unit) {
     }
 }
 
-/** The number of a tap area, as in its outline's order. */
 @Composable
 private fun AreaNumber(number: Int) {
     Surface(Modifier.size(32.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -339,7 +323,6 @@ private fun AreaNumber(number: Int) {
 
 private val WINDOW_MIN_HEIGHT = 168.dp
 
-/** Smaller than the loader in the middle, as the previous image stays in view beside it. */
 private val CORNER_LOADER_SIZE = 20.dp
 private val AREA_RADIUS = 6.dp
 private const val HIGHLIGHT_ALPHA = 0.3f

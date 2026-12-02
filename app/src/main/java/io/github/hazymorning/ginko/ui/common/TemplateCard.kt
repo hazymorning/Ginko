@@ -42,17 +42,10 @@ import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateInfo
 
-/** The window of a gallery card. */
 val CardWindowShape = RoundedCornerShape(28.dp)
 
-/** Width to height of a gallery card's window: room around wide and square widgets alike. */
 const val CARD_WINDOW_RATIO = 4f / 3f
 
-/**
- * A template in the gallery: its live preview on the user's wallpaper in a large rounded window,
- * with the name and a secondary line below. A preview with made-up data says so in a corner. With
- * [selected] not null the card is one choice of several, and a ring marks the chosen one.
- */
 @Composable
 fun TemplateCard(
     template: TemplateInfo,
@@ -85,10 +78,6 @@ fun TemplateCard(
     }
 }
 
-/**
- * A card of the gallery: a large rounded window above a name and a secondary line. The whole card
- * answers taps, and the window shows the press. [windowModifier] gives the window its backdrop.
- */
 @Composable
 fun GalleryCard(
     title: String,
@@ -138,7 +127,6 @@ fun GalleryCard(
     }
 }
 
-/** Name and secondary line under a card's window, with room for a trailing button. */
 @Composable
 fun CardLabel(
     title: String,
@@ -167,7 +155,6 @@ fun CardLabel(
     }
 }
 
-/** A ring just inside the window's edge, drawn over the preview. */
 @Composable
 private fun Modifier.selectionRing(visible: Boolean): Modifier {
     if (!visible) return this

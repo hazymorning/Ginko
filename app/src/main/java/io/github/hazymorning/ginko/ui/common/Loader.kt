@@ -29,10 +29,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.floor
 import kotlinx.coroutines.delay
 
-/**
- * The app's loading indicator: a thin ring on a faint track. Its arc turns steadily and breathes
- * between short and long; the tail catches up with the head, so both ends only ever move forward.
- */
 @Composable
 fun Loader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
     val transition = rememberInfiniteTransition(label = "loader")
@@ -43,8 +39,6 @@ fun Loader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
             animationSpec = infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing)),
             label = "turn",
         )
-    // Counts breaths; the arc moves on by the breath's range with each, and the count wraps
-    // after a whole number of turns, so the wrap does not show.
     val breaths =
         transition.animateFloat(
             initialValue = 0f,
@@ -54,13 +48,10 @@ fun Loader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
         )
     val arc = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = TRACK_ALPHA)
-    // The animated values are read while drawing only, so the ring redraws without recomposing.
     Canvas(modifier.progressSemantics().size(size)) {
         val width = (this.size.minDimension / STROKE_PARTS).coerceAtMost(MAX_STROKE.toPx())
-        // Inset by half the stroke, so the round caps stay inside the bounds.
         val diameter = this.size.minDimension - width
         drawCircle(track, radius = diameter / 2, style = Stroke(width))
-        // The head runs ahead in the first half of a breath, the tail catches up in the second.
         val count = floor(breaths.value)
         val phase = breaths.value - count
         val head = SOFT_EASING.transform((phase * 2).coerceAtMost(1f))
@@ -77,10 +68,6 @@ fun Loader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
     }
 }
 
-/**
- * A [Loader] on a plain circle once loading takes longer than a moment, so fast loads do not
- * flash it. Meant for windows onto the wallpaper: the circle keeps the ring readable on any picture.
- */
 @Composable
 fun DelayedLoader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
     val visible by produceState(false) {
@@ -98,7 +85,6 @@ fun DelayedLoader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
     }
 }
 
-/** A thin line on a faint track, as wide as the caller makes it; a short segment glides across it. */
 @Composable
 fun LoaderLine(modifier: Modifier = Modifier) {
     val glide =
@@ -113,7 +99,6 @@ fun LoaderLine(modifier: Modifier = Modifier) {
     Canvas(modifier.progressSemantics().height(LINE_HEIGHT)) {
         val radius = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = radius)
-        // From just off the start to just off the end, so the segment slides in and out.
         val length = size.width * SEGMENT_FRACTION
         val left = -length + (size.width + length) * glide.value
         val start = left.coerceAtLeast(0f)
@@ -127,7 +112,6 @@ private val MAX_STROKE = 3.dp
 private val BACKDROP_PADDING = 8.dp
 private val LINE_HEIGHT = 2.dp
 
-/** The stroke is this part of the diameter. */
 private const val STROKE_PARTS = 12f
 private const val TRACK_ALPHA = 0.1f
 private const val BACKDROP_ALPHA = 0.85f
@@ -140,14 +124,12 @@ private const val MIN_SWEEP = 25f
 private const val MAX_SWEEP = 250f
 private const val BREATH_RANGE = MAX_SWEEP - MIN_SWEEP
 
-/** Eight breaths of 225° are five whole turns. */
+/** 8 breaths of 225° are 5 whole turns, so the wrap does not show. */
 private const val BREATHS_PER_WRAP = 8
 
 private const val GLIDE_MILLIS = 1500
 private const val SEGMENT_FRACTION = 0.3f
 
-/** A soft curve: it starts like Material's standard one and slows down gently towards the end. */
 private val SOFT_EASING = CubicBezierEasing(0.4f, 0f, 0.4f, 1f)
 
-/** Shorter loads show no indicator at all. */
 private const val LOADING_DELAY_MILLIS = 200L

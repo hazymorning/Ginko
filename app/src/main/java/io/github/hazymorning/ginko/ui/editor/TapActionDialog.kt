@@ -25,17 +25,10 @@ import io.github.hazymorning.ginko.ha.HaEntity
 import io.github.hazymorning.ginko.ha.HaResult
 import io.github.hazymorning.ginko.ui.common.IconCircle
 
-/**
- * What a tapped element of the preview does, and the choices for a new action. Each choice opens
- * its picker; the result goes to [onChoose], where null removes the action. A Home Assistant entity
- * gets its typical action, or is only shown (sensors, locks, …). Elements that Jinja or a script
- * create ([editable] false) are only explained: they change in the code.
- */
 @Composable
 fun TapActionDialog(
     target: PreviewTarget,
     editable: Boolean,
-    /** The entity the element shows without a tap action, see [EditorViewModel.shownEntityOf]. */
     shownEntity: String?,
     homeAssistantEntities: (suspend () -> HaResult<List<HaEntity>>)?,
     onChoose: (ActionChoice?) -> Unit,

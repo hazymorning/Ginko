@@ -24,10 +24,6 @@ import io.github.hazymorning.ginko.ha.HaEntity
 import io.github.hazymorning.ginko.ha.HaResult
 import io.github.hazymorning.ginko.template.SourceElements
 
-/**
- * Buttons that insert ready-made tappable elements at the cursor. [homeAssistantEntities] is null
- * without Home Assistant, which hides the "HA action" button.
- */
 @Composable
 fun InsertBar(
     onInsert: (String) -> Unit,
@@ -124,7 +120,6 @@ private fun InsertChip(label: Int, icon: Int, onClick: () -> Unit) {
     )
 }
 
-/** HTML for inserted elements; attribute values are escaped. */
 object Snippets {
     fun app(packageName: String, label: String): String =
         """<div data-action="app:${escape(packageName)}" aria-label="${escape(label)}">""" +
@@ -142,10 +137,6 @@ object Snippets {
         return """<div data-action="intent"$data aria-label="${escape(label)}">${escape(label)}</div>"""
     }
 
-    /**
-     * An element that shows the entity's state; a tap runs its typical action, except for entities
-     * that are only shown (sensors, locks, …), which get no action.
-     */
     fun homeAssistant(entity: HaEntity): String {
         val choice = ActionChoice.HomeAssistant(entity)
         val attributes = choice.attributes.joinToString("") { (name, value) -> """ $name="${escape(value)}"""" }
@@ -153,7 +144,6 @@ object Snippets {
         return """<div$attributes aria-label="$name">$name: {{ states('${escape(entity.entityId)}') }}</div>"""
     }
 
-    /** The entity's state with its unit, for example "21.5 °C", rendered by Home Assistant. */
     fun homeAssistantValue(entity: HaEntity): String =
         "<div>${escape(entity.name)}: {{ states('${escape(entity.entityId)}', with_unit=True) }}</div>"
 

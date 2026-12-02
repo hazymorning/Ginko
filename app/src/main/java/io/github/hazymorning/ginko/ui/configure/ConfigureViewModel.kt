@@ -28,17 +28,14 @@ import kotlinx.coroutines.launch
 sealed interface ConfigureEvent {
     data class OpenEditor(val templateId: String) : ConfigureEvent
 
-    /** The widget shows the chosen template; [liveUpdates] if it is updated by the live service. */
     data class Applied(val liveUpdates: Boolean) : ConfigureEvent
 }
 
-/** Choosing, creating and editing the template of one widget. */
 class ConfigureViewModel(private val application: Application, private val widgetId: Int) : ViewModel() {
     private val graph = application.graph
     private val events = Channel<ConfigureEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    /** The widget's size on the home screen (portrait), so previews look like the widget. */
     val size: WidgetSize =
         WidgetSizes.from(AppWidgetManager.getInstance(application).getAppWidgetOptions(widgetId)).firstOrNull()
             ?: DEFAULT_SIZE
@@ -50,7 +47,6 @@ class ConfigureViewModel(private val application: Application, private val widge
             emptyList(),
         )
 
-    /** For each template, how many other widgets show it (and would change with it). */
     val otherUses: StateFlow<Map<String, Int>> =
         graph.widgets.all
             .map { records ->
@@ -61,7 +57,6 @@ class ConfigureViewModel(private val application: Application, private val widge
                     .eachCount()
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
 
-    /** False for a widget being placed, true for one that already shows a template. */
     var configured by mutableStateOf(false)
         private set
     var selected by mutableStateOf<String?>(null)
@@ -73,7 +68,6 @@ class ConfigureViewModel(private val application: Application, private val widge
         viewModelScope.launch {
             val current = graph.widgets.record(widgetId)?.templateId
             configured = current != null
-            // A widget placed from the app's "add to home screen" starts with that template.
             selected = current ?: graph.pinRequests.recentRequest()
         }
     }
@@ -87,7 +81,6 @@ class ConfigureViewModel(private val application: Application, private val widge
         events.trySend(ConfigureEvent.OpenEditor(templateId))
     }
 
-    /** Edits a copy of the selected template, so the other widgets that show it stay as they are. */
     fun editCopy() {
         val templateId = selected ?: return
         viewModelScope.launch {
@@ -112,7 +105,6 @@ class ConfigureViewModel(private val application: Application, private val widge
         viewModelScope.launch {
             val source = graph.templates.source(templateId)
             if (source == null) {
-                // Deleted in the meantime (the selection then shows nothing).
                 selected = null
                 applying = false
                 return@launch
@@ -120,7 +112,7 @@ class ConfigureViewModel(private val application: Application, private val widge
             val periodic = TemplateFeatures.of(source).needsPeriodicUpdates
             graph.widgets.bind(widgetId, templateId, periodic)
             RenderWorker.enqueue(application, intArrayOf(widgetId), force = true)
-            // Started here, while an activity is visible, Android allows the live service to start.
+            // May start the live service, allowed only in the foreground.
             graph.scheduler.reconcile()
             events.send(ConfigureEvent.Applied(periodic && graph.settings.current().liveUpdates))
         }
@@ -129,7 +121,7 @@ class ConfigureViewModel(private val application: Application, private val widge
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-        /** Two by two cells, for launchers that report no size before the widget is placed. */
+        /** 2x2 cells, for launchers that report no size yet. */
         private val DEFAULT_SIZE = WidgetSize(180f, 180f)
 
         fun factory(widgetId: Int) =

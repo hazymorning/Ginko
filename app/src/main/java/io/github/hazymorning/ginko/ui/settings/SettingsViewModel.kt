@@ -40,7 +40,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** Searching the weather's place by name. */
 sealed interface PlaceSearchState {
     data object Idle : PlaceSearchState
 
@@ -67,46 +66,37 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
     val settings: StateFlow<Settings> =
         graph.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), Settings())
 
-    /** Android refused to start the live service from the background. */
     val liveServiceBlocked: StateFlow<Boolean> = graph.scheduler.liveServiceBlocked
 
-    /** Ginko's own update, from its releases on GitHub. */
     val update: StateFlow<UpdateState> = graph.updates.state
 
     var url by mutableStateOf("")
 
-    /** Empty while the stored token is kept; a new entry replaces it. */
     val token = TextFieldState()
     var status by mutableStateOf<HomeAssistantStatus>(HomeAssistantStatus.Idle)
         private set
 
-    /** Plain http to a host outside the local network sends the token unencrypted. */
     var insecure by mutableStateOf(false)
         private set
     var storedTokenUnreadable by mutableStateOf(false)
         private set
 
-    /** Home Assistant instances that announced themselves in the local network. */
     var servers by mutableStateOf<List<DiscoveredServer>>(emptyList())
         private set
     var discoveryState by mutableStateOf(DiscoveryState.Idle)
         private set
     private var searchJob: Job? = null
 
-    /** The entry for an existing token, folded away by default because signing in is easier. */
     var tokenEntry by mutableStateOf(false)
 
-    /** The address the screen should open the login page for; set once it passed the checks. */
     var signInTarget by mutableStateOf<String?>(null)
         private set
 
-    /** What the user types to find the weather's place. */
     var placeQuery by mutableStateOf("")
         private set
     var placeSearch by mutableStateOf<PlaceSearchState>(PlaceSearchState.Idle)
         private set
 
-    /** Waiting for the phone's location. */
     var locating by mutableStateOf(false)
         private set
     private var placeJob: Job? = null
@@ -115,7 +105,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         viewModelScope.launch {
             val stored = graph.settings.current().homeAssistant
             if (stored == null) {
-                // Searching starts by itself where it needs no permission prompt.
                 if (!discoveryNeedsPermission()) discover()
                 return@launch
             }
@@ -124,7 +113,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    /** Searches as the user types, once the input rests for a moment. */
     fun searchPlace(query: String) {
         placeQuery = query
         placeJob?.cancel()
@@ -156,7 +144,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             }
     }
 
-    /** Stores the place (null removes it); weather widgets render again with it. */
     fun choosePlace(place: Place?) {
         placeJob?.cancel()
         placeQuery = ""
@@ -167,7 +154,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    /** Takes the phone's current location once; the permission was asked for by the screen. */
     fun useCurrentLocation(onFound: () -> Unit) {
         if (locating) return
         locating = true
@@ -202,7 +188,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
 
     fun installUpdate(update: UpdateState.Available) = graph.updates.install(update)
 
-    /** True when Android 17's local network permission is needed before connecting to [url]. */
     suspend fun needsLocalNetworkPermission(): Boolean {
         val host = url.trim().toHttpUrlOrNull()?.host ?: return false
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
@@ -232,10 +217,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    /** Forgets the connection and deletes the app's own token in Home Assistant. */
     fun signOut() {
-        // In the app scope: leaving the screen must not stop halfway, with the token deleted in
-        // Home Assistant but still stored here.
         graph.scope.launch {
             status = HomeAssistantStatus.Working
             val revoked = graph.homeAssistant.signOut()
@@ -252,10 +234,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    /**
-     * Checks the entered address and then sets [signInTarget]. Plain http is only accepted inside
-     * the local network: elsewhere password, code and token would cross the internet unencrypted.
-     */
     fun prepareSignIn() {
         val parsed = url.trim().toHttpUrlOrNull()
         if (parsed == null) {
@@ -282,10 +260,8 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         status = HomeAssistantStatus.Idle
     }
 
-    /** Whether searching needs Android 17's local network permission first. */
     fun discoveryNeedsPermission(): Boolean = !graph.localNetwork.searchAllowed()
 
-    /** Searches the local network for a while; announcements usually arrive within seconds. */
     fun discover() {
         if (searchJob?.isActive == true) return
         searchJob =
@@ -300,7 +276,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
                             failed = true
                         }.collect { found ->
                             servers = found
-                            // With exactly one server there is nothing to choose.
                             if (url.isBlank() && found.size == 1) url = found.single().url
                         }
                 }
@@ -308,7 +283,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             }
     }
 
-    /** Builds the connection from the fields, using the stored token if no new one was entered. */
     private suspend fun connectionOrReport(): HaConnection? {
         val baseUrl = url.trim().toHttpUrlOrNull()
         if (baseUrl == null) {
@@ -316,7 +290,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             return null
         }
         insecure = withContext(Dispatchers.IO) { isInsecure(baseUrl) }
-        // The token would cross the internet in plain text; refused, not only warned about.
         if (insecure) {
             status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_insecure))
             return null
@@ -328,7 +301,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_token_missing))
             return null
         }
-        // The token travels in an HTTP header, which only takes visible ASCII characters.
+        // HTTP header values: visible ASCII only.
         if (secret.any { it !in '!'..'~' }) {
             status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_token_invalid))
             return null
@@ -336,7 +309,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         return HaConnection(baseUrl, secret)
     }
 
-    /** Keystore operations are calls into a system service; kept off the main thread. */
     private suspend fun decrypt(encrypted: String): String? =
         withContext(Dispatchers.IO) { TokenCipher.decrypt(encrypted) }
 

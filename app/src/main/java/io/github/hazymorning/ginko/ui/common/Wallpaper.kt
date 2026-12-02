@@ -25,18 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Whether [wallpaperWindow]s of the current screen show the system wallpaper. */
 private val LocalWallpaperShown = staticCompositionLocalOf { false }
 
-/**
- * A screen with windows onto the home screen wallpaper. The app's window shows the system
- * wallpaper behind it (Theme.Ginko), so widget previews can sit on the user's real
- * wallpaper. The screen draws its content into one layer on the opaque [color], and each
- * [wallpaperWindow] clears that layer, so only the windows show the wallpaper.
- *
- * Inside, nothing between the screen and a window may draw into a layer of its own (an alpha
- * below 1, an overscroll stretch), or the window shows the screen color instead.
- */
+/** Any layer between this and a [wallpaperWindow] hides the wallpaper. */
 @Composable
 fun WallpaperScreen(
     modifier: Modifier = Modifier,
@@ -55,10 +46,6 @@ fun WallpaperScreen(
     }
 }
 
-/**
- * A window of [shape] onto the wallpaper inside a [WallpaperScreen]. Where the system wallpaper is
- * not shown, a gradient in the wallpaper's main colors stands in for it.
- */
 @Composable
 fun Modifier.wallpaperWindow(shape: Shape): Modifier = if (LocalWallpaperShown.current) {
     drawBehind {
@@ -72,10 +59,6 @@ fun Modifier.wallpaperWindow(shape: Shape): Modifier = if (LocalWallpaperShown.c
     wallpaperBackdrop(shape)
 }
 
-/**
- * True if the window shows the wallpaper: the theme asks for it, and the device has one. The
- * second answer comes from a system service, off the main thread; until then the flag decides.
- */
 @Composable
 private fun wallpaperShown(): Boolean {
     val activity = LocalActivity.current
@@ -93,11 +76,7 @@ private fun wallpaperShown(): Boolean {
     return shown
 }
 
-/**
- * A backdrop in the wallpaper's main colors, so previews of widgets look as on the home screen:
- * widgets without a frame of their own show the wallpaper, and their text is chosen for it. The
- * wallpaper itself is not readable without special permissions; its colors are.
- */
+/** Wallpaper pixels need special permissions; its colors do not. */
 @Composable
 private fun Modifier.wallpaperBackdrop(shape: Shape): Modifier {
     val context = LocalContext.current

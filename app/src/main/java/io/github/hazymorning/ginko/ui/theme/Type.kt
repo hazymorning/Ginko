@@ -10,13 +10,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import io.github.hazymorning.ginko.R
 
-/** The weights the type scale uses; the variable font has 400 to 700. */
+/** The font's weight axis spans 400 to 700. */
 private val weights = listOf(400, 450, 500, 600, 650, 700)
 
-/**
- * Google Sans Flex for one text size: each weight is an instance of the variable font, with the
- * optical size set to the text size, so small text opens up and large text tightens.
- */
 private fun googleSansFlex(size: TextUnit): FontFamily = FontFamily(
     weights.map { weight ->
         Font(
@@ -31,7 +27,6 @@ private fun googleSansFlex(size: TextUnit): FontFamily = FontFamily(
     },
 )
 
-/** A Material style in Google Sans Flex with its own weight and tracking. */
 private fun TextStyle.flex(weight: Int, tracking: Float): TextStyle = copy(
     fontFamily = googleSansFlex(fontSize),
     fontWeight = FontWeight(weight),
@@ -40,10 +35,6 @@ private fun TextStyle.flex(weight: Int, tracking: Float): TextStyle = copy(
 
 private val material = Typography()
 
-/**
- * Headlines bold with slightly tight tracking, titles semibold, body text regular. The optical
- * size of the font makes the tracking of small text wider by itself.
- */
 val AppTypography =
     Typography(
         displayLarge = material.displayLarge.flex(650, -0.6f),

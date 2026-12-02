@@ -1,14 +1,9 @@
 package io.github.hazymorning.ginko.ui.editor
 
-/** Kinds of highlighted text in a template. */
 enum class TokenKind { TAG, ATTRIBUTE, STRING, COMMENT, KEYWORD, NUMBER, PROPERTY, TEMPLATE }
 
 data class Token(val kind: TokenKind, val start: Int, val end: Int)
 
-/**
- * A simple regex-based tokenizer for HTML with embedded CSS and JavaScript and Jinja blocks.
- * It is meant for coloring only and does not validate anything.
- */
 object CodeTokens {
     private val embedded = Regex("""(<(script|style)\b[^>]*>)([\s\S]*?)(</\2\s*>|$)""", RegexOption.IGNORE_CASE)
     private val htmlComment = Regex("""<!--[\s\S]*?(?:-->|$)""")
@@ -21,8 +16,7 @@ object CodeTokens {
     private val number = Regex("""(?<![\w-])-?\d+(\.\d+)?(px|dp|em|rem|%|s|ms|vw|vh|deg|fr)?\b""")
     private val jsComment = Regex("""//[^\n]*|/\*[\s\S]*?(?:\*/|$)""")
 
-    // Possessive: the JVM's regex engine recurses once per repetition of a greedy group, which overflows
-    // the stack on a long string such as an icon's SVG path.
+    // Possessive: greedy groups overflow the JVM stack on long strings.
     private val jsString = Regex(""""(?:\\.|[^"\\\n])*+"?|'(?:\\.|[^'\\\n])*+'?|`(?:\\.|[^`\\])*+`?""")
     private val jsKeyword =
         Regex(
@@ -47,11 +41,6 @@ object CodeTokens {
         return tokens
     }
 
-    /**
-     * Moves the [tokens] of [scanned] onto [text], an edited version of it: tokens before and after the
-     * changed part keep their characters, a token around it grows or shrinks with it, and tokens inside
-     * it are left out. Every token returned lies within [text].
-     */
     fun carryOver(tokens: List<Token>, scanned: CharSequence, text: CharSequence): List<Token> {
         val shorter = minOf(scanned.length, text.length)
         var prefix = 0
@@ -61,7 +50,6 @@ object CodeTokens {
         while (suffix < shorter - prefix && scanned[scanned.length - 1 - suffix] == text[text.length - 1 - suffix]) {
             suffix++
         }
-        // The edit replaced scanned[prefix, oldEnd) with text[prefix, newEnd).
         val oldEnd = scanned.length - suffix
         val newEnd = text.length - suffix
         val shift = text.length - scanned.length
@@ -122,7 +110,7 @@ object CodeTokens {
         add(tokens, TokenKind.COMMENT, jsComment, region, body.first)
     }
 
-    /** Later tokens are drawn over earlier ones, so strings and comments win over keywords. */
+    /** Order matters: later tokens are drawn over earlier ones. */
     private fun add(tokens: MutableList<Token>, kind: TokenKind, pattern: Regex, region: CharSequence, offset: Int) {
         pattern.findAll(region).forEach { tokens += Token(kind, offset + it.range.first, offset + it.range.last + 1) }
     }

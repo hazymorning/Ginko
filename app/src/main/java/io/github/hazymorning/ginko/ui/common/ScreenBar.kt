@@ -10,12 +10,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.ginko.R
 
-/** A top bar in the screen's [background], also while content scrolls under it. */
 @Composable
 fun screenBarColors(background: Color): TopAppBarColors =
     TopAppBarDefaults.topAppBarColors(containerColor = background, scrolledContainerColor = background)
 
-/** The back arrow of a screen's top bar. */
 @Composable
 fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {

@@ -43,11 +43,6 @@ import io.github.hazymorning.ginko.ui.common.WallpaperScreen
 import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.theme.AppColors
 
-/**
- * The widget's settings: the templates as the gallery shows them, at the widget's size on the
- * wallpaper; one tap chooses. Below, the choice is confirmed, or edited (or a copy of it, so the
- * other widgets that show it stay as they are).
- */
 @Composable
 fun ConfigureScreen(
     viewModel: ConfigureViewModel,
@@ -123,10 +118,6 @@ fun ConfigureScreen(
     }
 }
 
-/**
- * Confirming the choice in one large button, and above it editing the choice: the template
- * itself, or, while other widgets show it too, a copy for this widget only.
- */
 @Composable
 private fun ConfirmBar(
     template: TemplateInfo?,
@@ -168,10 +159,6 @@ private fun ConfirmBar(
     }
 }
 
-/**
- * The confirmation, in the medium button size so it reads as the screen's one main action; a plain
- * pill that keeps its shape when pressed.
- */
 @Composable
 private fun DoneButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val height = ButtonDefaults.MediumContainerHeight
@@ -194,7 +181,6 @@ private fun DoneButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier
     }
 }
 
-/** Starts an almost empty template for this widget, in the gallery's card shape. */
 @Composable
 private fun NewTemplateCard(onClick: () -> Unit) {
     GalleryCard(

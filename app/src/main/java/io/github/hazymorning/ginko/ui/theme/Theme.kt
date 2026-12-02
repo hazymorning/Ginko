@@ -12,13 +12,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/**
- * Material 3 with the wallpaper's dynamic colors, following the system dark mode, in Google Sans
- * Flex and with the standard motion, which settles without the expressive spring's overshoot.
- * Screens and their top app bars sit on a tinted background (the color scheme's `background`);
- * cards, sheets and grouped items are a step lighter ([AppColors.raised]), in light and in dark
- * mode alike.
- */
 @Composable
 fun GinkoTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -36,9 +29,7 @@ fun GinkoTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Colors of the app beyond the Material color roles. */
 object AppColors {
-    /** Cards, sheets and grouped list items on the screen background. */
     val raised: Color
         @Composable @ReadOnlyComposable
         get() = LocalRaised.current

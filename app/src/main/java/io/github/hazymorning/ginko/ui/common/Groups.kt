@@ -32,10 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.ui.theme.AppColors
 
-// Connected groups as in the system settings: items 2 dp apart, the group rounded on the outside
-// and only slightly on the inside, on the raised surface color.
-
-/** The title above a group. */
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -46,7 +42,6 @@ fun GroupTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Items of one group, [ListItemDefaults.SegmentedGap] apart. */
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -56,7 +51,6 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     )
 }
 
-/** The shape of item [index] of [count]: large outer, small inner corners. */
 private fun groupShape(index: Int, count: Int): RoundedCornerShape {
     val top = if (index == 0) OUTER_CORNER else INNER_CORNER
     val bottom = if (index == count - 1) OUTER_CORNER else INNER_CORNER
@@ -66,7 +60,6 @@ private fun groupShape(index: Int, count: Int): RoundedCornerShape {
 @Composable
 private fun groupShapes(index: Int, count: Int): ListItemShapes {
     val shape = groupShape(index, count)
-    // A pressed item rounds all its corners, as items of the system settings do.
     return ListItemDefaults.shapes(
         shape = shape,
         selectedShape = shape,
@@ -81,10 +74,6 @@ private fun groupColors(): ListItemColors = ListItemDefaults.segmentedColors(
     supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
-/**
- * Item [index] of [count] in a group: an icon in a tonal circle (or other [leading] content), a
- * headline, a short supporting text and trailing content. With [onClick] the item is one button.
- */
 @Composable
 fun GroupItem(
     index: Int,
@@ -121,7 +110,6 @@ fun GroupItem(
     }
 }
 
-/** An item that switches something on and off; the whole item toggles the switch. */
 @Composable
 fun GroupSwitchItem(
     index: Int,
@@ -148,7 +136,6 @@ fun GroupSwitchItem(
     ) { Text(headline) }
 }
 
-/** Free content as item [index] of [count], for forms inside a group. */
 @Composable
 fun GroupCard(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = groupShape(index, count), color = AppColors.raised) {
@@ -160,7 +147,6 @@ fun GroupCard(index: Int, count: Int, modifier: Modifier = Modifier, content: @C
     }
 }
 
-/** An icon in a tonal circle, the leading element of group items. */
 @Composable
 fun IconCircle(icon: Int, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Surface(modifier.size(size), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {

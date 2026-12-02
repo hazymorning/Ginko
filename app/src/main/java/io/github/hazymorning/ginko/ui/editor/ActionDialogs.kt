@@ -48,9 +48,6 @@ import io.github.hazymorning.ginko.ui.common.LoaderLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Pickers for what a tap does: used when inserting an element and when changing one in the preview.
-
-/** An app with a launcher entry, as [AppPickerDialog] offers it. */
 internal data class LaunchableApp(val label: String, val packageName: String)
 
 @Composable
@@ -108,7 +105,6 @@ private fun AppIcon(packageName: String) {
                         .toBitmap(ICON_PX, ICON_PX)
                         .asImageBitmap()
                 } catch (_: PackageManager.NameNotFoundException) {
-                    // Uninstalled while the list was open; the row stays without an icon.
                     null
                 }
             }
@@ -125,10 +121,6 @@ private suspend fun launchableApps(context: Context): List<LaunchableApp> = with
         .sortedBy { it.label.lowercase() }
 }
 
-/**
- * A link, phone number or e-mail address (see [LinkInput]). With [askLabel] also a visible label,
- * for inserted elements that show it.
- */
 @Composable
 internal fun LinkDialog(
     title: String,
@@ -150,7 +142,6 @@ internal fun LinkDialog(
                     { input = it },
                     label = { Text(stringResource(R.string.link_input_label)) },
                     supportingText = {
-                        // Shows what the input becomes, for example "tel:+49170…" for a phone number.
                         if (uri != null && uri != input.trim()) Text(stringResource(R.string.link_input_result, uri))
                     },
                     singleLine = true,
@@ -181,7 +172,6 @@ internal fun LinkDialog(
     )
 }
 
-/** The `data-intent-*` attributes and a label; [onConfirm] gets them with blank values included. */
 @Composable
 internal fun IntentDialog(
     title: String,
@@ -242,7 +232,6 @@ internal fun IntentDialog(
     )
 }
 
-/** Home Assistant entities to pick from; [hint] stands above the list, [describe] is each one's second line. */
 @Composable
 internal fun EntityPickerDialog(
     title: String,
@@ -308,7 +297,6 @@ internal fun EntityPickerDialog(
     )
 }
 
-/** The entity's id and what a tap on an element with it does, for [EntityPickerDialog]. */
 @Composable
 internal fun entityWithEffect(): (HaEntity) -> String {
     val resources = LocalResources.current

@@ -31,7 +31,6 @@ import io.github.hazymorning.ginko.ui.common.IconCircle
 import io.github.hazymorning.ginko.ui.common.Loader
 import io.github.hazymorning.ginko.ui.common.screenBarColors
 
-/** The Home Assistant login page; signing in there connects the app without copying a token. */
 @Composable
 fun HaLoginScreen(
     url: String,
@@ -44,7 +43,6 @@ fun HaLoginScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.ha_login_title)) },
-                // The server the password goes to, so the user can check it.
                 subtitle = { Text(viewModel.server) },
                 navigationIcon = { BackButton(onBack) },
                 colors = screenBarColors(background),
@@ -98,13 +96,12 @@ private fun Working(modifier: Modifier) {
 private fun LoginPage(viewModel: HaLoginViewModel, modifier: Modifier) {
     AndroidView(
         factory = { context -> loginWebView(context, viewModel) },
-        // destroy() after the view left the hierarchy, as WebView#destroy requires.
         onRelease = WebView::destroy,
         modifier = modifier,
     )
 }
 
-// The Home Assistant login page is a web app and needs JavaScript; it gets no bridge into the app.
+// Needed by HA's login page; no JavaScript bridge is added.
 @SuppressLint("SetJavaScriptEnabled")
 private fun loginWebView(context: Context, viewModel: HaLoginViewModel): WebView = WebView(context).apply {
     settings.javaScriptEnabled = true
@@ -113,7 +110,6 @@ private fun loginWebView(context: Context, viewModel: HaLoginViewModel): WebView
     settings.allowContentAccess = false
     webViewClient =
         object : WebViewClient() {
-            // The page ends the sign-in by navigating to the redirect address with the code.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 viewModel.onNavigation(request.url.toString(), view.url)
 
@@ -121,7 +117,7 @@ private fun loginWebView(context: Context, viewModel: HaLoginViewModel): WebView
                 if (request.isForMainFrame) viewModel.onPageFailed(error.description.toString())
             }
 
-            // Without this, a crashed or killed page process would end the whole app.
+            // Otherwise a dead renderer process kills the app.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 viewModel.onPageGone()
                 return true

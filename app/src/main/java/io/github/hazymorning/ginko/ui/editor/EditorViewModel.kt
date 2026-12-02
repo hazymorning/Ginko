@@ -55,10 +55,8 @@ sealed interface PreviewState {
         val hotspots: List<Hotspot>,
         val warnings: List<String>,
         val messages: List<PageMessage>,
-        /** The source this preview shows, with its tags, to change what a tapped element does. */
         val source: String,
         val tags: List<SourceElements.Tag>,
-        /** The tag of each tap area, or null if the page created the element. */
         val hotspotSources: List<Int?>,
         val nodes: List<SourceNode>,
     ) : PreviewState
@@ -67,34 +65,24 @@ sealed interface PreviewState {
 
     data object NeedsHomeAssistant : PreviewState
 
-    /** Rendering needs a permission the user has not given yet. */
     data object NeedsPermission : PreviewState
 }
 
 sealed interface EditorEvent {
-    /** The template was stored; [widgetCount] widgets that show it are being updated. */
     data class Saved(val widgetCount: Int) : EditorEvent
 
     data object PinUnsupported : EditorEvent
 
-    /** A tapped element got a new action; the change is not saved yet. */
     data object ActionAssigned : EditorEvent
 
-    /** A tapped element now names a Home Assistant entity to show, without a tap action; not saved yet. */
     data class EntityAssigned(val name: String) : EditorEvent
 
-    /** The preview does not show the current code yet, so a tap cannot be matched. */
     data object PreviewOutdated : EditorEvent
 }
 
-/** Whether a tapped element can get another action here. */
 enum class TargetStatus {
     EDITABLE,
-
-    /** Made by Jinja or a script: it changes in the code. */
     COMPUTED,
-
-    /** The preview shows older code than the editor. */
     OUTDATED,
 }
 
@@ -117,19 +105,15 @@ class EditorViewModel(
         private set
     private var savedSource by mutableStateOf("")
 
-    /** The error a widget reported for this template, shown until dismissed. */
     var widgetError by mutableStateOf(widgetError)
         private set
 
-    /** A save that would overwrite a version stored elsewhere in the meantime; the screen asks first. */
     var conflict by mutableStateOf<PendingSave?>(null)
         private set
 
-    /** Set once a save that should close the editor has started; the screen then leaves. */
     var closeRequested by mutableStateOf(false)
         private set
 
-    /** The last write of this editor; later writes and conflict checks wait for it. */
     private var lastWrite: Job? = null
 
     val sizes: List<WidgetSize> = (DEFAULT_SIZES + placedWidgetSizes()).distinct()
@@ -140,36 +124,29 @@ class EditorViewModel(
     var rendering by mutableStateOf(false)
         private set
 
-    /** Whether the preview shows the dark variant; only templates that follow the theme have one. */
     var previewDark by mutableStateOf(isNight())
         private set
     var themed by mutableStateOf(false)
         private set
 
-    /** What the user allowed this template. */
     var granted by mutableStateOf<Set<String>>(emptySet())
         private set
 
-    /** What the template asks for: by its source, and by what its last preview tried. */
     private var requested by mutableStateOf<Set<String>>(emptySet())
 
-    /** What the page tried without permission in the last preview render. */
     private var lastBlocked = emptySet<String>()
 
-    /** Requested but not allowed: Home Assistant first, then hosts, then actions. */
     val missingPermissions: List<String>
         get() = TemplatePermissions.ordered(requested - granted)
 
     val hasChanges by derivedStateOf { loaded && !text.text.contentEquals(savedSource) }
 
-    /** The "HA action" insert button is only offered with a configured Home Assistant. */
     val homeAssistantReady: StateFlow<Boolean> = graph.homeAssistant.configured
 
     suspend fun entities(): HaResult<List<HaEntity>> = graph.homeAssistant.entities()
 
     init {
         viewModelScope.launch {
-            // Unchanged built-in copies are upgraded at process start; the editor shows the result.
             graph.templatesPrepared.await()
             val info = graph.templates.info(templateId)
             name = info?.name.orEmpty()
@@ -179,7 +156,6 @@ class EditorViewModel(
                 missing = true
                 return@launch
             }
-            // Unsaved text from before Android ended the process in the background.
             val unsaved = savedState.get<Bundle>(KEY_UNSAVED)?.getString(KEY_UNSAVED)
             text.setTextAndPlaceCursorAtEnd(unsaved ?: source)
             text.undoState.clearHistory()
@@ -192,7 +168,6 @@ class EditorViewModel(
             }
             val inputs = snapshotFlow { PreviewInputs(text.text.toString(), size, previewDark, granted) }
             inputs.collectLatest { current ->
-                // collectLatest cancels the wait (and a running render) on the next keystroke.
                 delay(PREVIEW_DELAY_MILLIS)
                 renderPreview(current)
             }
@@ -207,7 +182,6 @@ class EditorViewModel(
         previewDark = !previewDark
     }
 
-    /** Allows what the template asks for; the preview and its widgets render again with it. */
     fun allowRequested() {
         val missing = requested - granted
         if (missing.isEmpty()) return
@@ -215,13 +189,11 @@ class EditorViewModel(
         afterWrites { graph.grant(templateId, missing) }
     }
 
-    /** Takes back an allowed [permission]; the preview and the template's widgets render without it. */
     fun revoke(permission: String) {
         granted = granted - permission
         afterWrites { graph.revoke(templateId, setOf(permission)) }
     }
 
-    /** Asks the launcher to place a widget with this template; unsaved changes are saved first. */
     fun addToHomeScreen() {
         if (hasChanges) save()
         if (!graph.pinRequests.request(templateId)) events.trySend(EditorEvent.PinUnsupported)
@@ -241,7 +213,6 @@ class EditorViewModel(
         }
     }
 
-    /** All of the code at once, as one edit that undo takes back. */
     fun replaceAll(code: String) {
         text.edit {
             replace(0, length, code)
@@ -249,7 +220,7 @@ class EditorViewModel(
         }
     }
 
-    /** What a tap at [x], [y] (bitmap pixels) in the preview refers to, if anything. */
+    /** [x], [y] in bitmap pixels. */
     fun targetAt(x: Int, y: Int): PreviewTarget? {
         val rendered = preview as? PreviewState.Rendered ?: return null
         return PreviewTargets.at(x, y, rendered.hotspots, rendered.hotspotSources, rendered.nodes)
@@ -260,7 +231,6 @@ class EditorViewModel(
         return PreviewTargets.ofHotspot(index, rendered.hotspots, rendered.hotspotSources)
     }
 
-    /** The Home Assistant entity an element without a tap action names (`data-entity`), if any. */
     fun shownEntityOf(target: PreviewTarget): String? {
         if (target.hotspot != null) return null
         val rendered = preview as? PreviewState.Rendered ?: return null
@@ -275,11 +245,6 @@ class EditorViewModel(
         return if (tag == null || tag.dynamic) TargetStatus.COMPUTED else TargetStatus.EDITABLE
     }
 
-    /**
-     * Writes [choice] into the element's tag, or removes its action for null; a Home Assistant
-     * entity without a tap action only names the entity. It is an edit like typing: undo takes it
-     * back, and saving stores it.
-     */
     fun assignAction(target: PreviewTarget, choice: ActionChoice?) {
         val rendered = preview as? PreviewState.Rendered
         val tag = target.source?.let { rendered?.tags?.getOrNull(it) }
@@ -303,22 +268,14 @@ class EditorViewModel(
         events.trySend(event)
     }
 
-    /**
-     * Stores the source and re-renders every widget that shows this template; with [close] the
-     * editor closes once the write has started. If another editor or a reload from the URL stored a
-     * different version since this editor loaded or saved the template, [conflict] asks first.
-     */
     fun save(close: Boolean = false) {
         val source = text.text.toString()
         viewModelScope.launch {
             lastWrite?.join()
             val stored = graph.templates.source(templateId)
             when {
-                // Deleted meanwhile; writing would leave a file without an entry in the list.
                 stored == null -> missing = true
-
                 stored != savedSource && stored != source -> conflict = PendingSave(source, close)
-
                 else -> write(source, close)
             }
         }
@@ -334,12 +291,10 @@ class EditorViewModel(
         conflict = null
     }
 
-    /** Takes over a version stored elsewhere while this editor was in the background, unless it has own changes. */
     fun reloadIfUnchanged() {
         if (!loaded) return
         viewModelScope.launch {
             lastWrite?.join()
-            // Permissions may have been given elsewhere, for example when a widget tap asked.
             graph.templates.info(templateId)?.let { granted = it.permissions }
             val stored = graph.templates.source(templateId) ?: return@launch
             if (!hasChanges && stored != savedSource) {
@@ -359,10 +314,6 @@ class EditorViewModel(
         }
     }
 
-    /**
-     * Runs [change] after the earlier writes, in the app scope, so leaving the editor right after a
-     * change does not cancel it; [reloadIfUnchanged] waits for it before reading the template again.
-     */
     private fun afterWrites(change: suspend () -> Unit) {
         val previous = lastWrite
         lastWrite =
@@ -372,7 +323,6 @@ class EditorViewModel(
             }
     }
 
-    /** The source to write and whether to close afterwards, kept while the overwrite question is open. */
     class PendingSave(val source: String, val close: Boolean)
 
     private data class PreviewInputs(
@@ -388,7 +338,6 @@ class EditorViewModel(
         themed = features.themed
         val permissions = TemplatePermissions.forRender(inputs.granted)
         val askedBySource = TemplatePermissions.requestedBy(source)
-        // Until this render reports what the page tried, what the last one found stays: no flicker.
         requested = askedBySource + lastBlocked
         rendering = true
         try {
@@ -397,7 +346,6 @@ class EditorViewModel(
                 return
             }
             val data = graph.widgetData.forTemplate(features, permissions)
-            // Marked, so a tap in the preview leads back to the element's tag.
             val annotated = SourceElements.annotate(source)
             val rendered = graph.homeAssistant.document(annotated.html, features, permissions.homeAssistant)
             val document =
@@ -465,7 +413,6 @@ class EditorViewModel(
         hotspots: List<Hotspot>,
         document: HaDocument,
     ): List<String> = buildList {
-        // An optional template's widget shows no error, so the editor says why Home Assistant data is missing.
         document.problem?.let { problem ->
             val shown = if (document.homeAssistant) R.string.warning_ha_last_render else R.string.warning_ha_source
             add(application.getString(shown, HaErrorText.of(application, problem)))
@@ -506,7 +453,7 @@ class EditorViewModel(
         private const val PREVIEW_DELAY_MILLIS = 500L
         private const val KEY_UNSAVED = "unsaved"
 
-        /** Saved state goes through one transaction of about 1 MB; longer text is not kept. */
+        /** Saved state shares a ~1 MB Binder transaction. */
         private const val MAX_UNSAVED_CHARS = 100_000
         private val DEFAULT_SIZES = listOf(WidgetSize(110f, 110f), WidgetSize(250f, 110f), WidgetSize(250f, 250f))
 

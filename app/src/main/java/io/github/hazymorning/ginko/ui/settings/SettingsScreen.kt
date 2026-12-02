@@ -67,13 +67,11 @@ import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.common.withoutBottom
 import kotlinx.coroutines.launch
 
-/** The settings as connected groups: weather, Home Assistant, widget updates, app updates, and about the app. */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onSignIn: (String) -> Unit,
     onOpenPrivacy: () -> Unit,
-    /** Opens the place dialog right away, for a weather widget's "choose place" tap. */
     openPlace: Boolean = false,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
@@ -136,10 +134,6 @@ fun SettingsScreen(
     }
 }
 
-/**
- * Ginko's own updates from its releases on GitHub: one row that shows where they stand and takes
- * the next step, and whether to look at each start.
- */
 @Composable
 private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
     val state = viewModel.update.collectAsStateWithLifecycle().value
@@ -178,7 +172,6 @@ private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
                     else -> viewModel::checkForUpdate
                 },
             trailing = if (busy) ({ Loader(size = 20.dp) }) else null,
-            // Screen readers announce each change, such as the end of a check.
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         GroupSwitchItem(
@@ -193,7 +186,6 @@ private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
 
 private const val PERCENT = 100
 
-/** The privacy summary and the licenses; the installed version is under Updates. */
 @Composable
 private fun About(onOpenPrivacy: () -> Unit) {
     var licenses by rememberSaveable { mutableStateOf(false) }
@@ -230,7 +222,6 @@ private fun About(onOpenPrivacy: () -> Unit) {
 private fun BatteryOptimization(index: Int, count: Int) {
     val context = LocalContext.current
     var exempt by remember { mutableStateOf(false) }
-    // The user changes this in the system settings, so it is read again on every return.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         exempt = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
     }
@@ -242,7 +233,6 @@ private fun BatteryOptimization(index: Int, count: Int) {
             stringResource(
                 if (exempt) R.string.settings_battery_exempt else R.string.settings_battery_optimized,
             ),
-        // While Android may delay updates, the hint stands out a little.
         supportingColor = if (exempt) Color.Unspecified else MaterialTheme.colorScheme.tertiary,
         icon = R.drawable.ic_energy,
         onClick = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
@@ -257,7 +247,6 @@ private fun HomeAssistantSection(
     onSignIn: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    // Saved, because the permission dialog can outlive this composition, across a rotation for one.
     var pending by rememberSaveable { mutableStateOf<NetworkAction?>(null) }
     val runNow: (NetworkAction) -> Unit = { action ->
         when (action) {
@@ -267,8 +256,7 @@ private fun HomeAssistantSection(
             NetworkAction.SAVE -> viewModel.save()
         }
     }
-    // Android 17: the local network, searching it included, needs ACCESS_LOCAL_NETWORK. Whatever
-    // the answer, the action runs; a refusal then shows as a clear error.
+    // Runs either way; a denial shows up as a network error.
     val localNetwork =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             pending?.let(runNow)
@@ -290,7 +278,6 @@ private fun HomeAssistantSection(
             }
         }
     }
-    // The navigation callback stays in the screen, so a configuration change cannot leave a stale one.
     LaunchedEffect(viewModel.signInTarget) {
         viewModel.signInTarget?.let { target ->
             viewModel.signInOpened()
@@ -369,7 +356,6 @@ private fun HomeAssistantSection(
     Status(viewModel.status)
 }
 
-/** Searching the local network for Home Assistant, and what the search found. */
 @Composable
 private fun DiscoveryItem(viewModel: SettingsViewModel, index: Int, count: Int, onDiscover: () -> Unit) {
     when (val state = viewModel.discoveryState) {
@@ -463,7 +449,6 @@ private fun TokenEntry(viewModel: SettingsViewModel, run: (NetworkAction) -> Uni
     }
 }
 
-/** What the Home Assistant section does on the local network, possibly after Android asked for it. */
 private enum class NetworkAction { DISCOVER, SIGN_IN, TEST, SAVE }
 
 private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"

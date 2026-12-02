@@ -40,36 +40,21 @@ sealed interface TemplateListEvent {
 
     data class Message(val text: String) : TemplateListEvent
 
-    /** A template was deleted; [restore] with these values brings it back. */
     data class Deleted(val info: TemplateInfo, val source: String) : TemplateListEvent
 }
 
-/** A template as the list shows it. */
-data class TemplateItem(
-    val info: TemplateInfo,
-    /** How many widgets on the home screen show it. */
-    val widgetCount: Int,
-    /** The size of one of those widgets, or a typical widget size. */
-    val previewSize: WidgetSize,
-)
+data class TemplateItem(val info: TemplateInfo, val widgetCount: Int, val previewSize: WidgetSize)
 
-/** What the template list shows. */
-data class TemplateListState(
-    val items: List<TemplateItem>,
-    /** Whether any widget of the app is on the home screen. */
-    val hasWidgets: Boolean,
-)
+data class TemplateListState(val items: List<TemplateItem>, val hasWidgets: Boolean)
 
 class TemplateListViewModel(private val application: Application) : ViewModel() {
     private val graph = application.graph
     private val events = Channel<TemplateListEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    /** Null until the first values are read. */
     val state: StateFlow<TemplateListState?> =
         combine(graph.templates.templates, graph.widgets.all) { templates, records ->
             val manager = AppWidgetManager.getInstance(application)
-            // Only widgets that are still on the home screen count.
             val placed = WidgetProvider.placedWidgetIds(application).toSet()
             val widgetsByTemplate =
                 records.entries
@@ -93,11 +78,9 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
 
     val canAddToHomeScreen: Boolean = graph.pinRequests.supported
 
-    /** True while a file or URL import is running. */
     var importing by mutableStateOf(false)
         private set
 
-    /** A new template from [start], or from the skeleton without one, opened in the editor. */
     fun create(start: BuiltInTemplate?) {
         viewModelScope.launch {
             val template =
@@ -121,16 +104,13 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
 
     fun importUrl(url: String) = runImport { graph.importer.fromUrl(url) }
 
-    /** Downloads a URL-imported template again and replaces its source. */
     fun reload(template: TemplateInfo) {
         val url = template.sourceUrl ?: return
         viewModelScope.launch {
             importing = true
             when (val result = graph.importer.fromUrl(url)) {
                 is ImportResult.Imported -> {
-                    // New code from the URL gets no internet access or actions it did not ask for
-                    // anew. Permissions change first, so it never runs with the old ones, and in
-                    // the app scope, so leaving the list cannot stop the change half-way.
+                    // Permissions first: new code must never run with the old ones.
                     graph.scope
                         .launch {
                             val permissions =
@@ -161,19 +141,16 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
         viewModelScope.launch { graph.templates.duplicate(template.id) }
     }
 
-    // In the app scope: leaving the list right after deleting must not cancel the change half-way.
     fun delete(template: TemplateInfo) {
         graph.scope.launch {
             val info = graph.templates.info(template.id) ?: return@launch
             val source = graph.templates.source(template.id) ?: return@launch
             graph.templates.delete(template.id)
-            // Widgets showing it fall back to "tap to set up" and need no periodic updates any more.
             graph.templateChanged(template.id, source = null)
             events.send(TemplateListEvent.Deleted(info, source))
         }
     }
 
-    /** Undoes [delete]: the template returns under its id, and its widgets show it again. */
     fun restore(info: TemplateInfo, source: String) {
         graph.scope.launch {
             graph.templates.restore(info, source)
@@ -181,7 +158,6 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
         }
     }
 
-    /** Takes back what [template] was allowed; its widgets render again without it. */
     fun revoke(template: TemplateInfo, permission: String) {
         graph.scope.launch { graph.revoke(template.id, setOf(permission)) }
     }
@@ -224,7 +200,7 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-        /** About four by two cells on a phone, for templates that are not on the home screen. */
+        /** About 4x2 cells on a phone. */
         private val DEFAULT_PREVIEW_SIZE = WidgetSize(300f, 150f)
 
         val Factory = viewModelFactory { initializer { TemplateListViewModel(checkNotNull(this[APPLICATION_KEY])) } }

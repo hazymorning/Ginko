@@ -83,10 +83,6 @@ import io.github.hazymorning.ginko.ui.common.withoutBottom
 import io.github.hazymorning.ginko.ui.theme.AppColors
 import kotlinx.coroutines.launch
 
-/**
- * The editor: the live preview on the wallpaper first, the code below on its own sheet, and the
- * editing actions in a floating toolbar.
- */
 @Composable
 fun EditorScreen(
     templateId: String,
@@ -94,7 +90,6 @@ fun EditorScreen(
     laterWidgetError: String?,
     onLaterWidgetErrorShown: () -> Unit,
     onBack: () -> Unit,
-    /** Offers "add to home screen"; not inside a widget's own settings. */
     canAddToHomeScreen: Boolean = false,
     viewModel: EditorViewModel =
         viewModel(key = templateId, factory = EditorViewModel.factory(templateId, widgetError)),
@@ -105,11 +100,9 @@ fun EditorScreen(
             onLaterWidgetErrorShown()
         }
     }
-    // The view model never holds onBack: after a configuration change it would be a stale one.
     LaunchedEffect(viewModel.closeRequested) {
         if (viewModel.closeRequested) onBack()
     }
-    // Back on top of the stack (for example after another editor saved this template).
     LifecycleResumeEffect(viewModel) {
         viewModel.reloadIfUnchanged()
         onPauseOrDispose {}
@@ -119,7 +112,6 @@ fun EditorScreen(
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
-            // Without waiting for the snackbar, so the next event is not held up by this one.
             launch {
                 when (event) {
                     is EditorEvent.Saved -> {
@@ -140,7 +132,6 @@ fun EditorScreen(
 
                     EditorEvent.PreviewOutdated -> snackbar.showSnackbar(resources.getString(R.string.tap_outdated))
 
-                    // Offers saving right away: the change is not stored until then.
                     EditorEvent.ActionAssigned -> {
                         val result =
                             snackbar.showSnackbar(
@@ -164,7 +155,6 @@ fun EditorScreen(
             }
         }
     }
-    // The element whose action is being chosen; it is highlighted in the preview meanwhile.
     var target by remember { mutableStateOf<PreviewTarget?>(null) }
     val showTarget = { found: PreviewTarget? ->
         val problem =
@@ -185,7 +175,6 @@ fun EditorScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.allowRequested() }
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var permissionsOpen by rememberSaveable { mutableStateOf(false) }
-    // The preview over the full height, without code and insert bar; kept across rotation.
     var largePreview by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = viewModel.hasChanges) { confirmLeave = true }
     val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
@@ -234,17 +223,14 @@ fun EditorScreen(
                 }
                 return@Scaffold
             }
-            // The code sheet reaches behind the navigation bar; the keyboard pushes everything up.
             Box(Modifier.fillMaxSize().padding(padding.withoutBottom()).imePadding()) {
-                // While typing, the code gets more of the height.
                 val ime = WindowInsets.ime
                 val density = LocalDensity.current
                 val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
                 val previewWeight = if (typing) TYPING_PREVIEW_WEIGHT else PREVIEW_WEIGHT
                 Column(Modifier.fillMaxSize()) {
                     Banners(viewModel, onAllow = {
-                        // Events also need Android's calendar permission; the template is allowed either way
-                        // and shows its own hint while Android's is missing.
+                        // The template is allowed even if READ_CALENDAR is denied.
                         val calendar = Manifest.permission.READ_CALENDAR
                         if (TemplatePermissions.CALENDAR in viewModel.missingPermissions &&
                             context.checkSelfPermission(calendar) != PackageManager.PERMISSION_GRANTED
@@ -343,7 +329,6 @@ fun EditorScreen(
     }
 }
 
-/** The template's missing permissions and a widget's error, as cards above the preview. */
 @Composable
 private fun Banners(viewModel: EditorViewModel, onAllow: () -> Unit) {
     val missing = viewModel.missingPermissions
@@ -409,10 +394,6 @@ private fun Banner(
     }
 }
 
-/**
- * The code on its own sheet, with the buttons that insert ready-made elements above it. Below the
- * code stays room for the floating toolbar, so the cursor never hides behind it.
- */
 @Composable
 private fun CodeSheet(viewModel: EditorViewModel, homeAssistantReady: Boolean, modifier: Modifier = Modifier) {
     Surface(
@@ -433,10 +414,6 @@ private fun CodeSheet(viewModel: EditorViewModel, homeAssistantReady: Boolean, m
     }
 }
 
-/**
- * Copying the whole code, and replacing it with the clipboard's, for code written elsewhere such as
- * by an AI assistant. Replacing can be undone like any edit.
- */
 @Composable
 private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostState) {
     val clipboard = LocalClipboard.current
@@ -476,7 +453,6 @@ private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostS
     }
 }
 
-/** Characters of HTML, CSS and JavaScript that phone keyboards hide, and indenting by two spaces. */
 @Composable
 private fun SymbolKeys(onInsert: (String) -> Unit) {
     Row(
@@ -503,7 +479,6 @@ private val SYMBOLS =
 private val KEY_WIDTH = 40.dp
 private val KEY_HEIGHT = 40.dp
 
-/** Undo, redo, the large preview and saving, floating above the code. */
 @Composable
 private fun EditorToolbar(
     viewModel: EditorViewModel,
@@ -554,5 +529,4 @@ private const val PREVIEW_WEIGHT = 0.5f
 private const val TYPING_PREVIEW_WEIGHT = 0.35f
 private val SHEET_CORNER = 28.dp
 
-/** The floating toolbar with its margins: content below the toolbar's top keeps clear of it. */
 internal val TOOLBAR_SPACE = 88.dp

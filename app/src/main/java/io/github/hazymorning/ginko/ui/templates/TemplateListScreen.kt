@@ -87,10 +87,6 @@ import io.github.hazymorning.ginko.ui.theme.AppColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * The templates as a gallery: each one live on the user's wallpaper, the way it looks on the home
- * screen. New templates come from the floating action button's menu.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplateListScreen(
@@ -118,7 +114,6 @@ fun TemplateListScreen(
 
                 is TemplateListEvent.Share -> context.startActivity(event.intent)
 
-                // Snackbars wait until they are dismissed; the next events must not wait with them.
                 is TemplateListEvent.Message -> launch { snackbar.showSnackbar(event.text) }
 
                 is TemplateListEvent.Deleted -> {
@@ -184,7 +179,6 @@ fun TemplateListScreen(
                 }
                 ImportProgress(viewModel.importing, Modifier.padding(padding).align(Alignment.TopCenter))
                 AnimatedVisibility(newMenu, enter = fadeIn(), exit = fadeOut()) {
-                    // Calms the gallery behind the open menu; a tap on it closes the menu.
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -273,7 +267,6 @@ fun TemplateListScreen(
         }
 
         is ListDialog.Permissions -> {
-            // The template as stored now, so a withdrawn permission leaves the list at once.
             val template = state?.items?.firstOrNull { it.info.id == current.templateId }?.info
             LaunchedEffect(template == null) { if (template == null) dialog = null }
             if (template != null) {
@@ -346,7 +339,6 @@ private fun usageText(widgetCount: Int): String = if (widgetCount == 0) {
     pluralStringResource(R.plurals.template_usage, widgetCount, widgetCount)
 }
 
-/** The card's actions, also opened by a long press on the card. */
 @Composable
 private fun CardMenu(
     template: TemplateInfo,
@@ -391,7 +383,6 @@ private fun CardMenu(
     }
 }
 
-/** Shown until the first widget is on the home screen. */
 @Composable
 private fun FirstWidgetHint(canAddToHomeScreen: Boolean) {
     Surface(shape = RoundedCornerShape(28.dp), color = AppColors.raised) {
@@ -437,7 +428,6 @@ private fun EmptyGallery(modifier: Modifier = Modifier) {
     }
 }
 
-/** A thin line under the top bar while an import runs longer than a moment. */
 @Composable
 private fun ImportProgress(importing: Boolean, modifier: Modifier = Modifier) {
     val visible by produceState(false, importing) {
@@ -447,7 +437,6 @@ private fun ImportProgress(importing: Boolean, modifier: Modifier = Modifier) {
     if (visible) LoaderLine(modifier.fillMaxWidth().padding(horizontal = 16.dp))
 }
 
-/** Where a new template starts: one of the built-in ones, an almost empty page, or an import. */
 @Composable
 private fun NewTemplateMenu(
     expanded: Boolean,
@@ -551,7 +540,6 @@ fun TextInputDialog(
     )
 }
 
-/** Room below the last row for the floating action button. */
 private val GALLERY_BOTTOM = 104.dp
 private val SNACKBAR_ABOVE_FAB = 88.dp
 private const val SCRIM_ALPHA = 0.8f
