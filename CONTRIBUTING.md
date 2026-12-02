@@ -13,6 +13,10 @@ CHANGELOG.md gets one section per release, written when the release is made. It 
 Sections are `### New`, `### Better` and `### Fixed`, with lines like:
 `- **Tiles widget** with clock, calendar, notes and weather.`
 
+## Releases
+
+- Only the maintainer starts a release, for a new version number.
+
 ## Commits
 
 - One change per commit, with a short subject like "Fix cut-off names in Smart Home".
