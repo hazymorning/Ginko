@@ -9,13 +9,7 @@ import io.github.hazymorning.ginko.ha.HaImages
 import io.github.hazymorning.ginko.template.TemplatePermissions
 import java.io.ByteArrayInputStream
 
-/**
- * Serves everything on the page's own origin: the document itself, `/app-icon/<package>` (also
- * `@<role>` and `?tint=RRGGBB`), the app's assets under `/assets/` (the bundled font) and
- * `/ha/<path>` (the latter only with the Home Assistant permission). Requests to other hosts go
- * to the network only for hosts the user allowed for the template; all others are refused and
- * reported through [onBlocked]. Called on a WebView background thread.
- */
+/** [intercept] runs on a WebView background thread. */
 internal class PageRequests(
     private val appIcons: AppIcons,
     assets: WebViewAssetLoader.AssetsPathHandler,
@@ -23,7 +17,6 @@ internal class PageRequests(
     private val page: () -> Page,
     private val onBlocked: (permission: String) -> Unit,
 ) {
-    /** The document to serve, what it may reach and the apps it names; replaced for every render. */
     class Page(val document: String, val permissions: RenderPermissions, val appIconTargets: Set<String>)
 
     private val loader =
@@ -56,18 +49,13 @@ internal class PageRequests(
                 is HaImage.Unavailable -> status(image.code, image.reason)
             }
         }
-        // Before the asset loader, whose path handlers do not get the query (?tint=).
+        // Asset loader path handlers don't get the query string.
         if (path.startsWith(APP_ICON_PREFIX)) return appIcon(url)
-        // The WebView asks for a favicon on its own. Templates have none, and a 404 would show up
-        // as the page's error in the editor and in widget error messages.
+        // WebView requests a favicon itself; a 404 would show as a page error.
         if (path == FAVICON_PATH) return status(NO_CONTENT, "No Content")
         return loader.shouldInterceptRequest(url) ?: notFound()
     }
 
-    /**
-     * `/app-icon/<package or @role>`, with `?tint=RRGGBB` as a themed icon; another tint value is a
-     * bad request. An app the document does not name gets the answer of one that is not installed.
-     */
     private fun appIcon(url: Uri): WebResourceResponse {
         val target = url.path.orEmpty().removePrefix(APP_ICON_PREFIX)
         val tint =
@@ -86,7 +74,6 @@ internal class PageRequests(
         private const val TINT_PARAMETER = "tint"
         private const val ASSETS_PREFIX = "/assets/"
 
-        /** Home Assistant resources, fetched with the token by the app (GET and images only). */
         private const val HOME_ASSISTANT_PREFIX = "/ha/"
         private const val FAVICON_PATH = "/favicon.ico"
         private const val NO_CONTENT = 204
@@ -94,11 +81,7 @@ internal class PageRequests(
         private const val FORBIDDEN = 403
         private const val METHOD_NOT_ALLOWED = 405
 
-        /**
-         * The content security policy of the page: its own origin, inline code and data URLs, plus
-         * the allowed hosts. It covers what the request interception cannot see, such as fetch,
-         * WebSocket and beacon connections. Also set as a meta tag by [PageDocument].
-         */
+        /** Covers fetch, WebSocket and beacons, which interception can't see. */
         fun contentSecurityPolicy(permissions: RenderPermissions): String {
             val hosts = permissions.internetHosts.joinToString("") { " https://$it" }
             val sockets = permissions.internetHosts.joinToString("") { " wss://$it" }
@@ -112,7 +95,7 @@ internal class PageRequests(
                 "connect-src 'self'$hosts$sockets",
                 "form-action 'none'",
                 "base-uri 'none'",
-                // Every HTML string a script inserts passes the guard's policy, and no other policy exists.
+                // Inserted HTML must pass page-guard.js's default policy.
                 "require-trusted-types-for 'script'",
                 "trusted-types default",
             ).joinToString("; ")
@@ -126,7 +109,6 @@ internal class PageRequests(
             mapOf(
                 "Cache-Control" to "no-store",
                 "Content-Security-Policy" to contentSecurityPolicy(permissions),
-                // No name lookups for link hints, which would reach hosts the policy does not cover.
                 "X-DNS-Prefetch-Control" to "off",
                 "Referrer-Policy" to "no-referrer",
             ),

@@ -16,25 +16,16 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 
-/** How a template looks, as cards in lists show it. */
 sealed interface TemplatePreview {
-    /** With [sample], the template shows made-up data in place of something not set up yet. */
     data class Image(val bitmap: Bitmap, val sample: Boolean = false) : TemplatePreview
 
     data object NeedsHomeAssistant : TemplatePreview
 
-    /** The template needs a permission the user has not given (the editor asks for it). */
     data object NeedsPermission : TemplatePreview
 
     data class Failed(val message: String) : TemplatePreview
 }
 
-/**
- * Renders previews of templates on demand, through the same renderer as the widgets, and keeps
- * recent ones in memory. A changed source, size or theme renders anew, and so do templates with
- * changing content (clock, Home Assistant) after a minute. Where the user has not set up a place,
- * the calendar or Home Assistant yet, a preview shows [SampleData] instead.
- */
 class TemplatePreviews(
     private val context: Context,
     private val templates: TemplateRepository,
@@ -51,13 +42,11 @@ class TemplatePreviews(
                 (value as? TemplatePreview.Image)?.bitmap?.allocationByteCount ?: 1
         }
 
-    /** Null if the template no longer exists. */
     suspend fun preview(templateId: String, size: WidgetSize, dark: Boolean): TemplatePreview? = try {
         render(templateId, size, dark)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (unexpected: RuntimeException) {
-        // A fault of the app itself: the card shows it instead of loading forever.
         TemplatePreview.Failed(context.getString(R.string.widget_fault, unexpected.toString()))
     }
 
@@ -83,7 +72,6 @@ class TemplatePreviews(
                 HaRender.NotConfigured -> return TemplatePreview.NeedsHomeAssistant
                 is HaRender.Failed -> return TemplatePreview.Failed(HaErrorText.of(context, result.error))
             }
-        // Optional Home Assistant that is not set up; one that is but fails reports a problem.
         val notSetUp = features.homeAssistant && !rendered.homeAssistant && rendered.problem == null
         val homeSample = if (notSetUp) samples.smartHome(source, now) else null
         val document = homeSample ?: rendered
@@ -108,7 +96,6 @@ class TemplatePreviews(
     }
 
     private companion object {
-        /** A dozen previews of a wide widget at a typical density. */
         const val CACHE_BYTES = 16 * 1024 * 1024
         const val MINUTE_MILLIS = 60_000L
     }

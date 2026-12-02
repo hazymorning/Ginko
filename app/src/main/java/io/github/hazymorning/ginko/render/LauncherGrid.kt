@@ -4,16 +4,13 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** One direction of a home screen grid: the length of a one-cell widget and the space between two cells, in dp. */
+/** One grid direction, in dp. */
 data class GridAxis(val cell: Float, val gap: Float) {
-    /** How many cells a widget of [length] spans. */
     fun cells(length: Float): Int = max(1, ((length + gap) / (cell + gap)).roundToInt())
 
-    /** The length of a widget [cells] long. */
     fun length(cells: Int): Float = cells * (cell + gap) - gap
 }
 
-/** Where a widget sits in the grid: the cells it spans and their size, as templates see it in `widget.grid`. */
 data class GridCells(
     val columns: Int,
     val rows: Int,
@@ -23,22 +20,15 @@ data class GridCells(
     val gapY: Float,
 )
 
-/**
- * The home screen grid, measured from the widgets placed on it. Launchers report a widget's size,
- * not its cells; a widget n cells wide is n cells and n - 1 gaps wide, so two widgets of different
- * widths give the cell and the gap. Directions without a measurement are estimated from the
- * widget's own size.
- */
+/** Home screen grid, worked out from the sizes of the placed widgets. */
 data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape: Orientation = Orientation()) {
     data class Orientation(val x: GridAxis? = null, val y: GridAxis? = null) {
-        /** How far [size] is from whole cells, in dp; directions that were not measured count as far off. */
         fun mismatch(size: WidgetSize): Float = off(x, size.widthDp) + off(y, size.heightDp)
 
         private fun off(axis: GridAxis?, length: Float): Float =
             if (axis == null) UNMEASURED else abs(axis.length(axis.cells(length)) - length)
     }
 
-    /** The cells of a widget shown at [size], in the orientation that size fits. */
     fun cells(size: WidgetSize): GridCells {
         val orientation = if (landscape.mismatch(size) < portrait.mismatch(size)) landscape else portrait
         val x = orientation.x ?: estimate(size.widthDp, WIDTH_CLASSES)
@@ -47,30 +37,27 @@ data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape
     }
 
     companion object {
-        /** Widgets are at most this many cells long. */
         private const val MAX_CELLS = 8
 
-        /** A cell holds at least an app icon: no grid has smaller ones (dp). */
         private const val MIN_CELL = 48f
 
-        /** Launchers report sizes in dp from whole pixels: equal lengths may differ by this much (dp). */
+        /** dp sizes come from whole pixels, so equal lengths can differ. */
         private const val TOLERANCE = 1.5f
 
-        /** A phone with four columns leaves about 30 dp between cells of about 65 dp. */
+        /** About 30 dp gaps between 65 dp cells on a four-column phone. */
         private const val GAP_RATIO = 0.45f
         private const val UNMEASURED = 1_000f
 
-        /** Breakpoints in dp from one to two, three and four cells, as the built-in templates use them. */
+        /** dp breakpoints for 2, 3 and 4 cells, as the built-in templates use. */
         private val WIDTH_CLASSES = floatArrayOf(110f, 220f, 300f)
         private val HEIGHT_CLASSES = floatArrayOf(100f, 230f, 300f)
 
-        /** The grid behind the sizes of the placed widgets, each with its sizes in portrait and landscape. */
         fun measure(widgets: List<List<WidgetSize>>): LauncherGrid {
-            // Each widget's narrowest size (for its height) is the portrait one, its widest the landscape one.
+            // Narrowest size is portrait, widest is landscape.
             val aspect = { size: WidgetSize -> size.widthDp / size.heightDp }
             val portrait = orientation(widgets.mapNotNull { sizes -> sizes.minByOrNull(aspect) })
             val turned = widgets.filter { it.size > 1 }.map { sizes -> sizes.minBy(aspect) to sizes.maxBy(aspect) }
-            // A widget spans the same cells when the screen turns; only their size changes.
+            // A widget spans the same cells in both orientations.
             val landscape =
                 Orientation(
                     x = withSpans(turned.map { (upright, wide) -> upright.widthDp to wide.widthDp }, portrait.x),
@@ -90,10 +77,7 @@ data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape
             )
         }
 
-        /**
-         * The finest grid in which each of [lengths] (sorted, distinct) is a whole number of cells,
-         * or null when there is none, as on launchers that size widgets freely.
-         */
+        /** Finest fitting grid; [lengths] must be sorted and distinct. */
         internal fun fit(lengths: List<Float>): GridAxis? {
             if (lengths.size < 2) return null
             val shortest = lengths.first()
@@ -107,7 +91,6 @@ data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape
                     val axis = GridAxis(pitch - max(gap, 0f), max(gap, 0f))
                     val plausible = axis.cell >= MIN_CELL && axis.gap <= axis.cell
                     val fits = lengths.all { abs(axis.length(axis.cells(it)) - it) <= TOLERANCE }
-                    // A coarser grid that also fits would only merge cells.
                     val finer = best == null || pitch < best.cell + best.gap
                     if (plausible && fits && finer) best = axis
                 }
@@ -115,7 +98,6 @@ data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape
             return best
         }
 
-        /** Landscape lengths, each with the portrait length of the same widget, whose cells it shares. */
         private fun withSpans(lengths: List<Pair<Float, Float>>, portrait: GridAxis?): GridAxis? {
             if (portrait == null) return null
             val spans = lengths.map { (upright, turned) -> portrait.cells(upright) to turned }
@@ -133,7 +115,6 @@ data class LauncherGrid(val portrait: Orientation = Orientation(), val landscape
             return axis.takeIf { fits && it.cell > 0 }
         }
 
-        /** One length only: with the gap of the other direction where that is known, else as on a typical phone. */
         private fun alone(length: Float, other: GridAxis?, classes: FloatArray): GridAxis {
             if (other != null) {
                 val likely =

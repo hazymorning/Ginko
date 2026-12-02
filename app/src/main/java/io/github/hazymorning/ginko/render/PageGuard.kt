@@ -2,20 +2,8 @@ package io.github.hazymorning.ginko.render
 
 import android.content.Context
 
-/**
- * Keeps a template from reaching the network past the request interception and the content
- * security policy. Link hints (preconnect, dns-prefetch, prerender) make the browser look up a name,
- * preconnect also opens a connection, and speculation rules fetch, none of it through a request the
- * app sees: a template could spell data into such names. [markup] takes them out of the document;
- * the script [SCRIPT_ASSET], added at the start of every document, out of what scripts build. A frame
- * would bring a fresh window with the browser's own DOM functions, which the script did not guard, so
- * frames are taken out as well.
- *
- * Every tag counts, also one in a script, a style or a comment: there it is text, and changing it
- * does no harm, while one missed because its context was read wrongly would.
- */
+/** Removes markup that reaches the network past interception and CSP. */
 internal object PageGuard {
-    /** Removes WebRTC and guards what scripts build; added at the start of every document of the page. */
     const val SCRIPT_ASSET = "page-guard.js"
 
     @Volatile
@@ -28,14 +16,10 @@ internal object PageGuard {
 
     private val HINTS = setOf("preconnect", "dns-prefetch", "prerender")
 
-    /** Elements that would open a window of their own, and the inert ones that take their place. */
+    /** Frame windows have unguarded DOM functions; xmp parses like iframe. */
     private val FRAMES = mapOf("iframe" to "xmp", "frameset" to "x-frameset", "fencedframe" to "x-fencedframe")
 
-    /**
-     * [html] with links that are hints renamed to meta elements, which do nothing, speculation rules
-     * turned into plain text, and frames into elements without a window. An `<iframe>` becomes an
-     * `<xmp>`, whose content is text just like the iframe's.
-     */
+    /** Every tag counts, even in scripts, styles and comments. */
     fun markup(html: String): String {
         val result = StringBuilder(html.length)
         var copied = 0
@@ -58,7 +42,7 @@ internal object PageGuard {
 
                         name == "script" &&
                             attributes(html, nameEnd).any { (key, value) -> key == "type" && isRules(value) } ->
-                            // The first of two type attributes counts.
+                            // Of duplicate attributes, the first wins.
                             "script type=\"text/plain\""
 
                         else -> null
@@ -73,19 +57,18 @@ internal object PageGuard {
         return result.append(html, copied, html.length).toString()
     }
 
-    /** A character reference could spell anything; a value with one counts as a hint. */
+    /** Character references could hide a hint. */
     private fun isHint(rel: String): Boolean = '&' in rel || rel.split(*SPACES).any { it.asciiLowercase() in HINTS }
 
     private fun isRules(type: String): Boolean = '&' in type || "speculationrules" in type.asciiLowercase()
 
-    /** The attributes of the start tag whose name ends at [from], read as the HTML tokenizer reads them. */
     private fun attributes(html: String, from: Int): List<Pair<String, String>> {
         val attributes = mutableListOf<Pair<String, String>>()
         var index = from
         while (true) {
             while (index < html.length && (html[index].isSpace() || html[index] == '/')) index++
             if (index >= html.length || html[index] == '>') return attributes
-            // A name may start with "=", which then is part of it.
+            // A leading "=" is part of the name, as in the HTML tokenizer.
             val nameStart = index++
             while (index < html.length && !html[index].isSpace() && html[index] !in "/>=") index++
             val name = html.substring(nameStart, index).asciiLowercase()
@@ -115,13 +98,11 @@ internal object PageGuard {
         return index
     }
 
-    /** Carriage returns count too: the browser turns them into line feeds before it reads tags. */
     private val SPACES = charArrayOf('\t', '\n', '\u000C', '\r', ' ')
 
     private fun Char.isSpace(): Boolean = this in SPACES
 
     private fun Char.isAsciiLetter(): Boolean = this in 'a'..'z' || this in 'A'..'Z'
 
-    /** Tag and attribute names ignore the case of ASCII letters only, as HTML does. */
     private fun String.asciiLowercase(): String = map { if (it in 'A'..'Z') it + ('a' - 'A') else it }.joinToString("")
 }

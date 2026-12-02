@@ -12,7 +12,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** A template read from a file or downloaded from a URL, not yet stored. */
 data class ImportedTemplate(val name: String, val source: String, val sourceUrl: String?)
 
 sealed interface ImportResult {
@@ -35,12 +34,8 @@ sealed interface ImportError {
     data object Unreadable : ImportError
 }
 
-/**
- * Imports templates from a document picked in the system dialog or from an https URL. Plain http
- * would let anyone on the way swap the code; [http] must not follow redirects from https to http.
- */
+/** [http] must not follow redirects from https to http. */
 class TemplateImporter(private val contentResolver: ContentResolver, private val http: OkHttpClient) {
-    /** [fallbackName] is used when the document has no usable name. */
     suspend fun fromDocument(uri: Uri, fallbackName: String): ImportResult = withContext(Dispatchers.IO) {
         try {
             val bytes =
@@ -50,10 +45,8 @@ class TemplateImporter(private val contentResolver: ContentResolver, private val
             val name = displayName(uri)?.substringBeforeLast('.')?.takeIf(String::isNotBlank) ?: fallbackName
             ImportResult.Imported(ImportedTemplate(name, bytes.decodeToString(), sourceUrl = null))
         } catch (_: IOException) {
-            // Deleted meanwhile, or a cloud document that cannot be fetched right now.
             ImportResult.Failed(ImportError.Unreadable)
         } catch (_: SecurityException) {
-            // The provider revoked access to the document.
             ImportResult.Failed(ImportError.Unreadable)
         }
     }
@@ -90,7 +83,6 @@ class TemplateImporter(private val contentResolver: ContentResolver, private val
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
 
-    /** Stops reading once more than [MAX_BYTES] arrived, which is enough to reject the input. */
     private fun readLimited(input: InputStream): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(BUFFER_BYTES)
@@ -103,7 +95,6 @@ class TemplateImporter(private val contentResolver: ContentResolver, private val
     }
 
     private companion object {
-        /** Templates are small; anything larger is almost certainly not a widget template. */
         const val MAX_BYTES = 1024 * 1024
         const val BUFFER_BYTES = 8 * 1024
     }

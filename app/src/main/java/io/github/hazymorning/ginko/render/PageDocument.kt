@@ -8,13 +8,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/**
- * Builds the document the WebView loads: the template plus a head block with the content security
- * policy, the `--sys-*` variables and the `window.widget` bootstrap, placed before any template
- * content so it applies to and runs before all template scripts.
- */
+/** Head block goes before all template content so it runs first. */
 object PageDocument {
-    /** Name of the object injected by `WebViewCompat.addWebMessageListener`. */
     const val BRIDGE_NAME = "ginkoBridge"
 
     private val leadingDoctype =
@@ -29,13 +24,10 @@ object PageDocument {
         cssVariables: Map<String, String>,
         token: Long,
         permissions: RenderPermissions = RenderPermissions(),
-        /** Editor previews: also report the elements marked by [SourceElements]. */
         inspect: Boolean = false,
         data: WidgetData = WidgetData.NONE,
-        /** [template] went through Home Assistant: `widget.homeAssistant`. */
         homeAssistant: Boolean = false,
     ): String {
-        // Hints, frames and speculation rules out of the markup; the guard script handles what scripts insert.
         val source = PageGuard.markup(template.removePrefix(BYTE_ORDER_MARK))
         val head = headBlock(device, size, dark, async, cssVariables, token, permissions, inspect, data, homeAssistant)
         val doctype = leadingDoctype.find(source)
@@ -88,9 +80,9 @@ object PageDocument {
                     },
                 )
             }
-        // "<" is escaped so no value can close the script element.
+        // Escaped so no value can close the script element.
         val json = config.toString().replace("<", "\\u003c")
-        // The same policy as the response header, in case a WebView version ignores the header.
+        // Duplicates the CSP header for WebViews that ignore it.
         val policy = PageRequests.contentSecurityPolicy(permissions)
         return "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">" +
             "<style>$FONT_FACE:root{$variables}</style><script>${BOOTSTRAP.replace("__CONFIG__", json)}</script>"
@@ -109,19 +101,13 @@ object PageDocument {
 
     private const val BYTE_ORDER_MARK = "\uFEFF"
 
-    /**
-     * Google Sans Flex, bundled with the app (SIL Open Font License), for every page under its
-     * family name; it only loads when a template uses it.
-     */
     const val FONT_FACE =
         "@font-face{font-family:\"Google Sans Flex\";" +
             "src:url(\"/assets/fonts/google-sans-flex.woff2\") format(\"woff2\");" +
             "font-weight:1 1000;font-stretch:25% 151%;font-style:normal;font-display:block}"
 
-    /** Marker attribute of the elements an editor preview reports. */
     private const val MARKER = SourceElements.MARKER
 
-    /** Elements an editor preview reports at most; more would only slow down large pages. */
     private const val MAX_NODES = 400
 
     private val BOOTSTRAP =
@@ -130,9 +116,8 @@ object PageDocument {
           'use strict';
           const config = __CONFIG__;
           const bridge = window.$BRIDGE_NAME;
-          // The size template scripts see; the app loads the page again if it was not the widget's yet.
+          // Size the template scripts saw; the app reloads on a mismatch.
           const viewport = { width: innerWidth, height: innerHeight };
-          // Connections the policy refused; the app offers to allow their hosts.
           const blocked = new Set();
           document.addEventListener('securitypolicyviolation', (event) => { blocked.add(event.blockedURI); });
           let reported = false;
@@ -141,7 +126,6 @@ object PageDocument {
             if (reported) return;
             reported = true;
             await document.fonts.ready;
-            // A broken image must not block the widget; it is captured as the browser shows it.
             await Promise.all(Array.from(document.images, (img) => img.decode().catch(() => null)));
             await nextFrame();
             await nextFrame();
@@ -153,7 +137,6 @@ object PageDocument {
                 data: Object.assign({}, el.dataset),
               };
             });
-            // Editor previews: where each element of the source ended up, so a tap finds its tag.
             const nodes = [];
             if (config.inspect) {
               for (const el of document.querySelectorAll('[$MARKER]')) {
@@ -177,9 +160,7 @@ object PageDocument {
           Object.freeze(widget.battery);
           Object.freeze(widget.grid);
           window.widget = Object.freeze(widget);
-          // A rounded body keeps its corners. Without a background of its own the root element
-          // would take over the body's background for the whole widget area (CSS background
-          // propagation), as a square box behind the rounded one.
+          // Keeps a rounded body's background from propagating to the root.
           document.addEventListener('DOMContentLoaded', () => {
             const body = document.body;
             if (body && getComputedStyle(body).borderRadius !== '0px') {

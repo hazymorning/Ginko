@@ -46,13 +46,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/**
- * One off-screen page: a private [VirtualDisplay] whose surface is an [ImageReader], with a
- * [Presentation] on it that hosts the [WebView]. The WebView draws exactly as on screen
- * (hardware accelerated); software drawing with `WebView.draw(Canvas)` is deprecated by Chromium.
- *
- * Main thread only. Create with [open], always finish with [release].
- */
+/** VirtualDisplay rendering; WebView.draw(Canvas) is deprecated. */
 internal class RenderSession private constructor(
     val widthPx: Int,
     val heightPx: Int,
@@ -69,14 +63,11 @@ internal class RenderSession private constructor(
     @Volatile
     private var permissions = RenderPermissions()
 
-    /** The apps [document] names ([AppIconTargets]), read once per render, not for every icon. */
     @Volatile
     private var appIconTargets = emptySet<String>()
 
-    /** Permissions requests of the current page were refused for; written on the loader thread. */
     private val refused: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** Completed when the blank page that [idle] loads has replaced the template. */
     private var unloaded: CompletableDeferred<Unit>? = null
     private val messages = mutableListOf<PageMessage>()
     private var readySignal: CompletableDeferred<ReadySignal>? = null
@@ -84,7 +75,6 @@ internal class RenderSession private constructor(
     private var latestImage: Image? = null
     private val imagesReceived = MutableStateFlow(0L)
 
-    /** False once the renderer process is gone; such a session must not be reused. */
     var healthy = true
         private set
 
@@ -101,7 +91,6 @@ internal class RenderSession private constructor(
     sealed interface Opening {
         data class Opened(val session: RenderSession) : Opening
 
-        /** No WebView provider is installed or enabled, or it lacks a required feature. */
         data class Unavailable(val detail: String) : Opening
     }
 
@@ -113,17 +102,12 @@ internal class RenderSession private constructor(
 
     val pageMessages: List<PageMessage> get() = messages.toList()
 
-    /** Permissions the last page tried to use without having them, see [RenderResult.blocked]. */
     fun blocked(report: ReadyReport?): Set<String> = refused +
         report
             ?.blocked
             .orEmpty()
             .mapNotNull { TemplatePermissions.hostOf(it.toUri())?.let(TemplatePermissions::internet) }
 
-    /**
-     * Loads [html] (which must post [token] when ready) and captures the first complete frame. A
-     * page that started at another size than the widget's is loaded once more, see [awaitSize].
-     */
     suspend fun render(
         html: String,
         token: Long,
@@ -146,11 +130,10 @@ internal class RenderSession private constructor(
         return Outcome.Captured(bitmap, report)
     }
 
-    /** Loads [document] with empty storage; null if it did not report ready in time. */
     private suspend fun load(readyTimeoutMillis: Long): ReadySignal? {
         messages.clear()
         refused.clear()
-        // Templates share one origin; nothing one of them stored is left for the next.
+        // All templates share one origin.
         WebStorage.getInstance().deleteOrigin(PageRequests.ORIGIN)
         clearCookies()
         awaitSize()
@@ -160,17 +143,12 @@ internal class RenderSession private constructor(
         return withTimeoutOrNull(readyTimeoutMillis) { ready.await() }
     }
 
-    /**
-     * Waits for the first layout of a new session's WebView, which happens on the next frame after
-     * [open]. A page loaded before it starts with an empty viewport: a template that reads
-     * innerWidth or innerHeight then lays itself out for the smallest widget, and CSS media queries
-     * match the wrong size until the view is resized.
-     */
+    /** Pages loaded before the first layout see an empty viewport. */
     private suspend fun awaitSize() {
         if (webView.isLaidOut && webView.width > 0 && webView.height > 0) return
         withTimeoutOrNull(LAYOUT_TIMEOUT_MILLIS) {
             suspendCancellableCoroutine { continuation ->
-                // isLaidOut only turns true after the listeners ran, so the bounds decide here.
+                // isLaidOut is still false while listeners run.
                 val listener =
                     object : View.OnLayoutChangeListener {
                         override fun onLayoutChange(
@@ -198,12 +176,6 @@ internal class RenderSession private constructor(
     private fun startedAtSize(report: ReadyReport): Boolean =
         PixelMapping.viewportFits(report.viewport.width, report.viewport.height, widthPx, heightPx, density)
 
-    /**
-     * Unloads the page while the session is kept for the next render, so the template's timers
-     * and animations do not keep running and producing frames in between, and none of its requests
-     * can arrive while the next page loads with other permissions. False if the page did not go
-     * away in time (for example a script that never returns): such a session must not be reused.
-     */
     suspend fun idle(): Boolean {
         readySignal?.cancel()
         permissions = RenderPermissions()
@@ -214,7 +186,6 @@ internal class RenderSession private constructor(
         return withTimeoutOrNull(UNLOAD_TIMEOUT_MILLIS) { done.await() } != null
     }
 
-    /** Cookies a page set with `document.cookie`; the next template must not read them. */
     private fun clearCookies() {
         val cookies = CookieManager.getInstance()
         val names =
@@ -224,7 +195,7 @@ internal class RenderSession private constructor(
                 ?.map { it.substringBefore('=').trim() }
                 ?.filter(String::isNotEmpty)
                 .orEmpty()
-        // Every path a cookie visible to the page can have; Secure also removes __Host- cookies.
+        // Secure is needed to expire __Host- cookies.
         for (name in names) {
             for (path in COOKIE_PATHS) cookies.setCookie(PageRequests.ORIGIN, "$name=; Max-Age=0; Path=$path; Secure")
         }
@@ -234,8 +205,7 @@ internal class RenderSession private constructor(
         readySignal?.cancel()
         imageReader.setOnImageAvailableListener(null, null)
         presentation.dismiss()
-        // destroy() must follow the removal from the view hierarchy.
-        // https://developer.android.com/reference/android/webkit/WebView#destroy()
+        // destroy() only after removal from the view hierarchy.
         webView.destroy()
         virtualDisplay.release()
         latestImage?.close()
@@ -243,16 +213,12 @@ internal class RenderSession private constructor(
         imageReader.close()
     }
 
-    // VISUAL_STATE_CALLBACK is verified in open(); sessions only exist when it is supported.
+    // VISUAL_STATE_CALLBACK is checked in open().
     @SuppressLint("RequiresFeature")
     private suspend fun captureFrame(): Bitmap {
-        // The DOM state at this point is ready to be drawn in the next WebView frame.
-        // https://developer.android.com/reference/androidx/webkit/WebViewCompat#postVisualStateCallback(android.webkit.WebView,long,androidx.webkit.WebViewCompat.VisualStateCallback)
         suspendCancellableCoroutine { continuation ->
             WebViewCompat.postVisualStateCallback(webView, currentToken) { continuation.resume(Unit) }
         }
-        // Wait until that frame has been submitted to the presentation's surface.
-        // https://developer.android.com/reference/android/view/ViewTreeObserver#registerFrameCommitCallback(java.lang.Runnable)
         val imagesBeforeCommit =
             suspendCancellableCoroutine { continuation ->
                 val callback = Runnable { continuation.resume(imagesReceived.value) }
@@ -261,8 +227,7 @@ internal class RenderSession private constructor(
                 webView.invalidate()
             }
         imagesReceived.first { it > imagesBeforeCommit }
-        // A composition that started before the commit may arrive first; take the newest image
-        // once the display has been quiet for a moment, or after a short limit for animated pages.
+        // An older frame may arrive first; wait for the display to settle.
         withTimeoutOrNull(SETTLE_LIMIT_MILLIS) {
             while (true) {
                 val seen = imagesReceived.value
@@ -272,10 +237,8 @@ internal class RenderSession private constructor(
         return checkNotNull(latestImage).toBitmap()
     }
 
-    /** Rows of a padded image buffer, packed; kept for the session's next capture of the same size. */
     private var packed: ByteBuffer? = null
 
-    /** Copies the RGBA image into a bitmap, dropping any row padding of the image buffer. */
     private fun Image.toBitmap(): Bitmap {
         val plane = planes[0]
         val rowBytes = width * BYTES_PER_PIXEL
@@ -299,10 +262,9 @@ internal class RenderSession private constructor(
         return createBitmap(width, height).apply { copyPixelsFromBuffer(pixels) }
     }
 
-    // WEB_MESSAGE_LISTENER is verified in open() before this is called.
+    // WEB_MESSAGE_LISTENER is checked in open().
     @SuppressLint("RequiresFeature")
     private fun listenForReady() {
-        // The only bridge from the page to the app: widget.done() and the ready report, own origin only.
         WebViewCompat.addWebMessageListener(webView, PageDocument.BRIDGE_NAME, setOf(PageRequests.ORIGIN)) {
                 _,
                 message,
@@ -315,7 +277,7 @@ internal class RenderSession private constructor(
         }
     }
 
-    // DOCUMENT_START_SCRIPT is verified in open() before this is called.
+    // DOCUMENT_START_SCRIPT is checked in open().
     @SuppressLint("RequiresFeature")
     private fun guardPages(script: String) {
         WebViewCompat.addDocumentStartJavaScript(webView, script, setOf(PageRequests.ORIGIN))
@@ -333,7 +295,7 @@ internal class RenderSession private constructor(
             try {
                 JSON.decodeFromString<ReadyReport>(json)
             } catch (_: SerializationException) {
-                // Not the bootstrap's report; templates can post to the bridge as well.
+                // Templates can post to the bridge too.
                 return
             }
         if (report.token == currentToken) readySignal?.complete(ReadySignal.Ready(report))
@@ -344,7 +306,6 @@ internal class RenderSession private constructor(
     }
 
     private inner class PageClient(private val requests: PageRequests) : WebViewClient() {
-        // Templates are single pages; any navigation (links, forms, location changes) is blocked.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -375,8 +336,7 @@ internal class RenderSession private constructor(
             )
         }
 
-        // Without returning true here the whole app process would be killed with the renderer.
-        // https://developer.android.com/reference/android/webkit/WebViewClient#onRenderProcessGone(android.webkit.WebView,%20android.webkit.RenderProcessGoneDetail)
+        // Returning false would kill the app process with the renderer.
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             healthy = false
             readySignal?.complete(ReadySignal.RendererGone)
@@ -402,7 +362,6 @@ internal class RenderSession private constructor(
     companion object {
         private const val DISPLAY_NAME = "ginko-render"
 
-        /** One image is held by the session, the others stay available to the compositor. */
         private const val MAX_IMAGES = 3
         private const val CAPTURE_TIMEOUT_MILLIS = 3_000L
         private const val LAYOUT_TIMEOUT_MILLIS = 1_000L
@@ -415,8 +374,7 @@ internal class RenderSession private constructor(
         private const val BYTES_PER_PIXEL = 4
         private val JSON = Json { ignoreUnknownKeys = true }
 
-        /** Creates the display, presentation and WebView; on failure everything is released again. */
-        @SuppressLint("SetJavaScriptEnabled") // Templates are meant to run JavaScript; the page is sandboxed below.
+        @SuppressLint("SetJavaScriptEnabled") // Templates need JS; sandboxed below.
         fun open(
             context: Context,
             widthPx: Int,
@@ -437,8 +395,7 @@ internal class RenderSession private constructor(
                 imageReader.close()
             }
             try {
-                // Without VIRTUAL_DISPLAY_FLAG_PUBLIC the display is private to this app and needs no
-                // MediaProjection. Its density matches the device so 1 CSS pixel equals 1 dp.
+                // No flags: a private display, which needs no MediaProjection.
                 virtualDisplay =
                     context.getSystemService(DisplayManager::class.java).createVirtualDisplay(
                         DISPLAY_NAME,
@@ -448,7 +405,7 @@ internal class RenderSession private constructor(
                         imageReader.surface,
                         0,
                     )
-                // The theme's isLightTheme decides the page's prefers-color-scheme.
+                // The theme's isLightTheme sets prefers-color-scheme.
                 val theme =
                     if (dark) R.style.Theme_Ginko_Render_Dark else R.style.Theme_Ginko_Render_Light
                 presentation = Presentation(context, virtualDisplay.display, theme)
@@ -463,7 +420,6 @@ internal class RenderSession private constructor(
                     try {
                         WebView(presentation.context)
                     } catch (missing: AndroidRuntimeException) {
-                        // Thrown when no WebView provider is installed or enabled.
                         discard()
                         return Opening.Unavailable(missing.message.orEmpty())
                     }
@@ -499,7 +455,7 @@ internal class RenderSession private constructor(
                     javaScriptEnabled = true
                     allowFileAccess = false
                     allowContentAccess = false
-                    // 1 CSS pixel = 1 dp, independent of the system font scale and viewport meta tags.
+                    // 1 CSS px = 1 dp, ignoring font scale and viewport meta tags.
                     textZoom = FULL_TEXT_ZOOM
                     useWideViewPort = false
                     loadWithOverviewMode = false

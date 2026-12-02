@@ -1,19 +1,11 @@
 package io.github.hazymorning.ginko.template
 
-/**
- * The start tags of a template's elements, so the editor can lead a tap in the preview back to the
- * tag in the source and change what the element does. For the preview render every such tag gets a
- * numbered [MARKER] attribute; the page reports the marked elements with their bounds. Tags inside
- * Jinja, comments, scripts, styles and SVG or MathML drawings are not marked.
- */
+/** Start tags in the source, so preview taps can lead back to them. */
 object SourceElements {
-    /** Attribute added to the tags for the preview render. */
     const val MARKER = "data-ginko-src"
 
-    /** [MARKER] as the page reports it in `element.dataset`. */
     const val MARKER_KEY = "ginkoSrc"
 
-    /** The attributes that make up an action; replaced together when the action changes. */
     private val ACTION_ATTRIBUTES =
         setOf(
             "data-action",
@@ -31,31 +23,20 @@ object SourceElements {
     private const val ENTITY_ATTRIBUTE = "data-entity"
     private const val HOME_ASSISTANT_PREFIX = "ha:"
 
-    /** Elements whose content is text, not markup. */
     private val RAW_TEXT =
         setOf("script", "style", "textarea", "title", "xmp", "noembed", "noframes", "noscript", "iframe", "plaintext")
 
-    /** Drawings; their parts are not targets of their own. */
     private val FOREIGN = setOf("svg", "math")
 
-    /** After "<": end tags, declarations and processing instructions, which are not elements. */
     private val NON_ELEMENT_TAGS = setOf('/', '!', '?')
 
-    /** Elements that are not visible targets. */
     private val NOT_MARKED = setOf("html", "head", "body", "meta", "link", "base", "br", "wbr", "template")
 
-    /** A start tag: where it is in the source and its text from "<" to ">". */
     data class Tag(val start: Int, val end: Int, val name: String, val text: String) {
-        /** Jinja inside the tag computes attributes, so the tag is only changed in the code. */
         val dynamic: Boolean get() = "{{" in text || "{%" in text || "{#" in text
     }
 
-    class Annotated(
-        /** The source with a [MARKER] in every marked tag, for the preview render. */
-        val html: String,
-        /** The marked tags; a marker's value is the index in this list. */
-        val tags: List<Tag>,
-    )
+    class Annotated(val html: String, val tags: List<Tag>)
 
     fun annotate(source: String): Annotated {
         val tags = tags(source)
@@ -70,7 +51,6 @@ object SourceElements {
         return Annotated(html.toString(), tags)
     }
 
-    /** The start tags of the visible elements, in source order. */
     fun tags(source: String): List<Tag> {
         val tags = mutableListOf<Tag>()
         var index = 0
@@ -113,25 +93,12 @@ object SourceElements {
         return tags
     }
 
-    /**
-     * The attributes of [tag], names in lower case, values without quotes and with the character
-     * references [escape] writes decoded, as the page's `element.dataset` would show them.
-     */
     fun attributesOf(tag: Tag): Map<String, String> {
         val text = tag.text
         return attributeSpans(text, nameEnd(text, 1)).associate { it.name to unescape(valueOf(text, it)) }
     }
 
-    /**
-     * The text of [tag] with [action] as its action attributes, replacing the ones it had; an empty
-     * [action] removes the action. [label] replaces the aria-label; null keeps the current one. The
-     * new attributes take the place of the old ones, or follow the existing attributes.
-     *
-     * `data-entity` belongs to a Home Assistant action, or names an entity the element only shows.
-     * It goes with its Home Assistant action and when [action] brings an entity of its own; an
-     * entity that is only shown stays when the element gets another action, and goes when an
-     * element without an action has its entity removed (an empty [action]).
-     */
+    /** `data-entity` is either part of an HA action or only displayed. */
     fun retag(tag: Tag, action: List<Pair<String, String>>, label: String?): String {
         require(!tag.dynamic) { "Tags with Jinja are changed in the code" }
         val text = tag.text
@@ -155,7 +122,6 @@ object SourceElements {
         return result.toString()
     }
 
-    /** Escapes a value for a double-quoted attribute. */
     fun escape(value: String): String = value
         .replace("&", "&amp;")
         .replace("<", "&lt;")
@@ -171,7 +137,6 @@ object SourceElements {
         .replace("&gt;", ">")
         .replace("&amp;", "&")
 
-    /** The value of the attribute at [span], without quotes and not unescaped. */
     private fun valueOf(text: String, span: AttributeSpan): String = text
         .substring(span.start, span.end)
         .substringAfter('=', "")
@@ -179,7 +144,6 @@ object SourceElements {
         .removeSurrounding("\"")
         .removeSurrounding("'")
 
-    /** An attribute in a tag's text, including the whitespace before it. */
     private class AttributeSpan(val name: String, val start: Int, val end: Int)
 
     private fun attributeSpans(text: String, from: Int): List<AttributeSpan> {
@@ -196,7 +160,6 @@ object SourceElements {
                 index++
             }
             if (index == nameStart) {
-                // A stray character such as a lone "/": not an attribute.
                 index++
                 continue
             }
@@ -234,7 +197,6 @@ object SourceElements {
         return index
     }
 
-    /** The index after the ">" that ends a tag; quoted values and Jinja inside it are skipped. */
     private fun tagEnd(source: String, from: Int): Int {
         var index = from
         var afterEquals = false
@@ -271,7 +233,6 @@ object SourceElements {
         return source.length
     }
 
-    /** The index after the closing [quote]; Jinja inside the value may contain the quote itself. */
     private fun quotedEnd(source: String, from: Int, quote: Char): Int {
         var index = from
         while (index < source.length) {
@@ -293,7 +254,6 @@ object SourceElements {
         else -> skipPast(source, from + 2, "#}")
     }
 
-    /** The index after the end tag of [name]; with [nested], inner elements of the same name count. */
     private fun closingTagEnd(source: String, from: Int, name: String, nested: Boolean): Int {
         var depth = 1
         var index = from

@@ -1,8 +1,4 @@
-// Runs at the start of every document of a template page, before the template's own scripts
-// (PageGuard.SCRIPT_ASSET). WebRTC, link hints (preconnect, dns-prefetch, prerender) and
-// speculation rules reach the network past the app's request interception and the content security
-// policy; a template could spell data into the names they look up. Static markup is guarded by
-// PageGuard.markup, which this file repeats in markup() below for HTML that scripts insert.
+// Blocks network access past interception and CSP; mirrors PageGuard.
 (() => {
   'use strict';
   for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel']) {
@@ -14,12 +10,11 @@
   const isSpace = (char) => char === '\t' || char === '\n' || char === '\f' || char === '\r' || char === ' ';
   const isLetter = (char) => (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z');
   const lower = (text) => String(text).replace(/[A-Z]/g, (char) => char.toLowerCase());
-  // A character reference could spell anything; a value with one counts as a hint.
+  // Character references could hide a hint.
   const isHint = (rel) => String(rel).includes('&') || String(rel).split(/[\t\n\f\r ]/).some((token) => HINTS.includes(lower(token)));
   const isRules = (type) => String(type).includes('&') || lower(type).includes('speculationrules');
   const isFrame = (name) => Object.hasOwn(FRAMES, lower(name));
 
-  // The same reading of tags as PageGuard.markup: every tag counts, also in scripts and comments.
   const nameEnd = (html, from) => {
     let index = from;
     while (index < html.length && !isSpace(html[index]) && html[index] !== '/' && html[index] !== '>') index++;
@@ -80,21 +75,19 @@
     return result + html.slice(copied);
   };
 
-  // Every HTML string a script inserts passes this policy: the content security policy requires
-  // Trusted Types and allows no policy but this one.
+  // CSP requires Trusted Types and allows only this policy.
   trustedTypes.createPolicy('default', {
     createHTML: markup,
     createScript: (script) => script,
     createScriptURL: (url) => url,
   });
 
-  // What scripts build element by element: no hint in a link's rel, no speculation rules type.
   const refused = (element, name, value) => {
     const attribute = lower(name);
     return (element instanceof HTMLLinkElement && attribute === 'rel' && isHint(value)) ||
       (element instanceof HTMLScriptElement && attribute === 'type' && isRules(value));
   };
-  // Not configurable, so a template cannot put the browser's own functions back.
+  // Non-configurable so templates cannot restore the originals.
   const lock = (target, name, descriptor) => Object.defineProperty(target, name, { ...descriptor, configurable: false });
   const guardMethod = (target, name, refuse) => {
     const original = target[name];
@@ -163,7 +156,7 @@
   guardMethod(DOMTokenList.prototype, 'replace', (list, token, replacement) => ofLink(list) && isHint(replacement));
   guardSetter(DOMTokenList.prototype, 'value', (list, value) => ofLink(list) && isHint(value));
 
-  // No frames, whose windows would bring unguarded functions: an inert element takes their place.
+  // Frame windows would bring unguarded DOM functions.
   const createElement = Document.prototype.createElement;
   const htmlNamespace = createElement.call(document, 'div').namespaceURI;
   lock(Document.prototype, 'createElement', {
@@ -183,7 +176,7 @@
     enumerable: true,
   });
 
-  // Ways to insert HTML that do not pass the policy, or only in pieces it cannot judge.
+  // These bypass the policy or feed it fragments it cannot judge.
   guardMethod(Document.prototype, 'write', () => true);
   guardMethod(Document.prototype, 'writeln', () => true);
   guardMethod(Document.prototype, 'execCommand', (document, command) => lower(command) === 'inserthtml');

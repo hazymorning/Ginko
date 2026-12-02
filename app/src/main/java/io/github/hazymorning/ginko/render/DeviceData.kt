@@ -11,14 +11,12 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Device state exposed to templates as `window.widget`; needs no extra permissions. */
 data class DeviceData(
     val now: String,
     val locale: String,
     val batteryLevel: Int,
     val charging: Boolean,
     val nextAlarm: String?,
-    /** The home screen grid, for `widget.grid`. */
     val grid: LauncherGrid = LauncherGrid(),
 ) {
     companion object {

@@ -8,7 +8,6 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Shares a template as an HTML file through the system share sheet. */
 object TemplateSharing {
     private val unsafeFileNameCharacters = Regex("""[^\p{L}\p{N} ._-]""")
 
@@ -20,7 +19,7 @@ object TemplateSharing {
                 File(directory, fileName).apply { writeText(source) }
             }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        // The read grant is explicit; Android 18 stops granting it implicitly for ACTION_SEND.
+        // Android 18 drops the implicit read grant for ACTION_SEND.
         val send =
             Intent(Intent.ACTION_SEND)
                 .setType("text/html")

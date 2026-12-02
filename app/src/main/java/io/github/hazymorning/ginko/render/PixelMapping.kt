@@ -3,14 +3,12 @@ package io.github.hazymorning.ginko.render
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Converts between CSS pixels (= dp) and bitmap pixels. */
 object PixelMapping {
-    /** innerWidth and innerHeight are whole CSS pixels; a bitmap edge can fall between two. */
+    /** innerWidth and innerHeight are whole CSS pixels. */
     private const val VIEWPORT_TOLERANCE = 1.5f
 
     fun dpToPx(dp: Float, density: Float): Int = (dp * density).roundToInt().coerceAtLeast(1)
 
-    /** Whether a viewport measured by the page (CSS pixels) covers a bitmap of [widthPx] × [heightPx]. */
     fun viewportFits(
         viewportWidth: Float,
         viewportHeight: Float,
@@ -20,10 +18,7 @@ object PixelMapping {
     ): Boolean = abs(viewportWidth - widthPx / density) <= VIEWPORT_TOLERANCE &&
         abs(viewportHeight - heightPx / density) <= VIEWPORT_TOLERANCE
 
-    /**
-     * Maps a CSS rectangle to bitmap pixels. Edges are rounded independently so adjacent elements
-     * stay adjacent, then clipped to the bitmap. Returns null for rectangles without visible area.
-     */
+    /** Edges round separately so adjacent rects stay adjacent. */
     fun cssRectToPx(
         x: Float,
         y: Float,

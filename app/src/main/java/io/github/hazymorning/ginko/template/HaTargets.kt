@@ -5,17 +5,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/**
- * What a Home Assistant call acts on: the entities, devices, areas, floors and labels its data
- * names (`entity_id`, `device_id`, …), sorted, so the same targets always give the same approval.
- * Devices and the others carry a prefix: "area:kitchen".
- */
 data class HaTargets(val entities: List<String>, val others: List<String>) {
     companion object {
-        /** `entity_id: all`: every entity of the service's domain. */
         const val ALL = "all"
 
-        /** The fields Home Assistant reads targets from. */
         val FIELDS = setOf("entity_id", "device_id", "area_id", "floor_id", "label_id")
 
         private val ENTITY_ID = Regex("""^[a-z0-9_]+\.[a-z0-9_]+$""")
@@ -23,13 +16,7 @@ data class HaTargets(val entities: List<String>, val others: List<String>) {
         private val PREFIXES =
             mapOf("device_id" to "device:", "area_id" to "area:", "floor_id" to "floor:", "label_id" to "label:")
 
-        /**
-         * The targets of a call with [data]; null if Home Assistant could read them differently from
-         * the app: anything but ids, which for entities may also be one comma-separated string, or
-         * "all" on its own. A target the app cannot see must never pass an approval. Over the REST
-         * API Home Assistant reads no targets from a `target` object, and a script gets it as a
-         * variable, so that is refused as well.
-         */
+        /** Null where Home Assistant might read the targets differently. */
         fun of(data: JsonObject): HaTargets? {
             if ("target" in data) return null
             val entities = data["entity_id"]?.let { entityIds(it) ?: return null }.orEmpty()
@@ -40,7 +27,7 @@ data class HaTargets(val entities: List<String>, val others: List<String>) {
             return HaTargets(entities.distinct().sorted(), others.distinct().sorted())
         }
 
-        /** Home Assistant reads a string as comma-separated ids and lower-cases them. */
+        /** HA splits a string on commas and lower-cases the ids. */
         private fun entityIds(element: JsonElement): List<String>? {
             val text = (element as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
             if (text != null && text.trim().equals(ALL, ignoreCase = true)) return listOf(ALL)

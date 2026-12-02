@@ -9,14 +9,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Renders HTML into bitmaps, one request at a time (the mutex is the render queue). Works from
- * any context, including workers and services without an activity.
- *
- * Opening a session (display, presentation, WebView) costs far more than a render. While renders
- * come often (live updates with the screen on, or an app screen in the foreground), idle sessions
- * are kept per size and theme, so a widget's sizes and themes each reuse their own.
- */
 class WidgetRenderer(
     private val context: Context,
     private val appIcons: AppIcons,
@@ -26,7 +18,6 @@ class WidgetRenderer(
     private var liveUpdates = false
     private var screensVisible = false
 
-    /** Idle sessions, least recently used first. Main thread only. */
     private val idle = LinkedHashMap<SessionKey, RenderSession>()
     private var nextToken = 1L
 
@@ -35,7 +26,6 @@ class WidgetRenderer(
     suspend fun render(request: RenderRequest): RenderResult =
         queue.withLock { withContext(Dispatchers.Main) { renderOnMain(request) } }
 
-    /** Live updates with the screen on: renders follow each other closely. */
     suspend fun setKeepSession(keep: Boolean) = queue.withLock {
         withContext(Dispatchers.Main) {
             liveUpdates = keep
@@ -43,7 +33,6 @@ class WidgetRenderer(
         }
     }
 
-    /** One of the app's screens is in the foreground, where previews render. */
     suspend fun setScreensVisible(visible: Boolean) = queue.withLock {
         withContext(Dispatchers.Main) {
             screensVisible = visible
@@ -75,8 +64,7 @@ class WidgetRenderer(
                     emptyList(),
                 )
             }
-        // Pages that completed or were cancelled leave a session fit for the next render; after a
-        // timeout the page may still be busy, so that session is replaced.
+        // Not reused after a timeout; the page may still be busy.
         var reusable = false
         try {
             val token = nextToken++
@@ -129,11 +117,9 @@ class WidgetRenderer(
                 )
             }
         } catch (cancelled: CancellationException) {
-            // The editor cancels its preview on every keystroke; the session itself is fine.
             reusable = true
             throw cancelled
         } finally {
-            // Also after cancellation: the session must be idled or released either way.
             withContext(NonCancellable) {
                 if (keepIdle && reusable && session.healthy && session.idle()) {
                     idle[key] = session
@@ -146,7 +132,6 @@ class WidgetRenderer(
     }
 
     private fun sessionFor(key: SessionKey): RenderSession.Opening {
-        // A renderer process that died while the session was idle leaves an unusable WebView.
         val kept = idle.remove(key)
         if (kept != null && kept.healthy) return RenderSession.Opening.Opened(kept)
         kept?.release()
@@ -172,7 +157,7 @@ class WidgetRenderer(
         const val ASYNC_TIMEOUT_MILLIS = 10_000L
         const val MILLIS_PER_SECOND = 1_000L
 
-        /** Two sizes in two themes: everything one widget needs. */
+        /** Two sizes in two themes. */
         const val MAX_IDLE_SESSIONS = 4
     }
 }
