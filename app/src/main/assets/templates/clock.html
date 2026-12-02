@@ -5,9 +5,9 @@
 <meta name="widget-refresh" content="60">
 <meta name="widget-home-assistant" content="optional">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
-   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
-   and Material Symbols, filled. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
+   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
+   (Material 3) and Material Symbols, filled. */
 :root {
   --panel: var(--sys-surface-container-low);
   --edge: color-mix(in srgb, #000 6%, transparent);
@@ -19,14 +19,16 @@
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget. */
-  --radius: 28px;
-  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
+  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
+  --radius: var(--sys-widget-radius, 28px);
+  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
+     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
+     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
+     together. */
   --pad: 16px;
-  /* Corners inside follow the widget's: its radius less the padding. */
-  --radius-inner: 12px;
-  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
-  --inset: 8px;
+  --pad-controls: 12px;
+  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
+  --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
   /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
@@ -118,10 +120,13 @@ body {
   [data-layout="dock"] .date small { margin-top: 2px; }
   [data-w="2"] [data-layout="bar"] { grid-template: "time" auto "date" auto / 1fr; align-content: center; justify-items: center; row-gap: 5px; }
   [data-w="2"] [data-layout="bar"] .date { text-align: center; text-box: trim-both cap alphabetic; overflow: visible; }
-  [data-layout="dock"] { grid-template: "time date apps" 1fr / minmax(0, 1fr) auto auto; column-gap: 16px; }
-  /* Buttons are no text: they may come to 8 dp from the edge, as large as a finger needs. */
-  [data-layout="dock"] .apps { align-items: center; gap: 8px; margin-block: calc(var(--inset) - var(--pad)); }
-  [data-layout="dock"] .app { --size: 48px; }
+  /* 4 × 1: time and date together on the left, the buttons on the right. Round buttons keep 12 dp to
+     the top, the bottom and the right edge alike (Google's toolbar widgets, Apple's margins for round
+     shapes), which makes them concentric with the rounded end; 8 dp lie between them, and around
+     each 4 dp more belong to its 48 dp tap area. */
+  [data-layout="dock"] { grid-template: "time date . apps" 1fr / auto auto minmax(0, 1fr) auto; column-gap: 16px; }
+  [data-layout="dock"] .apps { align-items: center; gap: 0; margin: -8px -8px -8px 0; }
+  [data-layout="dock"] .app { --size: 40px; padding: 4px; }
   [data-layout="column"] { padding-block: 16px; grid-template: "time" 1fr "date" auto "info" auto / 1fr; }
   [data-layout="column"] .date { text-align: center; font-size: var(--label); }
   [data-layout="column"] .info { align-items: center; gap: 8px; font-size: var(--label); }
@@ -241,13 +246,17 @@ const make = (tag, cls, content) => {
 };
 // Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
 const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-// The font size at which single-line text fits into width × height (height by cap height).
+// The font size at which single-line text fits into width × height (height by cap height). It is
+// measured again at the size found: the font's optical size makes small text wider than large text.
 function fitSize(element, width, height, lines = 1, gap = 0.18) {
-  element.style.fontSize = '100px';
-  const natural = Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
-  const byWidth = 100 * width / natural;
   const byHeight = height / (lines * CAP + (lines - 1) * gap);
-  return Math.max(8, Math.min(byWidth, byHeight));
+  const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+  let size = 100;
+  for (let round = 0; round < 3; round++) {
+    element.style.fontSize = size + 'px';
+    size = Math.min(size * width / widest(), byHeight);
+  }
+  return Math.max(8, size);
 }
 const content = document.getElementById('content');
 const layout =
@@ -371,11 +380,12 @@ const [hours, minutes] = clock.format(now).split(':');
 fonts.then(() => {
   const box = time.getBoundingClientRect();
   const single = () => { time.innerHTML = '<span></span>'; time.firstChild.append(hours, make('span', 'colon', ':'), minutes); };
-  // Two cells, one row: above the date, as large as the 16 dp above and below allow.
-  if (layout === 'bar' && WC === 2) {
+  // Two cells, one row: above the date, as large as the 16 dp above and below allow. Four cells: as
+  // large as the numbers in the other widgets one row high, beside the date.
+  if ((layout === 'bar' && WC === 2) || layout === 'dock') {
     single();
-    time.style.fontSize = (19 / CAP).toFixed(1) + 'px';
-    time.style.alignItems = 'center';
+    time.style.fontSize = ((layout === 'dock' ? 24 : 19) / CAP).toFixed(1) + 'px';
+    time.style.alignItems = layout === 'dock' ? 'flex-start' : 'center';
     return;
   }
   const stacked = () => { time.innerHTML = '<span></span><span></span>'; text(time.firstChild, hours); text(time.lastChild, minutes); };
