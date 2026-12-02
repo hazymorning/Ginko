@@ -214,7 +214,7 @@ The app comes with five templates, copied into the template list on first start.
 - **Clock & Apps** (`clock.html`): time, date, next alarm, battery and up to four app buttons (`app:@phone`, `@messages`, `@camera`, `@browser`). The time opens the clock app, the date the calendar. With Home Assistant, a room temperature.
 - **Weather** (`weather.html`): temperature, sky and high and low, the next hours at 2 × 2, a chart of the next 12 to 24 hours from 4 × 1, and the next days in tall sizes. A tap opens the forecast.
 - **Next up** (`next.html`): the next event with a countdown and the ones after it, from 3 × 3 a timeline of the next 12 hours and from 4 × 4 the week. The "+" button creates an event.
-- **Smart Home** (`home.html`, Home Assistant optional): a status line, the temperature inside and tiles for all lights, rooms and scenes. Tiles can be assigned an entity in the editor. Shows a sample flat until Home Assistant is connected.
+- **Smart Home** (`home.html`, Home Assistant optional): finds rooms, lights, temperatures, windows, doors and speakers on its own. Shows the climate inside, which rooms have lights on, what is open and what is playing; a room tile switches that room's lights. The buttons at the bottom can be given an entity in the editor. Shows a sample flat until Home Assistant is connected.
 - **Tiles** (`tiles.html`, Home Assistant optional): app tiles that fill the cells of the home screen grid (`widget.grid`): clock, calendar, notes and weather. A to-do list set at the top of the template shows its open items on the notes tile.
 
 Unchanged copies get the new design with app updates. Edited copies stay as they are and show “New version” in the template list, where they can be updated.
