@@ -171,42 +171,55 @@ class SampleData(private val context: Context) {
             ROOMS.forEach { room ->
                 addJsonObject {
                     put("id", "light.${room.id}")
-                    put("name", context.getString(room.name))
-                    put("state", if (room.brightness != null) "on" else "off")
+                    put("state", if (room.on) "on" else "off")
                     put("area", room.id)
-                    put("brightness", room.brightness)
+                    put("group", false)
                 }
             }
         }
-        putJsonArray("scenes") {
-            SCENES.forEach { (id, name) ->
-                addJsonObject {
-                    put("id", id)
-                    put("name", context.getString(name))
-                    put("state", iso(now.minusDays(1)))
-                    put("area", null as String?)
-                    put("brightness", null as Int?)
-                }
-            }
-        }
-        putJsonArray("temperatures") {
-            ROOMS.forEach { room ->
-                addJsonObject {
-                    put("state", room.temperature)
-                    put("area", room.id)
-                }
-            }
-        }
+        putJsonArray("temperatures") { ROOMS.forEach { add(reading(it.temperature, it.id, "°C")) } }
+        putJsonArray("humidities") { ROOMS.forEach { add(reading(it.humidity, it.id, "%")) } }
+        putJsonArray("power") {}
         putJsonArray("climates") {}
         put("outdoor", temperatureAt(now.toLocalDateTime()))
-        put("condition", "partlycloudy")
-        put("night", !isDay(now.toLocalTime()))
+        put("outdoorHumidity", OUTDOOR_HUMIDITY)
+        putJsonArray("contacts") {
+            ROOMS.forEach { room ->
+                addJsonObject {
+                    put("name", context.getString(room.name))
+                    put("open", false)
+                    put("area", context.getString(room.name))
+                    put("kind", "window")
+                }
+            }
+        }
+        putJsonArray("media") {
+            addJsonObject {
+                put("id", "media_player.living_room")
+                put("name", context.getString(R.string.sample_room_living))
+                put("state", "playing")
+                put("title", context.getString(R.string.sample_music))
+                put("area", context.getString(R.string.sample_room_living))
+            }
+        }
         putJsonArray("people") { add("home") }
         put("restore", false)
         putJsonArray("alerts") { add(JsonNull) }
     }
 
-    private class Room(val id: String, @param:StringRes val name: Int, val temperature: String, val brightness: Int?)
+    private fun reading(state: String, area: String, unit: String): JsonObject = buildJsonObject {
+        put("state", state)
+        put("area", area)
+        put("unit", unit)
+    }
+
+    private class Room(
+        val id: String,
+        @param:StringRes val name: Int,
+        val temperature: String,
+        val humidity: String,
+        val on: Boolean,
+    )
 
     private class Day(val code: Int, val min: Double, val max: Double, val rain: Int)
 
@@ -244,18 +257,13 @@ class SampleData(private val context: Context) {
 
         val ROOMS =
             listOf(
-                Room("living_room", R.string.sample_room_living, "21.5", 180),
-                Room("kitchen", R.string.sample_room_kitchen, "20.5", null),
-                Room("bedroom", R.string.sample_room_bedroom, "18.5", null),
-                Room("office", R.string.sample_room_office, "21", 230),
+                Room("living_room", R.string.sample_room_living, "21.5", "48", on = true),
+                Room("kitchen", R.string.sample_room_kitchen, "20.5", "55", on = false),
+                Room("bedroom", R.string.sample_room_bedroom, "18.5", "51", on = false),
+                Room("office", R.string.sample_room_office, "21", "46", on = true),
             )
 
-        val SCENES =
-            listOf(
-                "scene.movie_night" to R.string.sample_scene_movie,
-                "scene.good_night" to R.string.sample_scene_night,
-                "scene.good_morning" to R.string.sample_scene_morning,
-            )
+        const val OUTDOOR_HUMIDITY = 72
 
         const val BIRTHDAY_COLOR = "#e67c73"
         const val EVENT_COLOR = "#039be5"

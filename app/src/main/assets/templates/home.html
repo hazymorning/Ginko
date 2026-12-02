@@ -6,291 +6,329 @@
 <style>
 :root {
   --panel: var(--sys-surface-container-low);
+  --tile: var(--sys-surface-container-high);
   --edge: color-mix(in srgb, #000 6%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
-  --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
   --accent: var(--sys-primary);
-  --radius: var(--sys-widget-radius, 28px);
-  --pad: 16px;
-  --pad-controls: 12px;
-  --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
-  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
   --on-ink: var(--sys-on-primary);
-  --label-small: 11px;
-  --label: 12px;
-  --body: 14px;
-  --title: 16px;
-  --gap: 12px;
+  --chip: var(--sys-primary-container);
+  --on-chip: var(--sys-on-primary-container);
+  --media: var(--sys-secondary-container);
+  --on-media: var(--sys-on-secondary-container);
+  --alert: var(--sys-error);
+  --alert-tile: color-mix(in srgb, var(--sys-error) 14%, var(--tile));
+  --line: color-mix(in srgb, var(--sys-outline-variant) 70%, transparent);
+  --radius: var(--sys-widget-radius, 28px);
+  --pad: 12px;
+  --inner: max(8px, calc(var(--radius) - var(--pad)));
+  --gap: 8px;
 }
-:root { --pad: var(--pad-controls); }
-[data-h="1"] { --gap: 8px; }
-[data-w="1"] { --pad: 8px; --gap: 8px; }
 @media (prefers-color-scheme: dark) {
   :root {
     --panel: var(--sys-surface-container);
     --edge: color-mix(in srgb, #fff 7%, transparent);
-    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
 body {
-  font-family: "Google Sans Flex", system-ui, sans-serif;
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
+  font-family: "Google Sans Flex", system-ui, sans-serif; font-variation-settings: "ROND" 65;
+  color: var(--ink); -webkit-font-smoothing: antialiased;
 }
-.panel {
-  position: fixed;
-  inset: 0;
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  overflow: hidden;
-}
-.content {
-  position: absolute;
-  inset: 0;
-  padding: var(--pad);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-}
+.panel { position: absolute; inset: 0; border-radius: var(--radius); background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+.content { position: absolute; inset: 0; padding: var(--pad); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--gap); }
 .icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
+.num { font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
-</style>
-<style>
-  .head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 28px; }
-  .summary { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .status {
-    font-size: var(--title); font-weight: 600; line-height: 1.25; text-wrap: balance;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .status .icon { display: inline-block; width: 1.1em; height: 1.1em; margin-right: 4px; vertical-align: -0.2em; color: var(--accent); }
-  .status.alarm { color: var(--sys-error); }
-  .status.alarm .icon { color: inherit; }
-  .status.warn .icon { color: var(--sys-tertiary); }
-  [data-narrow] .status { font-size: var(--body); }
-  .note { font-size: var(--label); font-weight: 500; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .climate {
-    flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; box-sizing: border-box;
-    border-radius: 14px; background: var(--sys-primary-container); color: var(--sys-on-primary-container);
-    font-size: var(--body); font-weight: 600; font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .climate .icon { font-size: 18px; }
-  .climate .outdoor { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--hairline); }
 
-  .shortcuts { flex: 1 1 auto; min-height: 0; display: grid; margin: -4px; align-content: end; }
-  .shortcut {
-    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    min-width: 0; padding: 6px 8px; box-sizing: border-box; border: 4px solid transparent; background-clip: padding-box;
-    border-radius: calc(var(--radius-inner) + 4px); background-color: var(--rest); color: var(--ink); overflow: hidden; text-align: center;
-  }
-  .shortcut:empty { display: none; }
-  .shortcuts:not(.wide) .shortcut { justify-content: flex-start; padding-top: var(--top, 6px); }
-  .shortcut.on { background-color: var(--on); color: var(--on-ink); }
-  .glyph {
-    flex: none; width: var(--glyph, 24px); height: var(--glyph, 24px); display: grid; place-items: center;
-    font-size: var(--glyph, 24px); color: var(--accent);
-  }
-  .shortcut.on .glyph { color: var(--on-ink); }
-  .label { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
-  .name { font-size: var(--label); font-weight: 600; line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .state { font-size: var(--label-small); font-weight: 500; line-height: 1.2; color: var(--ink-soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .shortcut.on .state { color: color-mix(in srgb, var(--on-ink) 74%, transparent); }
-  .shortcuts:not(.low):not(.wide) .label:not(:has(.state)) .name {
-    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15;
-  }
-  .shortcuts.low .state { display: none; }
-  .shortcuts.low .shortcut { gap: 2px; padding: 4px; }
-  .shortcuts.low.two .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--label-small); line-height: 1.1; }
-  .shortcuts.wide .shortcut { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; text-align: left; }
-  .shortcuts.wide .label { align-items: flex-start; gap: 2px; }
-  .shortcuts.wide .name { font-size: var(--body); line-height: 1.15; }
-  .shortcuts.wide .state { font-size: var(--label); line-height: 1.15; }
-  .shortcuts.wide .label:not(:has(.state)) .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  [data-narrow] .shortcuts.wide .shortcut { gap: 8px; padding: 0 10px; }
-  [data-narrow] .shortcuts.wide .name { font-size: var(--label); }
-  [data-narrow] .shortcuts.wide .state { font-size: var(--label-small); }
-  [data-mode="column"] .shortcuts:not(.wide) .shortcut { justify-content: center; padding: 6px 4px; }
-  [data-mode="column"] .state { display: none; }
-  [data-mode="column"] .shortcuts .name { font-size: var(--label-small); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; hyphens: auto; }
-  .shortcut.inside .name { font-size: var(--body); font-variant-numeric: tabular-nums; }
-  .shortcut.inside .glyph { color: var(--accent); }
+.head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding-left: 4px; }
+.title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; line-height: 1; white-space: nowrap; }
+.title .icon { font-size: 20px; color: var(--accent); }
+.title b { font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+.presence { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.chip {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 12px; box-sizing: border-box;
+  border-radius: 16px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+}
+.chip span { display: flex; align-items: center; gap: 4px; }
+.chip .icon { font-size: 16px; }
+.chip i { width: 1px; height: 12px; background: currentColor; opacity: 0.3; }
 
-  [data-mode="grid"][data-w="2"] .head { flex-direction: column; align-items: flex-start; gap: 8px; }
-  [data-mode="row"] .head { display: none; }
-  [data-mode="column"] .summary, [data-mode="mini"] .summary { display: none; }
-  [data-mode="column"] .head { justify-content: center; }
-  [data-mode="mini"] .shortcuts { display: none; }
-  [data-mode="mini"] .head { flex: 1 1 auto; justify-content: center; }
-  [data-mode="mini"] .climate { flex-direction: column; height: auto; padding: 0; gap: 2px; background: none; color: var(--ink); font-size: var(--title); line-height: 1; }
-  [data-mode="mini"] .climate .icon { font-size: 16px; color: var(--accent); }
-  [data-mode="mini"] .climate small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
-  [data-mode="column"] .climate { padding: 0; background: none; color: var(--ink); height: auto; }
-  [data-mode="column"] .climate .icon { color: var(--accent); }
+.card { background: var(--tile); border-radius: var(--inner); }
+.status { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 16px; }
+.row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.2; }
+.row + .row { border-top: 1px solid var(--line); }
+.row > span { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+.row em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.row .icon { font-size: 18px; color: var(--accent); }
+.row b { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.notice > span { flex: 0 1 auto; }
+.row.notice b { flex: none; }
+.quiet { color: var(--ink-soft); font-weight: 500 !important; }
+.row.alert .icon, .row.alert b { color: var(--alert); }
 
-  .message {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; padding: 12px; box-sizing: border-box; text-align: center; line-height: 1.3;
-  }
-  .message .icon { font-size: 32px; color: var(--accent); }
-  .message > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .message strong { font-size: var(--title); font-weight: 600; }
-  .message span { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
-  [data-h="1"] .message { flex-direction: row; gap: 12px; text-align: left; }
-  [data-h="1"] .message > div { align-items: flex-start; }
-  [data-h="1"][data-w="2"] .message span { display: none; }
-  [data-h="1"][data-w="2"] .message strong { font-size: var(--body); }
-  [data-w="1"] .message { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
-  [data-w="1"] .message > div { align-items: center; }
-  [data-w="1"] .message span { display: none; }
-  [data-w="1"] .message strong { font-size: var(--label); }
-  [data-w="1"] .message .icon { font-size: 24px; }
+.strip { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; }
+.cell { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 0 12px; }
+.cell + .cell { border-left: 1px solid var(--line); }
+.cell small { font-size: 11px; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell b { font-size: 14px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell em { font-size: 11px; font-style: normal; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell.alert { background: var(--alert-tile); }
+.cell.alert b { color: var(--alert); }
+.trio { flex: none; height: 72px; }
+.trio .cell b { font-size: 16px; }
+
+.rooms { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.rooms-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding-left: 4px; }
+.rooms-head > b { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rooms-head > b.alert { color: var(--alert); }
+.rooms-head > span { padding-right: 4px; font-size: 12px; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+.grid { flex: 1 1 auto; min-height: 0; display: grid; gap: var(--gap); }
+.room {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; min-height: 0; padding: 12px;
+  box-sizing: border-box; border-radius: var(--inner); background: var(--tile); color: var(--ink);
+}
+.room.on { background: var(--on); color: var(--on-ink); }
+.room-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.room .icon { font-size: 18px; color: var(--accent); }
+.room.on .icon { color: inherit; }
+.room-top span { font-size: 12px; font-weight: 600; line-height: 1; color: var(--ink-soft); }
+.room.on .room-top span { color: inherit; opacity: 0.85; }
+.room b {
+  font-size: 12px; font-weight: 600; line-height: 1.15; overflow-wrap: break-word; hyphens: manual;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.media { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 2px 0 16px; box-sizing: border-box; border-radius: var(--inner); background: var(--tile); }
+.media.playing { background: var(--media); color: var(--on-media); }
+.media > .icon { font-size: 20px; color: var(--accent); }
+.media.playing > .icon { color: inherit; }
+.media .text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.media b, .action b { font-size: 14px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media small, .action small { font-size: 12px; font-weight: 500; line-height: 1.15; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; box-sizing: border-box; border: 6px solid transparent;
+  border-radius: 50%; background-clip: padding-box; background-color: var(--panel); color: var(--ink);
+}
+.media.playing .play { background-color: var(--on); color: var(--on-ink); }
+.play .icon { font-size: 18px; }
+
+.dock { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); }
+.action {
+  display: flex; align-items: center; gap: 8px; min-width: 0; height: 52px; padding: 0 16px; box-sizing: border-box;
+  border-radius: var(--inner); background: var(--tile); color: var(--ink);
+}
+.action:empty { display: none; }
+.action.on { background: var(--on); color: var(--on-ink); }
+.action .icon { font-size: 20px; color: var(--accent); }
+.action.on .icon { color: inherit; }
+.action > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.action.pill {
+  flex: none; height: 48px; margin: -8px -8px -8px 0; padding: 0 12px; border: 8px solid transparent; background-clip: padding-box;
+  border-radius: 24px; gap: 4px; background-color: var(--tile);
+}
+.action.pill.on { background-color: var(--on); }
+.action.pill .icon { font-size: 18px; }
+.action.pill small { display: none; }
+
+[data-mode="compact"] .content { gap: 12px; }
+[data-mode="large"] .content, [data-mode="tall"] .content { gap: 16px; }
+
+.brief { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+.brief > span { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.brief .icon { font-size: 16px; color: var(--accent); }
+.brief small { font-size: 12px; font-weight: 500; line-height: 1.15; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief small.alert { color: var(--alert); font-weight: 600; }
+
+[data-mode="narrow"] .head { padding: 0; }
+[data-mode="narrow"] .title { display: none; }
+[data-mode="narrow"] .chip { flex: 1 1 auto; }
+[data-mode="narrow"] .status { padding: 0 12px; }
+[data-mode="narrow"] .row { font-size: 12px; }
+[data-mode="narrow"] .row .icon { display: none; }
+[data-mode="narrow"] .dock { grid-auto-flow: row; }
+[data-mode="narrow"] .action, [data-mode="wide"] .action { height: 48px; }
+[data-mode="narrow"] .action { padding: 0 12px; }
+[data-w="3"] .cell { padding: 0 10px; }
+[data-w="3"] .strip:not(.trio) .cell b { font-size: 12px; }
+
+[data-mode="row"] .content { flex-direction: row; align-items: center; gap: 12px; }
+[data-mode="row"] .brief { flex: 1 1 auto; padding-left: 4px; }
+[data-mode="row"] .dock { margin: -4px; }
+[data-mode="row"] .action {
+  width: 48px; height: 48px; padding: 0; justify-content: center; border: 4px solid transparent; background-clip: padding-box;
+  border-radius: calc(var(--inner) + 4px); background-color: var(--tile);
+}
+[data-mode="row"] .action.on { background-color: var(--on); }
+[data-mode="row"] .action > div { display: none; }
+[data-mode="row"][data-w="2"] .brief > span .icon { display: none; }
+
+[data-mode="mini"] .content, [data-mode="column"] .content { padding: 8px; }
+[data-mode="mini"] .brief { flex: 1 1 auto; align-items: center; }
+[data-mode="mini"] .brief > span { font-size: 22px; }
+[data-mode="mini"] .brief small { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+[data-mode="mini"] .brief small .icon { font-size: 12px; }
+[data-mode="column"] .brief { flex: none; align-items: center; padding-top: 4px; }
+[data-mode="column"] .brief small { font-size: 11px; }
+[data-mode="column"] .rooms { gap: 0; }
+[data-mode="column"] .room { align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; text-align: center; }
+[data-mode="column"] .room b { font-size: 11px; }
+
+.message {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 12px; box-sizing: border-box; text-align: center; line-height: 1.3;
+}
+.message .icon { font-size: 32px; color: var(--accent); }
+.message > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.message strong { font-size: 16px; font-weight: 600; }
+.message span { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+[data-h="1"] .message { flex-direction: row; gap: 12px; text-align: left; }
+[data-h="1"] .message > div { align-items: flex-start; }
+[data-w="1"] .message strong { font-size: 12px; }
+[data-w="1"] .message span { display: none; }
 </style>
 </head>
 <body>
 <main class="panel">
-  <div class="content" id="content">
-    <header class="head" id="head" data-action="app:io.homeassistant.companion.android" aria-label="Open Home Assistant">
-      <div class="summary">
-        <div class="status" id="status"></div>
-        <div class="note" id="note" hidden></div>
-      </div>
-      <div class="climate" id="climate" hidden></div>
+  <div class="content" id="content" data-action="app:io.homeassistant.companion.android" aria-label="Open Home Assistant">
+    <header class="head" id="head" hidden>
+      <div class="title"><span id="home-icon"></span><b id="title"></b><span class="presence" id="presence" hidden></span></div>
+      <div class="chip num" id="chip" hidden></div>
     </header>
-    <div class="shortcuts" id="shortcuts">
-      <div class="shortcut" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
-      <div class="shortcut"></div><div class="shortcut"></div><div class="shortcut"></div><div class="shortcut"></div>
-      <div class="shortcut"></div><div class="shortcut"></div><div class="shortcut"></div><div class="shortcut"></div>
-      <div class="shortcut"></div><div class="shortcut"></div><div class="shortcut"></div>
+    <div class="brief" id="brief" hidden></div>
+    <section class="trio card strip" id="trio" hidden></section>
+    <section class="status card" id="status" hidden></section>
+    <section class="strip card" id="strip" hidden></section>
+    <section class="rooms" id="rooms" hidden>
+      <div class="rooms-head" id="rooms-head"><b id="rooms-label"></b></div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <section class="media" id="media" hidden></section>
+    <div class="dock" id="dock" hidden>
+      <div class="action" id="all-lights" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
+      <div class="action" id="second"></div>
     </div>
   </div>
 </main>
 <template id="ha">
 {%- set gone = ['unavailable', 'unknown'] -%}
 {%- set outside = 'aussen|außen|outdoor|outside|exterior|garten|garden|balkon|balcony|terrasse|terrace|patio|cpu|battery|akku|weather|wetter|forecast' -%}
+{%- set open_air = 'aussen|außen|outdoor|outside|exterior|balkon|balcony|terrasse|terrace|patio' -%}
 {%- set before = 'scene.ginko_lights_before' -%}
 {%- macro pack(id) -%}
-{{ {'id': id, 'name': state_attr(id, 'friendly_name') or id, 'state': states(id), 'area': area_id(id),
-    'brightness': state_attr(id, 'brightness'), 'kind': state_attr(id, 'device_class'),
-    'unit': state_attr(id, 'unit_of_measurement')} | tojson }}
+{{ {'id': id, 'name': state_attr(id, 'friendly_name') or id, 'state': states(id), 'area': area_name(id),
+    'kind': state_attr(id, 'device_class'), 'unit': state_attr(id, 'unit_of_measurement')} | tojson }}
 {%- endmacro -%}
-{%- macro item(s) -%}
-{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_id(s.entity_id),
-    'brightness': s.attributes.get('brightness')} | tojson }}
+{%- macro lamp(s) -%}
+{{ {'id': s.entity_id, 'state': s.state, 'area': area_id(s.entity_id),
+    'group': 'entity_id' in s.attributes or s.attributes.get('is_hue_group') == true} | tojson }}
 {%- endmacro -%}
 {%- macro reading(s) -%}
-{{ {'state': s.state, 'area': area_id(s.entity_id)} | tojson }}
+{{ {'state': s.state, 'area': area_id(s.entity_id), 'unit': s.attributes.get('unit_of_measurement')} | tojson }}
 {%- endmacro -%}
 {%- macro climate(s) -%}
 {{ {'state': s.attributes.get('current_temperature'), 'area': area_id(s.entity_id)} | tojson }}
 {%- endmacro -%}
+{%- macro contact(s) -%}
+{{ {'name': s.name, 'open': s.state == 'on', 'area': area_name(s.entity_id), 'kind': s.attributes.get('device_class')} | tojson }}
+{%- endmacro -%}
+{%- macro player(s) -%}
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'title': s.attributes.get('media_title'), 'area': area_name(s.entity_id)} | tojson }}
+{%- endmacro -%}
 {%- macro alert(s, type) -%}
-{{ {'type': type, 'name': s.name, 'kind': s.attributes.get('device_class'), 'area': area_name(s.entity_id),
-    'since': s.last_changed.isoformat()} | tojson }}
+{{ {'type': type, 'name': s.name, 'kind': s.attributes.get('device_class'), 'area': area_name(s.entity_id)} | tojson }}
 {%- endmacro -%}
 {%- macro each(items, render) -%}[{% for s in items %}{{ render(s) }}{{ ',' if not loop.last }}{% endfor %}]{%- endmacro -%}
 {%- set temperatures = states.sensor | selectattr('attributes.device_class', 'eq', 'temperature') | rejectattr('state', 'in', gone) | list -%}
+{%- set humidities = states.sensor | selectattr('attributes.device_class', 'eq', 'humidity') | rejectattr('state', 'in', gone) | list -%}
 {%- set indoor = temperatures | rejectattr('entity_id', 'search', outside) | rejectattr('name', 'search', outside, true) | list -%}
-{%- set outdoor = temperatures | selectattr('entity_id', 'search', 'aussen|außen|outdoor|outside|exterior') | list
-    + temperatures | selectattr('name', 'search', 'aussen|außen|outdoor|outside|exterior', true) | list -%}
+{%- set damp = humidities | rejectattr('entity_id', 'search', outside) | rejectattr('name', 'search', outside, true) | list -%}
+{%- set outdoor = temperatures | selectattr('entity_id', 'search', open_air) | list + temperatures | selectattr('name', 'search', open_air, true) | list -%}
+{%- set outdoor_damp = humidities | selectattr('entity_id', 'search', open_air) | list + humidities | selectattr('name', 'search', open_air, true) | list -%}
 {%- set weather = states.weather | rejectattr('state', 'in', gone) | list -%}
+{%- set power = states.sensor | selectattr('attributes.device_class', 'eq', 'power') | rejectattr('state', 'in', gone) | list -%}
 {%- set hazards = states.binary_sensor | selectattr('attributes.device_class', 'in', ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'safety'])
     | selectattr('state', 'eq', 'on') | list -%}
 {%- set unlocked = states.lock | selectattr('state', 'in', ['unlocked', 'open', 'opening', 'jammed']) | list -%}
-{%- set scenes = states.scene | rejectattr('state', 'eq', 'unavailable') | rejectattr('entity_id', 'eq', before) | list -%}
-{%- set used = scenes | rejectattr('state', 'eq', 'unknown') | sort(attribute='state', reverse=true) | list -%}
 {%- set gates = states.cover | selectattr('attributes.device_class', 'in', ['garage', 'gate', 'door'])
     | selectattr('state', 'in', ['open', 'opening']) | list -%}
+{%- set contacts = states.binary_sensor | selectattr('attributes.device_class', 'in', ['door', 'window', 'garage_door', 'opening'])
+    | rejectattr('state', 'in', gone) | list -%}
+{%- set players = states.media_player | rejectattr('state', 'in', gone + ['off', 'standby']) | list -%}
 {"time": {{ now().isoformat() | tojson }},
+ "home": {{ state_attr('zone.home', 'friendly_name') | tojson }},
  "rooms": [{% for a in areas() %}{{ {'id': a, 'name': area_name(a)} | tojson }}{{ ',' if not loop.last }}{% endfor %}],
  "assigned": [{% for id in entities %}{{ pack(id) }}{{ ',' if not loop.last }}{% endfor %}],
- "lights": {{ each((states.light | rejectattr('state', 'in', gone) | rejectattr('attributes.entity_id', 'defined') | sort(attribute='name'))[:80], item) }},
- "scenes": {{ each((used + (scenes | selectattr('state', 'eq', 'unknown') | sort(attribute='name') | list))[:30], item) }},
+ "lights": {{ each((states.light | rejectattr('state', 'in', gone) | list)[:100], lamp) }},
  "temperatures": {{ each(indoor[:40], reading) }},
+ "humidities": {{ each(damp[:40], reading) }},
+ "power": {{ each(power[:60], reading) }},
  "climates": {{ each((states.climate | rejectattr('state', 'in', gone) | list)[:20], climate) }},
  "outdoor": {{ ((outdoor | map(attribute='state') | first) if outdoor else (weather[0].attributes.get('temperature') if weather else none))
     | float(none) | tojson }},
- "condition": {{ (weather[0].state if weather else none) | tojson }},
- "night": {{ is_state('sun.sun', 'below_horizon') | tojson }},
+ "outdoorName": {{ ((area_name(outdoor[0].entity_id) or outdoor[0].name) if outdoor else none) | tojson }},
+ "outdoorHumidity": {{ ((outdoor_damp | map(attribute='state') | first) if outdoor_damp else (weather[0].attributes.get('humidity') if weather else none))
+    | float(none) | tojson }},
+ "contacts": {{ each(contacts[:40], contact) }},
+ "media": {{ each(players[:10], player) }},
  "people": {{ states.person | rejectattr('state', 'in', gone) | map(attribute='state') | list | tojson }},
  "restore": {{ (state_attr(before, 'entity_id') is not none) | tojson }},
  "alerts": [{% for s in hazards[:5] %}{{ alert(s, 'hazard') }},{% endfor %}{% for s in unlocked[:5] %}{{ alert(s, 'unlocked') }},{% endfor %}
     {%- for s in gates[:5] %}{{ alert(s, 'open') }},{% endfor %}null]}
 </template>
 <script>
-// Material Symbols Rounded, Apache License 2.0
 const ICONS = {
-  'lightbulb': 'M422.5-103.5Q399-127 399-161h162q0 34-23.5 57.5T480-80q-34 0-57.5-23.5ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
-  'lightbulb_off': 'M423.5-103Q401-126 399-161h162q-2 35-24.5 58T480-80q-34 0-56.5-23ZM670-368 250-787q41-48 100.5-79T480-897q122 0 211 89t89 211q0 72-29.5 130T670-368Zm-148 24H323q-68-45-105.5-108.5T180-597q0-21 3-41t8-37L78-788q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l711 711q9 9 9 21t-9 21q-9 9-21.5 9T789-78L522-344ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Z',
-  'undo': 'M320-200q-17 0-28.5-11.5T280-240q0-17 11.5-28.5T320-280h244q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11L188-572q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l144-144q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H320Z',
-  'toggle': 'M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm400-120q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z',
-  'fan': 'M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33 10t-33 4q-63 0-111.5-55T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55-112.5T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-22 14-35.5 36T539-606l12 6q6 3 11 7l92-34q17-6 32.5-9.5T719-640q81 0 121 67t40 149q0 51-32 77.5T777-320q-25 0-48.5-11.5T689-367q-14-22-36-35.5T606-421l-6 12q-3 6-7 11l33 92q6 16 10 30.5t4 30.5q1 65-54 115T424-80Zm56-340q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z',
-  'blinds': 'M160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v560h40q17 0 28.5 11.5T880-160q0 17-11.5 28.5T840-120H120q-17 0-28.5-11.5T80-160q0-17 11.5-28.5T120-200h40Zm80-480h320v-80H240v80Zm0 160h320v-80H240v80Zm0 320h480v-240h-80v73q14 10 22 25t8 32q0 29-20.5 49.5T600-240q-29 0-49.5-20.5T530-310q0-17 8-32t22-25v-73H240v240Zm400-480h80v-80h-80v80Zm0 160h80v-80h-80v80Z',
-  'play': 'M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z',
-  'thermostat': 'M553-580q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h170q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553Zm0-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h260q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553ZM167-174.24Q114-227.47 114-303q0-48 24-90.5t66-68.5v-286q0-38.33 26.76-65.17 26.77-26.83 65-26.83Q334-840 361-813.17q27 26.84 27 65.17v286q42 26 66 68.5t24 90.5q0 75.53-53 128.76Q372-121 296-121t-129-53.24ZM174-303h244q0-40-19-71.5T348-420l-20-9v-319q0-13.6-9.2-22.8-9.2-9.2-22.8-9.2-13.6 0-22.8 9.2-9.2 9.2-9.2 22.8v319l-20 9q-32 14-51 46t-19 71Z',
-  'scene': 'm646-438-86 138q-11 17-30.5 14T505-309l-28-112-273 273q-11 11-27.5 11.5T148-148q-11-11-11-28t11-28l273-274-112-28q-20-5-23-24.5t14-30.5l138-85-12-163q-2-20 16-29t33 4l125 105 151-61q19-8 33 6t6 33l-61 151 105 124q13 15 4 33t-29 16l-163-11ZM134-706q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6l-52-52Zm572 572-52-52q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6Z',
-  'sunny': 'M480-760q-17 0-28.5-11.5T440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760Zm198 82q-11-11-11-27.5t11-28.5l56-57q12-12 28.5-12t28.5 12q11 11 11 28t-11 28l-57 57q-11 11-28 11t-28-11Zm122 238q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM480-40q-17 0-28.5-11.5T440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40ZM226-678l-57-56q-12-12-12-29t12-28q11-11 28-11t28 11l57 57q11 11 11 28t-11 28q-12 11-28 11t-28-11Zm508 509-56-57q-11-12-11-28.5t11-27.5q11-11 27.5-11t28.5 11l57 56q12 11 11.5 28T791-169q-12 12-29 12t-28-12ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm89 271q-11-11-11-28t11-28l57-57q11-11 27.5-11t28.5 11q12 12 12 28.5T282-225l-56 56q-12 12-29 12t-28-12Zm311-71q-100 0-170-70t-70-170q0-100 70-170t170-70q100 0 170 70t70 170q0 100-70 170t-170 70Z',
-  'bedtime': 'M524-40q-84 0-157.5-32t-128-86.5Q184-213 152-286.5T120-444q0-128 72-232t193-146q22-8 41 5.5t18 36.5q-3 85 27 162t90 137q60 60 137 90t162 27q26-1 38.5 17.5T903-305q-44 120-147.5 192.5T524-40Z',
-  'movie': 'm160-800 65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h80l65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h80l65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h120q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800Z',
-  'coffee': 'M440-240q-117 0-198.5-81.5T160-520v-240q0-33 23.5-56.5T240-840h500q58 0 99 41t41 99q0 58-41 99t-99 41h-20v40q0 117-81.5 198.5T440-240ZM240-640h400v-120H240v120Zm480 0h20q25 0 42.5-17.5T800-700q0-25-17.5-42.5T740-760h-20v120ZM200-120q-17 0-28.5-11.5T160-160q0-17 11.5-28.5T200-200h560q17 0 28.5 11.5T800-160q0 17-11.5 28.5T760-120H200Z',
-  'restaurant': 'M280-600v-240q0-17 11.5-28.5T320-880q17 0 28.5 11.5T360-840v240h40v-240q0-17 11.5-28.5T440-880q17 0 28.5 11.5T480-840v240q0 56-34.5 98T360-446v326q0 17-11.5 28.5T320-80q-17 0-28.5-11.5T280-120v-326q-51-14-85.5-56T160-600v-240q0-17 11.5-28.5T200-880q17 0 28.5 11.5T240-840v240h40Zm400 200h-80q-17 0-28.5-11.5T560-440v-240q0-70 51.5-135T718-880q18 0 30 14t12 33v713q0 17-11.5 28.5T720-80q-17 0-28.5-11.5T680-120v-280Z',
-  'weekend': 'M160-160q-50 0-85-35t-35-85v-200q0-33 23.5-56.5T120-560q33 0 56.5 23.5T200-480v160h560v-160q0-33 23.5-56.5T840-560q33 0 56.5 23.5T920-480v200q0 50-35 85t-85 35H160Zm120-240v-80q0-53-34.5-93T160-628v-52q0-50 35-85t85-35h400q50 0 85 35t35 85v52q-53 11-86.5 52.5T680-480v80H280Z',
-  'tv': 'M160-200q-33 0-56.5-23.5T80-280v-480q0-33 23.5-56.5T160-840h640q33 0 56.5 23.5T880-760v480q0 33-23.5 56.5T800-200H640v40q0 17-11.5 28.5T600-120H360q-17 0-28.5-11.5T320-160v-40H160Z',
-  'book': 'M520-278q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 97q-14 0-26.5-3.5T430-194q-39-23-82-34.5T260-240q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q47-23 96.5-35.5T260-800q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 101.5 12.5T898-752q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-45 0-88 11.5T530-194q-11 6-23.5 9.5T480-181Z',
-  'celebration': 'm101-140 149-416q4-10 11.5-15t16.5-5q5 0 10.5 2t10.5 7l270 266q5 5 7 10.5t2 11.5q0 9-5 16.5T558-251L140-101q-9 3-17.5 1t-14.5-8q-6-6-8-14.5t1-17.5Zm824-546q-7 7-17 7t-17-7l-2-2q-19-19-44-19.5T800-688L574-462q-7 7-17 7t-17-7q-7-7-7-17t7-17l223-223q32-32 81-32.5t81 31.5q7 7 7 17t-7 17ZM383-811q7-7 17-7t17 7l9 9q35 35 34.5 87.5T425-627l-10 10q-7 7-17 7t-17-7q-7-7-7-17t7-17l13-13q23-23 21.5-52.5T394-766l-11-11q-7-7-7-17t7-17Zm169-73q7-7 17-7t17 7l46 46q31 32 32 80.5T633-677L496-540q-7 7-17 7t-17-7q-7-7-7-17t7-17l135-135q19-19 18.5-48.5T596-806l-44-44q-7-7-7-17t7-17Zm300 505q-7 7-17 7t-17-7l-35-35q-23-23-48-23t-48 23l-33 33q-7 7-17 7t-17-7q-7-7-7-17t7-17l30-30q35-35 84-36t84 34l34 34q7 7 7 17t-7 17Z',
-  'leave': 'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h240q17 0 28.5 11.5T480-160q0 17-11.5 28.5T440-120H200Zm487-320H400q-17 0-28.5-11.5T360-480q0-17 11.5-28.5T400-520h287l-75-75q-11-11-11-27t11-28q11-12 28-12.5t29 11.5l143 143q12 12 12 28t-12 28L669-309q-12 12-28.5 11.5T612-310q-11-12-10.5-28.5T613-366l74-74Z',
-  'power': 'M440-480v-320q0-17 11.5-28.5T480-840q17 0 28.5 11.5T520-800v320q0 17-11.5 28.5T480-440q-17 0-28.5-11.5T440-480Zm40 360q-74 0-139.5-28.5T226-226q-49-49-77.5-114.5T120-480q0-69 25-131t70-112q12-14 29.5-14.5T275-725q11 11 10 27.5T273-668q-35 38-54 86t-19 102q0 116 82 198t198 82q117 0 198.5-82T760-480q0-54-18.5-102T688-668q-12-13-13-29.5t10-27.5q13-13 31-12.5t30 14.5q45 50 69.5 112T840-480q0 74-28.5 139.5t-77 114.5q-48.5 49-114 77.5T480-120Z',
-  'link_off': 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
-  'away': 'M310-120H140q-25 0-42.5-17.5T80-180v-390q0-14 6.5-27t17.5-21l260-195q8-6 17-9t19-3q10 0 19 3t17 9l176 132q8 5 5 13.5T605-657q-45 9-79.5 37T474-550q-17 42-13.5 85.5T488-383q6 9 3.5 18.5T479-351q-49 18-78 38.5T358-266q-9 16-13.5 34t-4.5 36v46q0 13-8.5 21.5T310-120Zm330-200q54 0 104.5 14t96.5 41q18 11 28.5 29.5T880-196v16q0 25-17.5 42.5T820-120H460q-25 0-42.5-17.5T400-180v-16q0-21 10.5-39.5T439-265q46-27 96.5-41T640-320Zm-85-75q-35-35-35-85t35-85q35-35 85-35t85 35q35 35 35 85t-35 85q-35 35-85 35t-85-35Z',
-  'lock_open': 'M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h360v-80q0-50-35-85t-85-35q-42 0-73.5 25.5T364-751q-4 14-16.5 22.5T320-720q-17 0-28.5-11t-8.5-26q11-68 66.5-115.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm240-200q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280Z',
-  'water_drop': 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
-  'smoke': 'M482-80q-16-5-23.5-19.5T456-130q9-29 8.5-54T448-236q-30-46-33-86.5t13-91.5q5-16 19.5-23.5T478-440q16 5 23.5 19.5T504-390q-9 29-9.5 53.5T512-284q28 45 31.5 86.5T532-106q-5 16-19.5 23.5T482-80Zm-176 0q-16-5-23.5-19.5T280-130q8-28 8.5-54T272-236q-30-44-32.5-86.5T252-414q5-16 19.5-23.5T302-440q16 5 23.5 19.5T328-390q-8 28-9 54t17 52q29 44 32 87t-12 91q-5 16-19.5 23.5T306-80Zm348 0q-16-5-23.5-19.5T628-130q8-28 8.5-54T620-236q-30-44-32.5-86.5T600-414q5-16 19.5-23.5T650-440q16 5 23.5 19.5T676-390q-9 29-9.5 54t17.5 52q28 44 31.5 87T704-106q-5 16-19.5 23.5T654-80ZM324-640l12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-40q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336Z',
-  'garage': 'M200-120q-17 0-28.5-11.5T160-160v-400q0-19 8.5-36t23.5-28l240-180q11-8 23-12t25-4q13 0 25 4t23 12l240 180q15 11 23.5 28t8.5 36v400q0 17-11.5 28.5T760-120h-40q-17 0-28.5-11.5T680-160v-320q0-17-11.5-28.5T640-520H320q-17 0-28.5 11.5T280-480v320q0 17-11.5 28.5T240-120h-40Zm200-80q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280h160q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200H400Zm0-160q-17 0-28.5-11.5T360-400q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400q0 17-11.5 28.5T560-360H400Z',
-  'home': 'M160-180v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H590q-12.75 0-21.37-8.63Q560-137.25 560-150v-220q0-12.75-8.62-21.38Q542.75-400 530-400H430q-12.75 0-21.37 8.62Q400-382.75 400-370v220q0 12.75-8.62 21.37Q382.75-120 370-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Z',
-  'clear_day_fill': 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
-  'bedtime_fill': 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
-  'partly_cloudy_day_fill': 'm749-169-63-63q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l63 63q9 9 9 21.5t-9 21.5q-9 9-21.5 9t-21.5-9Zm-509-11q-58 0-99-41t-41-99q0-58 41-99t99-41q39 0 71.5 21t47.5 57l18 41h44q33 0 56 24t23 57q0 33-23.5 56.5T420-180H240Zm318-73q0-61-41-104.5T416-401q-20-56-68-89t-108-30q14-88 82.5-144T480-720q100 0 170 70t70 170q0 78-44.5 140T558-253Zm242-197q-13 0-21.5-8.5T770-480q0-13 8.5-21.5T800-510h90q13 0 21.5 8.5T920-480q0 13-8.5 21.5T890-450h-90ZM233-685l-64-64q-9-9-9-21t9-21q9-9 21-9t21 9l64 64q9 9 9 21t-9 21q-9 9-21 9t-21-9Zm452 0q-9-9-9-21.5t9-21.5l63-63q9-9 21.5-9t21.5 9q9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm-226.5-93.5Q450-787 450-800v-90q0-13 8.5-21.5T480-920q13 0 21.5 8.5T510-890v90q0 13-8.5 21.5T480-770q-13 0-21.5-8.5Z',
-  'partly_cloudy_night_fill': 'M240-450q51 0 93.5 27.5T396-347l7 17h19q45 0 76.5 32t31.5 78q0 46-32.5 78T420-110H240q-70 0-120-50T70-280q0-71 50-120.5T240-450Zm321-72q66 66 145.5 93.5T877-407q8-1 14 2.5t11 8.5q5 5 6.5 12t-.5 15q-38 130-142.5 209.5T524-80h-8q35-24 54.5-61t19.5-79q0-66-42-113t-105-55q-30-56-84-89t-119-33q-32 0-62.5 8.5T120-476v-8q0-142 79-240.5T408-866q8-2 15.5-1t12.5 6q5 5 9 11t3 14q-5 91 21 169.5T561-522Z',
-  'cloud_fill': 'M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z',
-  'foggy_fill': 'M720-205q-14 0-24.5-10.5T685-240q0-14 10.5-24.5T720-275q14 0 24.5 10.5T755-240q0 14-10.5 24.5T720-205ZM280-80q-14 0-24.5-10.5T245-115q0-14 10.5-24.5T280-150q14 0 24.5 10.5T315-115q0 14-10.5 24.5T280-80Zm-40-125q-14 0-24.5-10.5T205-240q0-14 10.5-24.5T240-275h360q14 0 24.5 10.5T635-240q0 14-10.5 24.5T600-205H240ZM400-80q-14 0-24.5-10.5T365-115q0-14 10.5-24.5T400-150h280q14 0 24.5 10.5T715-115q0 14-10.5 24.5T680-80H400ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'rainy_fill': 'M558-83q-11 5-23.5 1T517-97l-69-138q-5-11-1.5-23.5T461-276q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T558-83Zm240-1q-11 5-23.5 1T757-98l-69-138q-5-11-1.5-23.5T701-277q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T798-84Zm-480 0q-11 5-23.5 1.5T277-97l-69-138q-5-11-1-23.5t15-17.5q11-5 23.5-1.5T263-263l69 139q5 11 1 23t-15 17Zm-28-256q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'weather_snowy_fill': 'M231.5-221.64q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T408.36-91.5Q396.72-80 379.86-80T351.5-91.64Zm120-130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm240 0q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm-120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T648.36-91.5Q636.72-80 619.86-80T591.5-91.64ZM290-380q-86.86 0-148.43-61.52Q80-503.04 80-589.83 80-669 136.5-731 193-793 277-799q32-56 84.5-88.5T480.42-920q90.58 0 152.08 57.5Q694-805 708-720q79 4 125.5 53.5T880-550.38Q880-480 830.42-430 780.83-380 710-380H290Z',
-  'thunderstorm_fill': 'M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+  lightbulb: 'M422.5-103.5Q399-127 399-161h162q0 34-23.5 57.5T480-80q-34 0-57.5-23.5ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
+  lightbulb_off: 'M423.5-103Q401-126 399-161h162q-2 35-24.5 58T480-80q-34 0-56.5-23ZM670-368 250-787q41-48 100.5-79T480-897q122 0 211 89t89 211q0 72-29.5 130T670-368Zm-148 24H323q-68-45-105.5-108.5T180-597q0-21 3-41t8-37L78-788q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l711 711q9 9 9 21t-9 21q-9 9-21.5 9T789-78L522-344ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Z',
+  undo: 'M320-200q-17 0-28.5-11.5T280-240q0-17 11.5-28.5T320-280h244q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11L188-572q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l144-144q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H320Z',
+  home: 'M160-180v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H590q-12.75 0-21.37-8.63Q560-137.25 560-150v-220q0-12.75-8.62-21.38Q542.75-400 530-400H430q-12.75 0-21.37 8.62Q400-382.75 400-370v220q0 12.75-8.62 21.37Q382.75-120 370-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Z',
+  sensor_window: 'M220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h520q24 0 42 18t18 42v680q0 24-18 42t-42 18H220Zm30-430h160v-40h140v40h160v-280H250v280Zm0 60v280h460v-280H250Zm-30-370v680h520v-680H220Z',
+  music_note: 'M286.5-163.5Q243-207 243-270t43.5-106.5Q330-420 393-420q28 0 50.5 8t39.5 22v-420q0-13 8.5-21.5T513-840h174q13 0 21.5 8.5T717-810v75q0 13-8.5 21.5T687-705H543v435q0 63-43.5 106.5T393-120q-63 0-106.5-43.5Z',
+  pause: 'M615-200q-24.75 0-42.37-17.63Q555-235.25 555-260v-440q0-24.75 17.63-42.38Q590.25-760 615-760h55q24.75 0 42.38 17.62Q730-724.75 730-700v440q0 24.75-17.62 42.37Q694.75-200 670-200h-55Zm-325 0q-24.75 0-42.37-17.63Q230-235.25 230-260v-440q0-24.75 17.63-42.38Q265.25-760 290-760h55q24.75 0 42.38 17.62Q405-724.75 405-700v440q0 24.75-17.62 42.37Q369.75-200 345-200h-55Z',
+  play_arrow: 'M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Z',
+  vacuum: 'M73-113q-33-33-33-81t33-81q33-33 81-33t81 33q33 33 33 81t-33 81q-33 33-81 33t-81-33Zm119.5-42.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM330-80q-14 0-19.5-11.5t.5-24.5q9-18 13-38t4-40q0-72.21-50.9-123.1Q226.21-368 154-368q-8.97 0-18.5.5T117-365q-14 2-24.5-5T82-390v-141q0-24.75 17.63-42.38Q117.25-591 142-591h65v-153q0-73 51.27-124.5T383.33-920q53.67 0 99.17 29t65.5 80l278 671h64q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32Q902.75-80 890-80H684q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h80L489-786q-14-32-42.68-53T383-860q-47.96 0-81.98 34.02T267-744v153h76.16Q406-591 450-547t44 107v300q0 24.75-17.62 42.37Q458.75-80 434-80H330Z',
+  device_thermostat: 'M338.5-138.5Q280-197 280-280q0-51 23-96t68-67v-328q0-45.42 32-77.21Q435-880 480-880t77 31.79q32 31.79 32 77.21v328q45 22 68 67t23 96q0 83-58.5 141.5T480-80q-83 0-141.5-58.5ZM431-515h98v-53h-49v-39h49v-87h-49v-38.5h49V-771q0-20.83-14.12-34.91-14.13-14.09-35-14.09Q459-820 445-805.91q-14 14.08-14 34.91v256Z',
+  deck: 'M450-110v-490H128q-11 0-14.5-10.5T119-627l344-241q8.17-5 17.09-5 8.91 0 16.91 5l344 241q9 6 5.5 16.5T832-600H510v490q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q450-97.25 450-110Zm-330 0v-181.07L93-437q-2-12 5.5-22t19.86-12q11.64-2 21.14 4.5T151-448l27 138h132q12.75 0 21.38 8.62Q340-292.75 340-280v170q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q280-97.25 280-110v-140H180v140q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q120-97.25 120-110Zm500 0v-170q0-12.75 8.63-21.38Q637.25-310 650-310h132l27-138q2-12 12-18.5t22-4.5q12 2 19 12t5 22l-27 145.93V-110q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q780-97.25 780-110v-140H680v140q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q620-97.25 620-110Z',
+  lock_open: 'M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h360v-80q0-50-35-85t-85-35q-42 0-73.5 25.5T364-751q-4 14-16.5 22.5T320-720q-17 0-28.5-11t-8.5-26q11-68 66.5-115.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm240-200q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280Z',
+  water_drop: 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
+  smoke: 'M482-80q-16-5-23.5-19.5T456-130q9-29 8.5-54T448-236q-30-46-33-86.5t13-91.5q5-16 19.5-23.5T478-440q16 5 23.5 19.5T504-390q-9 29-9.5 53.5T512-284q28 45 31.5 86.5T532-106q-5 16-19.5 23.5T482-80Zm-176 0q-16-5-23.5-19.5T280-130q8-28 8.5-54T272-236q-30-44-32.5-86.5T252-414q5-16 19.5-23.5T302-440q16 5 23.5 19.5T328-390q-8 28-9 54t17 52q29 44 32 87t-12 91q-5 16-19.5 23.5T306-80Zm348 0q-16-5-23.5-19.5T628-130q8-28 8.5-54T620-236q-30-44-32.5-86.5T600-414q5-16 19.5-23.5T650-440q16 5 23.5 19.5T676-390q-9 29-9.5 54t17.5 52q28 44 31.5 87T704-106q-5 16-19.5 23.5T654-80ZM324-640l12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-40q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336Z',
+  garage: 'M200-120q-17 0-28.5-11.5T160-160v-400q0-19 8.5-36t23.5-28l240-180q11-8 23-12t25-4q13 0 25 4t23 12l240 180q15 11 23.5 28t8.5 36v400q0 17-11.5 28.5T760-120h-40q-17 0-28.5-11.5T680-160v-320q0-17-11.5-28.5T640-520H320q-17 0-28.5 11.5T280-480v320q0 17-11.5 28.5T240-120h-40Zm200-80q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280h160q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200H400Zm0-160q-17 0-28.5-11.5T360-400q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400q0 17-11.5 28.5T560-360H400Z',
+  link_off: 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
+  toggle: 'M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm400-120q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z',
+  fan: 'M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33 10t-33 4q-63 0-111.5-55T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55-112.5T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-22 14-35.5 36T539-606l12 6q6 3 11 7l92-34q17-6 32.5-9.5T719-640q81 0 121 67t40 149q0 51-32 77.5T777-320q-25 0-48.5-11.5T689-367q-14-22-36-35.5T606-421l-6 12q-3 6-7 11l33 92q6 16 10 30.5t4 30.5q1 65-54 115T424-80Zm56-340q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z',
+  blinds: 'M160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v560h40q17 0 28.5 11.5T880-160q0 17-11.5 28.5T840-120H120q-17 0-28.5-11.5T80-160q0-17 11.5-28.5T120-200h40Zm80-480h320v-80H240v80Zm0 160h320v-80H240v80Zm0 320h480v-240h-80v73q14 10 22 25t8 32q0 29-20.5 49.5T600-240q-29 0-49.5-20.5T530-310q0-17 8-32t22-25v-73H240v240Zm400-480h80v-80h-80v80Zm0 160h80v-80h-80v80Z',
+  play: 'M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z',
+  thermostat: 'M553-580q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h170q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553Zm0-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h260q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553ZM167-174.24Q114-227.47 114-303q0-48 24-90.5t66-68.5v-286q0-38.33 26.76-65.17 26.77-26.83 65-26.83Q334-840 361-813.17q27 26.84 27 65.17v286q42 26 66 68.5t24 90.5q0 75.53-53 128.76Q372-121 296-121t-129-53.24ZM174-303h244q0-40-19-71.5T348-420l-20-9v-319q0-13.6-9.2-22.8-9.2-9.2-22.8-9.2-13.6 0-22.8 9.2-9.2 9.2-9.2 22.8v319l-20 9q-32 14-51 46t-19 71Z',
+  scene: 'm646-438-86 138q-11 17-30.5 14T505-309l-28-112-273 273q-11 11-27.5 11.5T148-148q-11-11-11-28t11-28l273-274-112-28q-20-5-23-24.5t14-30.5l138-85-12-163q-2-20 16-29t33 4l125 105 151-61q19-8 33 6t6 33l-61 151 105 124q13 15 4 33t-29 16l-163-11ZM134-706q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6l-52-52Zm572 572-52-52q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6Z',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
 const TEXTS = {
   en: {
-    outside: (t) => `Outside ${t}`, lights: 'All lights', lightsShort: 'Lights',
-    lightsOn: (n) => (n === 1 ? '1 light on' : `${n} lights on`), lightsOff: 'All lights off',
-    awayLights: (n) => (n === 1 ? 'Away\u00a0· 1 light on' : `Away\u00a0· ${n} lights on`),
-    countOn: (n) => `${n} on`, ofOn: (n, all) => `${n} of ${all} on`, backOn: 'Turn back on',
-    on: 'On', off: 'Off', open: 'Open', closed: 'Closed', unreachable: 'Unreachable', asOf: (t) => `as of ${t}`,
-    since: (t) => `since ${t}`, door: 'door open', garage: 'garage door open', gate: 'gate open',
-    unlocked: 'unlocked', moisture: 'water leak', smoke: 'smoke alarm', gas: 'gas alarm',
-    carbon_monoxide: 'carbon monoxide', safety: 'alarm', connect: 'Connect Home Assistant', tapToConnect: 'Tap to connect',
-    nothing: 'Nothing to switch yet', nothingDetail: 'Add lights or scenes in Home Assistant',
-    openApp: 'Open Home Assistant', allOffLabel: 'Turn off all lights', backOnLabel: 'Turn the lights back on',
-    turnOn: (name) => `Turn on ${name}`, turnOff: (name) => `Turn off ${name}`, toggle: (name) => `Switch ${name}`,
+    home: 'Home', atHome: 'At home', away: 'Away', rooms: 'Rooms', lights: 'Lights', allLights: 'All lights', music: 'Music',
+    windows: 'Windows', doors: 'Doors', openings: 'Windows & doors', outside: 'Outside', status: 'Status',
+    on: 'On', off: 'Off', open: 'Open', closed: 'Closed', allOff: 'All off', allClosed: 'All closed', backOn: 'Turn back on',
+    playing: 'Playing', paused: 'Paused', unreachable: 'Unreachable', offline: 'Offline', unlocked: 'Unlocked', alarm: 'Alarm',
+    hazards: { moisture: ['Water leak', 'Water'], smoke: ['Smoke', 'Smoke'], gas: ['Gas', 'Gas'], carbon_monoxide: ['Carbon monoxide', 'CO'] },
+    countOn: (n) => `${n} on`, roomsOn: (n) => (n === 1 ? '1 room on' : `${n} rooms on`), roomCount: (n) => (n === 1 ? '1 room' : `${n} rooms`),
+    countOpen: (n) => `${n} open`, isOpen: (what) => `${what} open`, sensors: (n) => (n === 1 ? '1 sensor' : `${n} sensors`),
+    connect: 'Connect Home Assistant', tapToConnect: 'Tap to connect', openApp: 'Open Home Assistant',
+    allOffLabel: 'Turn off all lights', backOnLabel: 'Turn the lights back on', turnOn: (name) => `Turn on ${name}`,
+    turnOff: (name) => `Turn off ${name}`, toggle: (name) => `Switch ${name}`, playPause: (name) => `Play or pause ${name}`,
     runScene: (name) => `Scene ${name}`, runScript: (name) => `Run ${name}`, openClose: (name) => `Open or close ${name}`,
   },
   de: {
-    outside: (t) => `Draußen ${t}`, lights: 'Alle Lichter', lightsShort: 'Licht',
-    lightsOn: (n) => (n === 1 ? '1 Licht an' : `${n} Lichter an`), lightsOff: 'Alle Lichter aus',
-    awayLights: (n) => (n === 1 ? 'Abwesend\u00a0· 1 Licht an' : `Abwesend\u00a0· ${n} Lichter an`),
-    countOn: (n) => `${n} an`, ofOn: (n, all) => `${n} von ${all} an`, backOn: 'Wieder an',
-    on: 'An', off: 'Aus', open: 'Offen', closed: 'Zu', unreachable: 'Nicht erreichbar', asOf: (t) => `Stand ${t}`,
-    since: (t) => `seit ${t}`, door: 'Tür offen', garage: 'Garagentor offen', gate: 'Tor offen',
-    unlocked: 'nicht abgeschlossen', moisture: 'Wasser erkannt', smoke: 'Rauchalarm', gas: 'Gasalarm',
-    carbon_monoxide: 'Kohlenmonoxid', safety: 'Alarm', connect: 'Home Assistant verbinden', tapToConnect: 'Zum Verbinden tippen',
-    nothing: 'Noch nichts zu schalten', nothingDetail: 'Lege Lichter oder Szenen in Home Assistant an',
-    openApp: 'Home Assistant öffnen', allOffLabel: 'Alle Lichter ausschalten', backOnLabel: 'Lichter wieder einschalten',
-    turnOn: (name) => `${name} einschalten`, turnOff: (name) => `${name} ausschalten`, toggle: (name) => `${name} schalten`,
+    home: 'Zuhause', atHome: 'Zuhause', away: 'Abwesend', rooms: 'Räume', lights: 'Lichter', allLights: 'Alle Lichter', music: 'Musik',
+    windows: 'Fenster', doors: 'Türen', openings: 'Fenster & Türen', outside: 'Draußen', status: 'Status',
+    on: 'An', off: 'Aus', open: 'Offen', closed: 'Zu', allOff: 'Alle aus', allClosed: 'Alle zu', backOn: 'Wieder an',
+    playing: 'Spielt', paused: 'Pausiert', unreachable: 'Nicht erreichbar', offline: 'Offline', unlocked: 'Nicht abgeschlossen', alarm: 'Alarm',
+    hazards: { moisture: ['Wasser erkannt', 'Wasser'], smoke: ['Rauch erkannt', 'Rauch'], gas: ['Gas erkannt', 'Gas'], carbon_monoxide: ['Kohlenmonoxid', 'CO'] },
+    countOn: (n) => `${n} an`, roomsOn: (n) => (n === 1 ? '1 Raum an' : `${n} Räume an`), roomCount: (n) => (n === 1 ? '1 Raum' : `${n} Räume`),
+    countOpen: (n) => `${n} offen`, isOpen: (what) => `${what} offen`, sensors: (n) => (n === 1 ? '1 Sensor' : `${n} Sensoren`),
+    connect: 'Home Assistant verbinden', tapToConnect: 'Zum Verbinden tippen', openApp: 'Home Assistant öffnen',
+    allOffLabel: 'Alle Lichter ausschalten', backOnLabel: 'Lichter wieder einschalten', turnOn: (name) => `${name} einschalten`,
+    turnOff: (name) => `${name} ausschalten`, toggle: (name) => `${name} schalten`, playPause: (name) => `${name} abspielen oder pausieren`,
     runScene: (name) => `Szene ${name}`, runScript: (name) => `${name} starten`, openClose: (name) => `${name} öffnen oder schließen`,
   },
 };
@@ -299,15 +337,20 @@ document.documentElement.lang = widget.locale || 'en';
 
 const VW = widget.width, VH = widget.height;
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
-const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
-const MODE = WC === 1 && HC === 1 ? 'mini' : HC === 1 ? 'row' : WC === 1 ? 'column' : 'grid';
-if (VW < 260) document.documentElement.dataset.narrow = '';
+const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : VH < 400 ? 4 : 5;
+const MODE = WC === 1 ? (HC === 1 ? 'mini' : 'column') : HC === 1 ? 'row' : WC === 2 ? 'narrow'
+  : HC === 2 ? 'wide' : HC === 3 ? 'compact' : HC === 4 ? 'large' : 'tall';
 Object.assign(document.documentElement.dataset, { w: WC, h: HC, mode: MODE });
 
+const APP = 'app:io.homeassistant.companion.android';
 const BEFORE = 'scene.ginko_lights_before';
+const ROOM_MIN = 64;
+const SENSOR_WORD = /^(kontaktsensor|kontakt|contact|sensor|öffnungssensor|öffnung|opening)$/i;
+const BARE_OPENING = /^(fenster|window|tür|türe|door)$/i;
+const MEASURE_WORD = /^(temperatur|temperature|temp|thermometer|sensor)$/i;
+const DEVICE_WORD = /^(licht|lichter|lampe|lampen|light|lights|lamp|schalter|switch|steckdose|plug|szene|scene|skript|script)$/i;
+const ROOM_NOUN = /^(.{3,}?)(zimmer|raum|kammer|küche|stube|garten|keller|boden|bereich)$/i;
 const now = new Date(widget.now);
-const clock = new Intl.DateTimeFormat(widget.locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const dayMonth = new Intl.DateTimeFormat(widget.locale, { day: 'numeric', month: 'short' });
 const $ = (id) => document.getElementById(id);
 const make = (tag, cls, text) => {
   const element = document.createElement(tag);
@@ -320,332 +363,519 @@ const numeric = (value) => {
   return Number.isFinite(number) ? number : null;
 };
 const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
-const degrees = (value, digits = 1) =>
+const degrees = (value, digits = 0) =>
   value.toLocaleString(widget.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−') + '°';
-const percent = (brightness) => Math.max(1, Math.round(brightness / 2.55));
+const percentFormat = new Intl.NumberFormat(widget.locale, { style: 'percent', maximumFractionDigits: 0 });
+const percent = (value) => percentFormat.format(value / 100);
+const watts = (value) => `${Math.round(value).toLocaleString(widget.locale)} W`;
 const domainOf = (id) => String(id).split('.')[0];
-const shortName = (name) => name
-  .replace(/\b(licht|lichter|lampe|light|lights|lamp|schalter|switch|steckdose|plug|szene|scene|skript|script|rollo|rollladen|jalousie|blinds?|shades?)\b/gi, '')
-  .replace(/\s{2,}/g, ' ').trim() || name;
-const act = (element, action, entity, label, data) => {
+const without = (name, words) => name.split(/\s+/).filter((word) => !words.test(word)).join(' ') || name;
+const shortName = (name) => without(name, DEVICE_WORD);
+const playing = (player) => Boolean(player) && (player.state === 'playing' || player.state === 'buffering');
+const placeOf = (player) => player.area || shortName(player.name);
+const act = (element, action, entity, label) => {
   element.dataset.action = action;
   if (entity) element.dataset.entity = entity; else delete element.dataset.entity;
-  if (data) element.dataset.data = JSON.stringify(data); else delete element.dataset.data;
   element.setAttribute('aria-label', label);
 };
 
-const SCENE_KINDS = [
-  [/kino|film|movie|cinema/i, 'movie'], [/\btv\b|fernseh/i, 'tv'],
-  [/morgen|morning|aufsteh|wach|wake|früh(?!stück)/i, 'sunny'], [/frühstück|breakfast|kaffee|coffee/i, 'coffee'],
-  [/essen|dinner|lunch|mittag|koch|cook/i, 'restaurant'], [/abend|evening|gemütlich|cozy|cosy|relax|entspann|couch|sofa/i, 'weekend'],
-  [/lesen|read|buch|book/i, 'book'],
-  [/party|feier/i, 'celebration'], [/nacht|night|schlaf|sleep|bett|bed/i, 'bedtime'],
-  [/weg|away|abwesend|urlaub|vacation|leave|verlass/i, 'leave'], [/\baus\b|\boff\b/i, 'power'],
-];
-const sceneIcon = (name) => (SCENE_KINDS.find(([pattern]) => pattern.test(name)) || [null, 'scene'])[1];
-
-const WEATHER = {
-  'clear-night': 'bedtime_fill', sunny: 'clear', partlycloudy: 'partly', cloudy: 'cloud_fill', exceptional: 'cloud_fill',
-  fog: 'foggy_fill', rainy: 'rainy_fill', pouring: 'rainy_fill', lightning: 'thunderstorm_fill',
-  'lightning-rainy': 'thunderstorm_fill', snowy: 'weather_snowy_fill', 'snowy-rainy': 'weather_snowy_fill',
-  hail: 'weather_snowy_fill', windy: 'cloud_fill', 'windy-variant': 'cloud_fill',
-};
-const weatherIcon = (condition, night) => {
-  const kind = WEATHER[condition];
-  if (kind === 'clear') return night ? 'bedtime_fill' : 'clear_day_fill';
-  if (kind === 'partly') return night ? 'partly_cloudy_night_fill' : 'partly_cloudy_day_fill';
-  return kind || null;
-};
-
-function sceneParts(scene, rooms) {
-  const name = scene.name.trim();
-  const parts = name.split(/\s*\|\s*|\s+[-–—·:]\s+/).filter(Boolean);
-  const room = rooms.find((entry) => entry.id === scene.area);
-  if (parts.length > 1) return { name: parts.slice(1).join(' · '), place: parts[0] };
-  if (room && name.toLowerCase().startsWith(room.name.toLowerCase() + ' ')) {
-    return { name: name.slice(room.name.length + 1), place: room.name };
-  }
-  const words = name.replace(/_/g, ' ');
-  const rest = words.replace(/^(licht)?gruppe\s+|^light\s+group\s+|^group\s+/i, '');
-  const named = [...rooms].sort((a, b) => b.name.length - a.name.length)
-    .find((entry) => rest.toLowerCase().startsWith(entry.name.toLowerCase() + ' '));
-  if (named) return { name: rest.slice(named.name.length + 1), place: named.name };
-  return { name, place: room ? room.name : null };
+function contactName({ name, area }) {
+  const words = without(name, SENSOR_WORD).split(' ');
+  const place = area ? area.toLowerCase().split(/\s+/) : [];
+  const at = words.findIndex((_, i) => place.length && place.every((part, k) => (words[i + k] || '').toLowerCase() === part));
+  const rest = (at < 0 ? words : [...words.slice(0, at), ...words.slice(at + place.length)]).join(' ');
+  return rest && !BARE_OPENING.test(rest) ? rest : area || rest || name;
 }
 
-function message(iconName, title, detail, action, label) {
-  const content = $('content');
-  content.replaceChildren();
-  const box = make('div', 'message');
-  box.innerHTML = icon(iconName);
-  const text = make('div');
-  text.append(make('strong', '', title), make('span', '', detail));
-  box.append(text);
-  content.append(box);
-  act(content, action, null, label);
-}
-
-function roomTemperatures(ha) {
-  const byArea = new Map();
-  const add = (area, value) => {
-    if (!area || value === null) return;
-    if (!byArea.has(area)) byArea.set(area, { sensors: [], climate: [] });
-    return byArea.get(area);
+function model(ha) {
+  const fahrenheit = (ha.temperatures || []).some((reading) => /F/.test(reading.unit || ''));
+  const [low, high] = fahrenheit ? [41, 95] : [5, 35];
+  const byArea = (readings, check) => {
+    const areas = new Map();
+    for (const reading of readings || []) {
+      const value = check(reading);
+      if (value !== null && reading.area) areas.set(reading.area, [...(areas.get(reading.area) || []), value]);
+    }
+    return areas;
   };
-  for (const reading of ha.temperatures) add(reading.area, numeric(reading.state))?.sensors.push(numeric(reading.state));
-  for (const reading of ha.climates) add(reading.area, numeric(reading.state))?.climate.push(numeric(reading.state));
-  return ha.rooms
-    .filter((room) => byArea.has(room.id))
-    .map((room) => {
-      const values = byArea.get(room.id);
-      return { ...room, temperature: mean(values.sensors.length ? values.sensors : values.climate) };
-    });
-}
-
-function statusOf(ha, stale) {
-  if (stale) return { text: T.unreachable, note: T.asOf(clock.format(new Date(ha.time))), tone: 'alarm', icon: 'link_off' };
-  const ORDER = { hazard: 0, unlocked: 1, open: 2 };
-  const alert = [...ha.alerts].sort((a, b) => ORDER[a.type] - ORDER[b.type] || new Date(a.since) - new Date(b.since))[0];
-  if (alert) {
-    const what = alert.type === 'unlocked' ? T.unlocked : T[alert.kind] || (alert.type === 'open' ? T.gate : T.safety);
-    const place = alert.type === 'unlocked' || !alert.area ? shortName(alert.name) : alert.area;
-    const since = new Date(alert.since);
-    const when = since.toDateString() === now.toDateString() ? clock.format(since) : dayMonth.format(since);
-    const symbol = alert.type === 'unlocked' ? 'lock_open' : alert.type === 'open' ? 'garage'
-      : alert.kind === 'moisture' ? 'water_drop' : 'smoke';
-    return { text: `${place}: ${what}`, note: T.since(when), tone: alert.type === 'open' ? 'warn' : 'alarm', icon: symbol };
-  }
-  const on = ha.lights.filter((light) => light.state === 'on').length;
+  const within = (from, to) => (reading) => {
+    const value = numeric(reading.state);
+    return value !== null && value >= from && value <= to ? value : null;
+  };
+  const power = (reading) => {
+    const value = numeric(reading.state);
+    return value === null ? null : /^kW$/i.test(reading.unit || '') ? value * 1000 : value;
+  };
+  const temperatures = byArea(ha.temperatures, within(low, high));
+  const thermostats = byArea(ha.climates, within(low, high));
+  const humidities = byArea(ha.humidities, within(0, 100));
+  const loads = byArea(ha.power, power);
+  const lamps = ha.lights || [];
+  const areas = (ha.rooms || []).map((room) => {
+    const all = lamps.filter((light) => light.area === room.id);
+    const single = all.filter((light) => !light.group);
+    const lights = single.length ? single : all;
+    const load = loads.get(room.id);
+    return {
+      ...room, lights, on: lights.filter((light) => light.state === 'on'),
+      temperature: mean(temperatures.get(room.id) || thermostats.get(room.id) || []),
+      humidity: mean(humidities.get(room.id) || []),
+      power: load ? load.reduce((sum, value) => sum + value, 0) : null,
+    };
+  });
+  const rooms = areas.filter((room) => room.lights.length);
+  const living = rooms.some((room) => room.temperature !== null) ? rooms : areas;
+  const temps = living.map((room) => room.temperature).filter((value) => value !== null);
+  const damp = living.map((room) => room.humidity).filter((value) => value !== null);
+  const side = rooms.length ? areas.find((area) => !area.lights.length && area.temperature !== null) : null;
   const people = ha.people || [];
-  const away = people.length > 0 && !people.includes('home');
-  if (away && on) return { text: T.awayLights(on), tone: 'warn', icon: 'away' };
-  return on ? { text: T.lightsOn(on), icon: 'lightbulb' } : { text: T.lightsOff, icon: 'lightbulb_off' };
+  const contacts = (ha.contacts || []).map((contact) => ({ ...contact, label: contactName(contact) }));
+  const kinds = new Set(contacts.map((contact) => (/door/.test(contact.kind) ? 'door' : contact.kind === 'window' ? 'window' : 'other')));
+  const singles = lamps.filter((light) => !light.group);
+  const notices = [];
+  if (now - new Date(ha.time) > 2 * 60 * 1000) {
+    notices.push({ icon: 'link_off', label: 'Home Assistant', shortLabel: T.status, value: T.unreachable, short: T.offline, stale: true });
+  }
+  for (const alert of (ha.alerts || []).filter(Boolean)) notices.push(alertNotice(alert));
+  return {
+    name: ha.home || T.home,
+    people: people.length > 0,
+    away: people.length > 0 && !people.includes('home'),
+    inside: mean(temps),
+    humidity: mean(damp),
+    outside: numeric(ha.outdoor),
+    outsideName: ha.outdoorName ? without(ha.outdoorName, MEASURE_WORD) : T.outside,
+    outsideHumidity: numeric(ha.outdoorHumidity),
+    rooms,
+    roomsOn: rooms.filter((room) => room.on.length),
+    lightsOn: (singles.length ? singles : lamps).filter((light) => light.state === 'on').length,
+    side,
+    contacts,
+    openingsLabel: kinds.size === 1 && kinds.has('window') ? T.windows : kinds.size === 1 && kinds.has('door') ? T.doors : T.openings,
+    shortOpeningsLabel: kinds.size === 1 && kinds.has('door') ? T.doors : T.windows,
+    open: contacts.filter((contact) => contact.open),
+    player: speaker(ha.media || []),
+    restore: Boolean(ha.restore),
+    assigned: new Map((ha.assigned || []).map((entity) => [entity.id, entity])),
+    notice: notices[0] || null,
+  };
 }
 
-function climatePill(element, ha, inside, lightsOn) {
-  element.replaceChildren();
-  const outdoor = MODE === 'grid' ? numeric(ha.outdoor) : null;
-  if (MODE === 'mini') {
-    element.innerHTML = icon(inside === null ? (lightsOn ? 'lightbulb' : 'lightbulb_off') : 'home');
-    element.append(make('span', '', inside === null ? String(lightsOn) : degrees(inside, 0)));
-    if (inside !== null && lightsOn) element.append(make('small', '', T.countOn(lightsOn)));
-    element.hidden = false;
+function speaker(media) {
+  const active = media.filter(playing);
+  const paused = media.filter((player) => player.state === 'paused');
+  const pool = active.length ? active : paused;
+  const player = pool.find((candidate) => candidate.area) || pool[0];
+  return player ? { ...player, title: player.title || pool.map((candidate) => candidate.title).find(Boolean) || null } : null;
+}
+
+function alertNotice(alert) {
+  if (alert.type === 'unlocked') return { icon: 'lock_open', label: shortName(alert.name), value: T.unlocked, short: T.open };
+  if (alert.type === 'open') return { icon: 'garage', label: shortName(alert.name), value: T.open, short: T.open };
+  const [value, short] = T.hazards[alert.kind] || [T.alarm, T.alarm];
+  return { icon: alert.kind === 'moisture' ? 'water_drop' : 'smoke', label: alert.area || shortName(alert.name), value, short };
+}
+
+function noticeText(notice) {
+  return notice.stale ? notice.short : `${notice.label} · ${notice.short}`;
+}
+
+function lightsValue(m, wide) {
+  const on = m.roomsOn;
+  if (!on.length) return m.lightsOn ? T.countOn(m.lightsOn) : T.allOff;
+  if (on.length === 1) return on[0].name;
+  if (!wide) return MODE === 'narrow' ? T.countOn(on.length) : T.roomCount(on.length);
+  return on.length <= 3 ? on.map((room) => room.name).join(', ') : T.roomsOn(on.length);
+}
+
+function openingsValue(m, style) {
+  const open = m.open.length;
+  if (!open) return T.allClosed;
+  if (style === 'count' || (open > 1 && style === 'name') || open > 3) return T.countOpen(open);
+  if (open > 1) return T.isOpen(m.open.map((contact) => contact.label).join(', '));
+  return style === 'name' ? m.open[0].label : T.isOpen(m.open[0].label);
+}
+
+function statusItems(m, wide) {
+  const items = [];
+  if (m.notice) {
+    const { label, shortLabel, value, short } = m.notice;
+    items.push({ ...m.notice, label: wide ? label : shortLabel || label, value: wide ? value : short, short: null, alert: true, notice: true });
+  }
+  items.push({
+    icon: m.lightsOn ? 'lightbulb' : 'lightbulb_off', label: T.lights, value: lightsValue(m, wide), quiet: !m.lightsOn,
+    short: wide && m.roomsOn.length > 1 ? T.roomsOn(m.roomsOn.length) : null,
+  });
+  if (m.contacts.length) {
+    items.push({
+      icon: 'sensor_window', label: wide ? m.openingsLabel : m.shortOpeningsLabel,
+      value: openingsValue(m, wide ? 'sentence' : MODE === 'narrow' ? 'count' : 'name'),
+      alert: m.open.length > 0, quiet: !m.open.length,
+      short: !m.open.length ? T.closed : !wide ? null : m.open.length === 1 ? m.open[0].label : T.countOpen(m.open.length),
+    });
+  }
+  if (playing(m.player)) {
+    const place = placeOf(m.player);
+    items.push({ icon: 'music_note', label: T.music, value: wide ? `${T.playing} · ${place}` : place, short: wide ? place : T.playing });
+  }
+  if (m.outside !== null && (!playing(m.player) || MODE === 'narrow' && HC === 5)) {
+    const humid = wide && m.outsideHumidity !== null ? ` · ${percent(m.outsideHumidity)}` : '';
+    items.push({ icon: 'deck', label: m.outsideName, value: degrees(m.outside, 1) + humid, short: humid ? degrees(m.outside, 1) : null });
+  }
+  return items;
+}
+
+function renderHead(m, presence) {
+  $('head').hidden = false;
+  $('home-icon').innerHTML = icon('home');
+  $('title').textContent = m.name;
+  const state = m.away ? T.away : T.atHome;
+  if (presence && m.people && WC >= 4 && state.toLowerCase() !== m.name.toLowerCase()) {
+    $('presence').textContent = '· ' + state;
+    $('presence').hidden = false;
+  }
+  const parts = [];
+  if (m.inside !== null) parts.push(`<span>${icon('device_thermostat')}${degrees(m.inside)}</span>`);
+  if (m.humidity !== null) parts.push(`<span>${icon('water_drop')}${percent(m.humidity)}</span>`);
+  $('chip').innerHTML = parts.join('<i></i>');
+  $('chip').hidden = !parts.length;
+  if (MODE === 'narrow' && !parts.length) $('head').hidden = true;
+}
+
+function renderStatus(items) {
+  const box = $('status');
+  box.hidden = false;
+  box.replaceChildren(...items.map((item) => {
+    const row = make('div', 'row' + (item.alert ? ' alert' : '') + (item.notice ? ' notice' : ''));
+    const label = make('span');
+    label.innerHTML = icon(item.icon);
+    label.append(make('em', '', item.label));
+    const value = make('b', 'num' + (item.quiet ? ' quiet' : ''), item.value);
+    if (item.short) value.dataset.short = item.short;
+    row.append(label, value);
+    return row;
+  }));
+}
+
+function renderCells(box, cells) {
+  box.hidden = !cells.length;
+  box.replaceChildren(...cells.map((cell) => {
+    const element = make('div', 'cell' + (cell.alert ? ' alert' : ''));
+    const value = make('b', 'num' + (cell.quiet ? ' quiet' : ''), cell.value);
+    if (cell.short) value.dataset.short = cell.short;
+    element.append(make('small', '', cell.label), value);
+    if (cell.note) {
+      const note = make('em', 'num', cell.note);
+      if (cell.shortNote) note.dataset.short = cell.shortNote;
+      element.append(note);
+    }
+    return element;
+  }));
+}
+
+function renderTrio(m) {
+  const cells = [];
+  if (m.outside !== null) {
+    cells.push({ label: m.outsideName, value: degrees(m.outside, 1), note: m.outsideHumidity !== null ? percent(m.outsideHumidity) : '' });
+  }
+  if (m.contacts.length) {
+    const open = m.open.length;
+    cells.push({
+      label: m.shortOpeningsLabel, value: open ? T.countOpen(open) : T.allClosed, alert: open > 0,
+      note: open ? m.open.map((contact) => contact.label).join(', ') : T.sensors(m.contacts.length),
+      shortNote: open > 1 ? `${m.open[0].label} +${open - 1}` : null,
+    });
+  }
+  if (m.side) {
+    const side = m.side;
+    const humid = side.humidity !== null ? percent(side.humidity) : '';
+    const note = [humid, side.power !== null && watts(side.power)].filter(Boolean).join(' · ');
+    cells.push({ label: side.name, value: degrees(side.temperature, 1), note, shortNote: humid || null });
+  }
+  renderCells($('trio'), cells.slice(0, WC >= 4 ? 3 : 2));
+}
+
+function roomAction(element, room) {
+  const lights = room.lights.map((light) => light.id).join(',');
+  if (room.on.length) act(element, 'ha:light.turn_off', lights, T.turnOff(room.name));
+  else act(element, 'ha:light.turn_on', lights, T.turnOn(room.name));
+}
+
+function roomTile(room, upright) {
+  const tile = make('div', 'room' + (room.on.length ? ' on' : ''));
+  const top = make('div', 'room-top');
+  top.innerHTML = icon(room.on.length ? 'lightbulb' : 'lightbulb_off');
+  if (!upright && room.temperature !== null) top.append(make('span', 'num', degrees(room.temperature, 1)));
+  tile.append(top, make('b', '', room.name));
+  roomAction(tile, room);
+  return tile;
+}
+
+function fitName(element) {
+  const box = getComputedStyle(element.parentElement);
+  const space = element.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+  const wide = (word) => measure(element, word) > space;
+  const words = element.textContent.split(' ');
+  if (!words.some(wide)) return;
+  const nouns = words.map((word) => word.match(ROOM_NOUN));
+  const short = words.map((word, i) => (nouns[i] && wide(word) ? nouns[i][1] + nouns[i][2][0] + '.' : word));
+  element.textContent = short.some(wide)
+    ? words.map((word, i) => (nouns[i] ? nouns[i][1] + '\u00ad' + nouns[i][2] : word)).join(' ')
+    : short.join(' ');
+}
+
+function abbreviate(element) {
+  if (!overflows(element)) return;
+  element.textContent = element.textContent.split(' ').map((word) => {
+    const noun = word.match(ROOM_NOUN);
+    return noun ? noun[1] + noun[2][0] + '.' : word;
+  }).join(' ');
+}
+
+function measure(element, text) {
+  const probe = make('span', '', text);
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+  element.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width;
+}
+
+function pickRooms(rooms, count) {
+  const rank = (room) => (room.on.length ? 0 : room.temperature !== null ? 1 : 2);
+  const kept = new Set([...rooms].sort((a, b) => rank(a) - rank(b)).slice(0, count));
+  return rooms.filter((room) => kept.has(room));
+}
+
+function fitRooms(m) {
+  const grid = $('grid');
+  const count = m.rooms.length;
+  const columns = Math.min(count, WC >= 4 ? (count === 4 ? 2 : 3) : 2);
+  const fit = Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
+  let rows = Math.min(fit, Math.ceil(count / columns));
+  if (rows > 1 && count - (rows - 1) * columns <= columns / 2) rows -= 1;
+  grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+  grid.replaceChildren(...pickRooms(m.rooms, columns * rows).map((room) => roomTile(room, false)));
+  for (const name of grid.querySelectorAll('.room b')) fitName(name);
+}
+
+function renderRooms(m, contactsShown) {
+  $('rooms').hidden = false;
+  const label = $('rooms-label');
+  const warning = m.notice ? `${m.notice.label} · ${m.notice.value}` : !contactsShown && m.open.length ? openingsValue(m, 'sentence') : null;
+  label.textContent = warning || T.rooms;
+  label.classList.toggle('alert', Boolean(warning));
+  if (warning) label.dataset.short = m.notice ? noticeText(m.notice) : openingsValue(m, 'count');
+  const button = $('all-lights');
+  button.classList.add('pill');
+  if (!m.lightsOn && !m.restore && !(button.dataset.entity && button.dataset.entity !== 'all')) {
+    button.remove();
+    $('rooms-head').append(make('span', '', T.allOff));
     return;
   }
-  if (inside !== null) {
-    element.innerHTML = icon('home');
-    element.append(make('span', '', degrees(inside, 0)));
-  }
-  if (outdoor !== null) {
-    const part = make('span', inside === null ? '' : 'outdoor');
-    const symbol = weatherIcon(ha.condition, ha.night);
-    if (symbol) part.innerHTML = icon(symbol);
-    part.append(make('span', '', symbol ? degrees(outdoor, 0) : T.outside(degrees(outdoor, 0))));
-    element.append(part);
-  }
-  element.hidden = !element.childNodes.length;
+  $('rooms-head').append(button);
+  slot(button, m, (element) => allLights(element, m, true));
 }
 
-const human = (text) => {
-  const words = String(text || '').replace(/_/g, ' ').replace(/\s{2,}/g, ' ').trim();
-  return words.charAt(0).toLocaleUpperCase(widget.locale) + words.slice(1);
-};
-
-function fill(tile, iconName, name, state, on) {
-  tile.replaceChildren();
-  tile.classList.toggle('on', Boolean(on));
-  const glyph = make('div', 'glyph');
-  glyph.innerHTML = icon(iconName);
-  const label = make('div', 'label');
-  label.append(make('div', 'name', human(name)));
-  if (state) label.append(make('div', 'state', human(state)));
-  tile.append(glyph, label);
+function renderMedia(m) {
+  const player = m.player;
+  if (!player) return;
+  const bar = $('media');
+  const on = playing(player);
+  bar.hidden = false;
+  bar.className = 'media' + (on ? ' playing' : '');
+  bar.innerHTML = icon('music_note');
+  const text = make('div', 'text');
+  const state = on ? T.playing : T.paused;
+  text.append(make('b', '', player.title || shortName(player.name)), make('small', '', [state, player.area].filter(Boolean).join(' · ')));
+  const button = make('div', 'play');
+  button.innerHTML = icon(on ? 'pause' : 'play_arrow');
+  act(button, 'ha:media_player.media_play_pause', player.id, T.playPause(shortName(player.name)));
+  bar.append(text, button);
 }
 
-function allLightsTile(tile, ha) {
-  const on = ha.lights.filter((light) => light.state === 'on').length;
-  const name = $('shortcuts').classList.contains('wide') ? T.lights : T.lightsShort;
-  if (on) {
-    fill(tile, 'lightbulb', name, T.countOn(on), true);
-    act(tile, 'ha:light.turn_off', 'all', T.allOffLabel);
+function fill(element, symbol, title, note, on) {
+  element.classList.toggle('on', Boolean(on));
+  element.innerHTML = icon(symbol);
+  const text = make('div');
+  text.append(make('b', '', title));
+  if (note) text.append(make('small', 'num', note));
+  element.append(text);
+}
+
+function lightsAction(element, m) {
+  if (m.lightsOn) act(element, 'ha:light.turn_off', 'all', T.allOffLabel);
+  else if (m.restore) act(element, 'ha:scene.turn_on', BEFORE, T.backOnLabel);
+  else act(element, APP, null, T.openApp);
+}
+
+function allLights(element, m, pill) {
+  if (m.lightsOn) {
+    fill(element, 'lightbulb', pill ? T.allOff : T.allLights, m.roomsOn.length ? T.roomsOn(m.roomsOn.length) : T.countOn(m.lightsOn), true);
+  } else if (m.restore) {
+    fill(element, 'undo', pill ? T.backOn : T.allLights, T.backOn, false);
   } else {
-    fill(tile, 'undo', name, T.backOn, false);
-    act(tile, 'ha:scene.turn_on', BEFORE, T.backOnLabel);
+    fill(element, 'lightbulb_off', T.allLights, T.allOff, false);
   }
+  lightsAction(element, m);
 }
 
-function roomTile(tile, room) {
-  tile.dataset.room = '';
-  const on = room.lights.filter((light) => light.state === 'on');
-  const levels = on.map((light) => light.brightness).filter((value) => typeof value === 'number');
-  const level = levels.length ? percent(mean(levels)) : null;
-  const state = !on.length ? (room.temperature == null ? null : degrees(room.temperature, 0))
-    : room.lights.length > 1 && on.length < room.lights.length ? T.ofOn(on.length, room.lights.length)
-    : level !== null ? `${level} %` : T.on;
-  fill(tile, on.length ? 'lightbulb' : 'lightbulb_off', room.name, state, on.length);
-  if (on.length) act(tile, 'ha:light.turn_off', null, T.turnOff(room.name), { area_id: room.id });
-  else act(tile, 'ha:light.turn_on', null, T.turnOn(room.name), { area_id: room.id });
-}
-
-function sceneTile(tile, scene, rooms) {
-  const parts = sceneParts(scene, rooms);
-  fill(tile, sceneIcon(parts.name), parts.name, parts.place, false);
-  act(tile, 'ha:scene.turn_on', scene.id, T.runScene(scene.name));
-}
-
-function entityTile(tile, entity) {
+function entityAction(element, entity) {
   const domain = domainOf(entity.id);
   const name = shortName(entity.name);
-  const on = ['on', 'open', 'opening', 'playing', 'home'].includes(entity.state);
+  const on = ['on', 'open', 'opening', 'playing', 'home', 'cleaning', 'heat', 'cool', 'heat_cool', 'auto'].includes(entity.state);
   const value = numeric(entity.state);
-  const level = domain === 'light' && on && typeof entity.brightness === 'number' ? percent(entity.brightness) : null;
   const state = value !== null && entity.unit ? `${value.toLocaleString(widget.locale)} ${entity.unit}`
-    : level !== null ? `${level} %`
-    : on ? (domain === 'cover' ? T.open : T.on) : entity.state === 'off' ? T.off : entity.state === 'closed' ? T.closed : null;
-  const iconName = { light: on ? 'lightbulb' : 'lightbulb_off', fan: 'fan', cover: 'blinds', scene: sceneIcon(entity.name),
-    script: 'play', climate: 'thermostat', sensor: entity.unit === '°C' || entity.unit === '°F' ? 'thermostat' : 'toggle' }[domain] || 'toggle';
-  fill(tile, iconName, name, domain === 'scene' || domain === 'script' ? null : state, on && domain !== 'sensor');
-  if (tile.dataset.action) return;
-  if (['light', 'switch', 'input_boolean', 'fan'].includes(domain)) act(tile, `ha:${domain}.toggle`, entity.id, T.toggle(name));
-  else if (domain === 'scene') act(tile, 'ha:scene.turn_on', entity.id, T.runScene(name));
-  else if (domain === 'script') act(tile, 'ha:script.turn_on', entity.id, T.runScript(name));
-  else if (domain === 'cover') act(tile, 'ha:cover.toggle', entity.id, T.openClose(name));
+    : entity.state === 'open' ? T.open : entity.state === 'closed' ? T.closed : on ? T.on : entity.state === 'off' ? T.off : null;
+  const symbol = { light: on ? 'lightbulb' : 'lightbulb_off', fan: 'fan', cover: 'blinds', scene: 'scene', script: 'play',
+    climate: 'thermostat', vacuum: 'vacuum', media_player: 'music_note', sensor: 'device_thermostat' }[domain] || 'toggle';
+  fill(element, symbol, name, domain === 'scene' || domain === 'script' ? null : state, on && domain !== 'sensor');
+  if (element.dataset.action) return;
+  if (['light', 'switch', 'input_boolean', 'fan'].includes(domain)) act(element, `ha:${domain}.toggle`, entity.id, T.toggle(name));
+  else if (domain === 'scene') act(element, 'ha:scene.turn_on', entity.id, T.runScene(name));
+  else if (domain === 'script') act(element, 'ha:script.turn_on', entity.id, T.runScript(name));
+  else if (domain === 'cover') act(element, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
-const TILE_MAX = 112, TILE = 64, LOW_TILE = 52;
-const WIDE_MIN = 52, WIDE_MAX = 76, WIDE_TILE = 158, UPRIGHT_TILE = 96;
-
-function layout() {
-  const content = $('content');
-  const box = content.getBoundingClientRect();
-  const style = getComputedStyle(content);
-  const innerW = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const innerH = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const gap = parseFloat(style.rowGap) || 12;
-  let columns = 1, rows = 0, tileH = 0, room = 0, wide = MODE === 'grid';
-  if (MODE === 'row') {
-    columns = Math.max(1, Math.min(4, Math.floor((innerW + 8) / 68)));
-    rows = 1;
-    tileH = room = innerH;
-  } else if (MODE !== 'mini') {
-    const head = $('head'), pill = $('climate'), status = $('status');
-    const outdoor = () => pill.querySelector('.outdoor');
-    const lines = (element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight);
-    if (MODE === 'grid' && WC >= 3 && lines(status) > 1.5 && outdoor()) outdoor().remove();
-    if (pill.scrollWidth > pill.clientWidth + 0.5 && outdoor()) outdoor().remove();
-    const measure = () => (room = innerH - head.getBoundingClientRect().height - gap);
-    const drops = [() => outdoor()?.remove(), () => { pill.hidden = true; }, () => { $('note').hidden = true; }];
-    while (measure() < TILE && drops.length) drops.shift()();
-    if (MODE === 'grid') {
-      rows = room >= WIDE_MIN ? Math.floor((room + 8) / (WIDE_MIN + 8)) : 0;
-      tileH = rows ? (room - (rows - 1) * 8) / rows : 0;
-      wide = !(rows === 1 && tileH > WIDE_MAX);
-      columns = wide ? (innerW >= 2 * WIDE_TILE + 8 ? 2 : 1) : Math.max(2, Math.floor((innerW + 8) / (UPRIGHT_TILE + 8)));
-    } else {
-      rows = room >= LOW_TILE ? Math.max(1, Math.floor((room + 8) / (TILE + 8))) : 0;
-      tileH = rows ? Math.min(TILE_MAX, (room - (rows - 1) * 8) / rows) : 0;
-    }
+function slot(element, m, fallback) {
+  const assigned = element.dataset.entity;
+  if (assigned && assigned !== 'all') {
+    const entity = m.assigned.get(assigned);
+    if (entity) entityAction(element, entity);
+    return;
   }
-  setColumns(columns, tileH, wide);
-  return { columns, rows };
+  fallback(element);
 }
 
-function setColumns(columns, height, wide) {
-  const tiles = $('shortcuts');
-  tiles.classList.toggle('wide', wide);
-  tiles.classList.toggle('low', !wide && height < TILE);
-  const glyph = wide || height >= TILE ? 24 : 20;
-  tiles.style.setProperty('--glyph', glyph + 'px');
-  const block = glyph + 4 + 14.4 + (height >= TILE ? 2 + 13.2 : 0);
-  tiles.style.setProperty('--top', Math.max(4, (height - block) / 2).toFixed(1) + 'px');
-  tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  tiles.style.gridAutoRows = height + 8 + 'px';
+function mainRoom(element, m) {
+  const room = m.rooms.reduce((best, room) => (!best || room.lights.length > best.lights.length ? room : best), null);
+  if (!room) return;
+  const note = [room.on.length ? T.on : T.off, room.temperature !== null && degrees(room.temperature, 1)].filter(Boolean).join(' · ');
+  fill(element, room.on.length ? 'lightbulb' : 'lightbulb_off', room.name, note, room.on.length);
+  roomAction(element, room);
+}
+
+function renderDock(m, second) {
+  $('dock').hidden = false;
+  slot($('all-lights'), m, (element) => allLights(element, m));
+  if (second) slot($('second'), m, (element) => mainRoom(element, m));
+}
+
+function renderBrief(m) {
+  const brief = $('brief');
+  brief.hidden = false;
+  const line = make('span', 'num');
+  const climate = [m.inside !== null && degrees(m.inside), MODE === 'row' && m.humidity !== null && percent(m.humidity)].filter(Boolean);
+  if (MODE !== 'mini') line.innerHTML = icon('home');
+  line.append(climate.join(' · ') || (MODE === 'row' ? m.name : '–'));
+  const alert = m.notice || m.open.length > 0;
+  const note = make('small', alert ? 'alert' : 'num');
+  if (alert) {
+    const count = openingsValue(m, 'count');
+    const tiny = MODE === 'mini' || MODE === 'column';
+    note.textContent = tiny ? (m.notice ? m.notice.short : count) : m.notice ? noticeText(m.notice) : openingsValue(m, 'sentence');
+    note.dataset.short = m.notice ? m.notice.short : count;
+  } else if (MODE === 'mini') {
+    note.innerHTML = icon(m.lightsOn ? 'lightbulb' : 'lightbulb_off');
+    note.append(m.lightsOn ? T.countOn(m.roomsOn.length || m.lightsOn) : T.off);
+  } else if (MODE === 'row') {
+    note.textContent = lightsValue(m, true);
+    if (m.roomsOn.length > 1) note.dataset.short = T.roomsOn(m.roomsOn.length);
+  }
+  brief.append(line);
+  if (note.textContent) brief.append(note);
+}
+
+function renderColumn(m) {
+  $('rooms').hidden = false;
+  $('rooms-head').hidden = true;
+  const all = make('div', 'room' + (m.lightsOn ? ' on' : ''));
+  all.innerHTML = icon(m.lightsOn ? 'lightbulb' : m.restore ? 'undo' : 'lightbulb_off');
+  all.append(make('b', '', T.allLights));
+  lightsAction(all, m);
+  const tiles = [all, ...m.rooms.map((room) => roomTile(room, true))];
+  return () => {
+    const grid = $('grid');
+    const rows = Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    grid.replaceChildren(...tiles.slice(0, rows));
+    for (const name of grid.querySelectorAll('.room b')) fitName(name);
+  };
+}
+
+function overflows(element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().width > element.clientWidth + 0.5;
 }
 
 function shorten() {
-  const overflows = (element) => element.scrollWidth > element.clientWidth;
-  const tiles = $('shortcuts');
-  const all = tiles.querySelector('[data-entity="all"] .name');
-  if (all && overflows(all)) all.textContent = T.lightsShort;
-  if (tiles.classList.contains('low') && [...tiles.querySelectorAll('.name')].some(overflows)) {
-    tiles.classList.add('two');
-    tiles.style.setProperty('--glyph', '16px');
+  for (const element of document.querySelectorAll('[data-short]')) {
+    if (overflows(element)) element.textContent = element.dataset.short;
   }
+  for (const element of document.querySelectorAll('.action b')) abbreviate(element);
+}
+
+function message(symbol, title, detail, action, label) {
+  const content = $('content');
+  const box = make('div', 'message');
+  box.innerHTML = icon(symbol);
+  const text = make('div');
+  text.append(make('strong', '', title), make('span', '', detail));
+  box.append(text);
+  content.replaceChildren(box);
+  act(content, action, null, label);
 }
 
 function render(ha) {
-  const stale = now - new Date(ha.time) > 2 * 60 * 1000;
-  const assigned = new Map(ha.assigned.map((entity) => [entity.id, entity]));
-  const rooms = roomTemperatures(ha);
-
-  const status = statusOf(ha, stale);
-  const statusElement = $('status');
-  statusElement.className = 'status' + (status.tone ? ' ' + status.tone : '');
-  statusElement.innerHTML = status.icon ? icon(status.icon) : '';
-  statusElement.append(status.text);
-  $('note').textContent = status.note || '';
-  $('note').hidden = !status.note;
-  const inside = mean(rooms.map((room) => room.temperature).filter((value) => value !== null));
-  climatePill($('climate'), ha, inside, ha.lights.filter((light) => light.state === 'on').length);
-  $('head').setAttribute('aria-label', T.openApp);
-
-  const grid = layout();
-  let capacity = grid.columns * grid.rows;
-  if (MODE === 'row' && inside !== null) {
-    const tile = make('div', 'shortcut inside');
-    $('shortcuts').prepend(tile);
-    fill(tile, 'home', degrees(inside, 0), null, false);
-    act(tile, 'app:io.homeassistant.companion.android', null, T.openApp);
-    capacity -= 1;
+  const m = model(ha);
+  act($('content'), APP, null, T.openApp);
+  const later = [];
+  if (MODE === 'mini') {
+    renderBrief(m);
+  } else if (MODE === 'row') {
+    renderBrief(m);
+    renderDock(m, false);
+  } else if (MODE === 'column') {
+    renderBrief(m);
+    later.push(renderColumn(m));
+  } else if (MODE === 'narrow') {
+    renderHead(m, false);
+    const items = statusItems(m, false);
+    renderStatus(HC === 2 ? items.filter((item) => item.label !== T.lights).slice(0, 1) : items.slice(0, HC === 5 ? 4 : 3));
+    renderDock(m, HC >= 4);
+  } else if (MODE === 'wide') {
+    renderHead(m, false);
+    renderCells($('strip'), statusItems(m, false).slice(0, 3));
+    renderDock(m, WC >= 4);
+  } else if (MODE === 'compact' || !m.rooms.length) {
+    renderHead(m, MODE !== 'compact');
+    renderStatus(statusItems(m, WC >= 4).slice(0, 4));
+    renderDock(m, WC >= 4);
+  } else {
+    renderHead(m, true);
+    if (MODE === 'tall') renderTrio(m);
+    renderRooms(m, MODE === 'tall' && m.contacts.length > 0);
+    renderMedia(m);
+    later.push(() => fitRooms(m));
   }
-
-  // With every light off and nothing to restore, the tile for all lights would do nothing.
-  const lightsOn = ha.lights.some((light) => light.state === 'on');
-  if (!ha.lights.length || (!lightsOn && !ha.restore)) document.querySelector('[data-entity="all"]')?.remove();
-  const all = [...document.querySelectorAll('.shortcut:not(.inside)')];
-  const slots = all.slice(0, capacity);
-  for (const extra of all.slice(capacity)) extra.remove();
-  const free = slots.filter((slot) => !slot.dataset.entity);
-  const temperatureOf = new Map(rooms.map((room) => [room.id, room.temperature]));
-  const lightRooms = ha.rooms
-    .map((room) => ({ ...room, temperature: temperatureOf.get(room.id), lights: ha.lights.filter((light) => light.area === room.id) }))
-    .filter((room) => room.lights.length);
-  const scenes = ha.scenes.filter((scene) => !assigned.has(scene.id));
-  const roomCount = Math.min(lightRooms.length, Math.max(free.length - scenes.length, Math.ceil(free.length / 2)));
-  const queue = [...lightRooms.slice(0, roomCount), ...scenes];
-  for (const slot of slots) {
-    if (slot.dataset.entity === 'all') {
-      allLightsTile(slot, ha);
-    } else if (slot.dataset.entity) {
-      const entity = assigned.get(slot.dataset.entity);
-      if (entity) entityTile(slot, entity); else slot.remove();
-    } else {
-      const entry = queue.shift();
-      if (!entry) continue;
-      if (entry.lights) roomTile(slot, entry); else sceneTile(slot, entry, ha.rooms);
-    }
-  }
-  if (!$('shortcuts').querySelector('.shortcut:not(:empty)') && MODE === 'grid' && !ha.lights.length && !ha.scenes.length) {
-    $('note').hidden = false;
-    $('note').textContent = T.nothingDetail;
-  }
-  shorten();
+  document.fonts.load('600 16px "Google Sans Flex"').catch(() => null).then(() => {
+    for (const step of later) step();
+    shorten();
+  });
 }
 
 let ha = null;
 if (widget.homeAssistant) {
   try {
     ha = JSON.parse($('ha').content.textContent.replace(/([:,[]\s*)-?(NaN|Infinity)(?=\s*[,\]}])/g, '$1null'));
-    ha.alerts = ha.alerts.filter(Boolean);
   } catch (error) {
     console.warn('Home Assistant data unreadable: ' + error.message);
   }
 }
-if (!ha) {
-  message('link_off', WC === 1 ? 'Home Assistant' : T.connect, T.tapToConnect, 'url:ginko://settings', T.connect);
-} else {
-  document.fonts.load('600 16px "Google Sans Flex"').catch(() => null).then(() => render(ha));
-}
+if (!ha) message('link_off', WC === 1 ? 'Home Assistant' : T.connect, T.tapToConnect, 'url:ginko://settings', T.connect);
+else render(ha);
 </script>
 </body>
 </html>

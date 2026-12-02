@@ -157,9 +157,7 @@
     <string name="sample_room_kitchen">Kitchen</string>
     <string name="sample_room_bedroom">Bedroom</string>
     <string name="sample_room_office">Office</string>
-    <string name="sample_scene_movie">Movie night</string>
-    <string name="sample_scene_night">Good night</string>
-    <string name="sample_scene_morning">Good morning</string>
+    <string name="sample_music">Favorite songs</string>
 
     <!-- Import -->
     <string name="import_choice_text">Choose an HTML file on your device or load a template from a URL. Templates run JavaScript, so only import templates from sources you trust.</string>

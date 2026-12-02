@@ -156,9 +156,7 @@
     <string name="sample_room_kitchen">Küche</string>
     <string name="sample_room_bedroom">Schlafzimmer</string>
     <string name="sample_room_office">Büro</string>
-    <string name="sample_scene_movie">Filmabend</string>
-    <string name="sample_scene_night">Gute Nacht</string>
-    <string name="sample_scene_morning">Guten Morgen</string>
+    <string name="sample_music">Lieblingssongs</string>
 
     <!-- Import -->
     <string name="import_choice_text">Wähle eine HTML-Datei auf deinem Gerät oder lade eine Vorlage von einer URL. Vorlagen führen JavaScript aus – importiere deshalb nur Vorlagen aus Quellen, denen du vertraust.</string>
