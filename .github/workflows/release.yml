@@ -1,17 +1,6 @@
 name: Release
 
-# Actions > Release > Run workflow, on main. Makes a draft release of the version in
-# gradle.properties with its CHANGELOG.md section as notes; publish it on GitHub once its APK is
-# tested. Running again while the version is a draft replaces that draft; a published version
-# stops the run, so a new release first raises the version and adds its section. "Delete all
-# earlier releases and tags first" starts over: once the new draft is built and signed, every
-# earlier release, draft and tag goes.
-# The signing key comes from the repository secret SIGNING_KEY: the private key and its certificate,
-# both in PEM. Keep a copy outside GitHub: without the key, updates can no longer be installed over
-# the installed app.
-# Gradle runs third-party code (plugins, dependencies), so the jobs that run it get neither the
-# signing key nor a token that can write: "build" makes the unsigned APK, "sign" signs it with SDK
-# tools only, and "publish" runs no build code.
+# Needs secret SIGNING_KEY, a PEM key and cert; keep a backup elsewhere.
 on:
   workflow_dispatch:
     inputs:
@@ -27,8 +16,7 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-# Actions are pinned to commits: a tag can be moved to other code, a commit cannot.
-# Checkouts keep no credentials on disk, where build code could read them.
+# Pinned to commits, as tags can move; no credentials on disk for build code.
 jobs:
   version:
     name: Version and notes
@@ -60,7 +48,6 @@ jobs:
             exit 1
           fi
           source scripts/github-api.sh
-          # A fresh start deletes the release of this version too, once the new one is built and signed.
           if [[ "$FRESH" != "true" ]] && github_api GET "/repos/$GITHUB_REPOSITORY/releases/tags/v$version" > /dev/null 2>&1; then
             echo "::error::$version is published already: raise the version in gradle.properties and add its CHANGELOG.md section"
             exit 1
@@ -80,7 +67,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # No shared cache: the APK built here gets signed, so nothing another branch wrote may run here.
+      # No shared cache: nothing another branch wrote may reach the signed APK.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: true
@@ -94,8 +81,7 @@ jobs:
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
-  # Holds the key, so it runs nothing but first-party actions, this repository's scripts and tools of
-  # the runner image: openssl, its newest build-tools, and its own Java for apksigner (no setup-java).
+  # Holds the key: no Gradle, only first-party actions, scripts, runner tools.
   sign:
     name: Sign release APK
     runs-on: ubuntu-latest
@@ -119,20 +105,17 @@ jobs:
           umask 077
           mkdir -p "$RUNNER_TEMP/signing"
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/signing/key.pem"
-          # apksigner reads the key as PKCS #8 DER and the certificate on its own.
           openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/signing/key.pem" -outform DER -out "$RUNNER_TEMP/signing/key.pk8"
           openssl x509 -in "$RUNNER_TEMP/signing/key.pem" -out "$RUNNER_TEMP/signing/cert.pem"
       - name: Align and sign
         run: |
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          # -P 16: native libraries aligned for devices with 16 KB memory pages.
+          # -P 16: 16 KB page alignment for native libraries.
           "$build_tools/zipalign" -P 16 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
-          # Schemes named instead of left to the newest build-tools' defaults: v2 and v3, no v1
-          # (ignored since Android 7, adds files) and no v4 file (adb only).
           "$build_tools/apksigner" sign --key "$RUNNER_TEMP/signing/key.pk8" --cert "$RUNNER_TEMP/signing/cert.pem" \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
             --out "$RUNNER_TEMP/app-release.apk" "$RUNNER_TEMP/aligned.apk"
-      # Right after signing, so the key is gone before any further step runs.
+      # Right after signing: no later step may see the key.
       - name: Remove signing key
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
@@ -146,7 +129,6 @@ jobs:
           path: dist
           if-no-files-found: error
 
-  # Writes to the repository, but has no key and runs no build code.
   publish:
     name: Draft GitHub release
     runs-on: ubuntu-latest

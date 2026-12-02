@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Verifies the signed release APK and writes it with its release notes to DIST.
 # Usage: scripts/package-release.sh VERSION APK DIST
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

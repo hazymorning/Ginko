@@ -26,7 +26,7 @@
         <item quantity="other">%d other widgets show this template and will change too when you edit it. Editing a copy changes only this widget.</item>
     </plurals>
 
-    <!-- Hints shown when a tap action cannot be carried out -->
+    <!-- Tap hints -->
     <string name="hint_invalid_action">Invalid action: %1$s</string>
     <string name="hint_app_not_installed">App not installed: %1$s</string>
     <string name="hint_no_default_app">No default app found for %1$s.</string>
@@ -139,7 +139,7 @@
     <string name="thumbnail_needs_permission">Permission needed</string>
     <string name="thumbnail_sample">Sample</string>
 
-    <!-- Made-up data for previews in the gallery, before a place, the calendar or Home Assistant is set up -->
+    <!-- Sample data for previews -->
     <string name="sample_place">Your place</string>
     <string name="sample_calendar">Personal</string>
     <string name="sample_event_birthday">Mia’s birthday</string>

@@ -1,11 +1,8 @@
 # shellcheck shell=bash
-# Shared helpers for the release scripts; source this file.
-# Uses GH_TOKEN when set (GitHub Actions); GITHUB_REPOSITORY defaults to this repository's origin.
-# The token reaches curl as a header file (-H @file), never as an argument: any process can read
-# another's arguments in /proc/<pid>/cmdline. printf is a builtin and starts no process.
+# Token passed as -H @file via builtin printf: argv is world-readable.
 GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
 
-github_api() { # github_api METHOD PATH [curl options...]; GITHUB_ACCEPT overrides the Accept header
+github_api() {
   local method=$1 path=$2
   shift 2
   curl --fail-with-body --silent --show-error --location -X "$method" \
@@ -16,10 +13,10 @@ github_api() { # github_api METHOD PATH [curl options...]; GITHUB_ACCEPT overrid
     "https://api.github.com$path" "$@"
 }
 
-github_pages() { # github_pages PATH: every item of a list endpoint, one JSON object per line
+github_pages() {
   local path=$1 page=1 items
   while :; do
-    # Returns on errors itself: in a pipeline, as it mostly runs, errexit does not stop it.
+    # Returns on errors itself: errexit doesn't stop it in a pipeline.
     items=$(github_api GET "$path?per_page=100&page=$page") || return
     jq -c '.[]' <<< "$items" || return
     [[ $(jq 'length' <<< "$items") -lt 100 ]] && return
@@ -27,7 +24,7 @@ github_pages() { # github_pages PATH: every item of a list endpoint, one JSON ob
   done
 }
 
-github_upload_asset() { # github_upload_asset RELEASE_ID FILE [NAME]
+github_upload_asset() {
   local release_id=$1 file=$2 name=${3:-$(basename "$2")}
   curl --fail-with-body --silent --show-error -X POST \
     -H "Accept: application/vnd.github+json" \

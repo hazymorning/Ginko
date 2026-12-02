@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Settings: Ginko's own updates, from its releases on GitHub -->
+    <!-- Settings: app updates -->
     <string name="updates_title">Updates</string>
     <string name="updates_looking">Suche nach Updates…</string>
     <string name="updates_version">Version %1$s</string>

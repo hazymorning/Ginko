@@ -25,17 +25,15 @@ android {
         targetSdk = 37
         versionCode = appVersionParts[0] * 10000 + appVersionParts[1] * 100 + appVersionParts[2]
         versionName = appVersion
-        // Shown in the settings; a resource instead of BuildConfig, which AGP no longer generates by default.
         resValue("string", "app_version", appVersion)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
-        // Installs beside the released app, whose signing key it does not have.
         debug {
             applicationIdSuffix = ".debug"
         }
-        // Unsigned: release.yml signs it in a job without Gradle, so no plugin or dependency sees the key.
+        // Unsigned: release.yml signs it where no Gradle plugin sees the key.
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -44,7 +42,6 @@ android {
     }
 
     testOptions {
-        // Robolectric reads the app's resources, assets and manifest.
         unitTests.isIncludeAndroidResources = true
     }
 
@@ -61,7 +58,6 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = true
-        // These checks compare against whatever is newest online, so results change without code changes.
         disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
     }
 }
@@ -92,7 +88,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
-    // Screens and workers on the JVM, against Robolectric's Android.
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)

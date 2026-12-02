@@ -1,8 +1,6 @@
 buildscript {
     dependencies {
-        // AGP 9 ships built-in Kotlin with a runtime dependency on an older Kotlin Gradle plugin;
-        // this raises it to the catalog version.
-        // https://developer.android.com/build/releases/agp-9-0-0-release-notes#runtime-dependency-on-kgp
+        // Raises the Kotlin Gradle plugin bundled with AGP 9 to the catalog version.
         classpath(libs.kotlin.gradle.plugin)
     }
 }
@@ -14,7 +12,7 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
-// Spotless does not read .editorconfig for ktlint; these are the same settings, for formatting here.
+// Spotless ignores .editorconfig for ktlint; keep these in sync with it.
 val ktlintSettings =
     mapOf(
         "ktlint_code_style" to "android_studio",

@@ -7,19 +7,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Hides other apps' overlays while a Home Assistant action waits for confirmation (tapjacking). -->
+    <!-- Tapjacking guard for the Home Assistant confirmation. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
-    <!-- Android 17 gates connections into the local network, where Home Assistant usually runs. -->
+    <!-- Android 17+: needed to reach Home Assistant on the LAN. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Calendar widgets show upcoming events; asked for when a template needs them. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- Only for "use current location" when choosing the weather's place: asked once, never in the background. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- In-app updates from the releases on GitHub: Android's installer takes an update only from an
-         app with this permission, and asks before it installs. -->
+    <!-- In-app updates from GitHub releases. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Tap actions may target any app or intent, and templates may show any app's icon; resolving
-         those needs visibility of all packages. The app is not distributed through Google Play. -->
+    <!-- Tap actions and app icons may target any installed app. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
@@ -33,16 +29,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ginko">
 
-        <!-- The WebView uploads anonymous diagnostic data (metrics) to Google per app where the user
-             agreed to that for the system; this app opts out, its widget pages stay out of them.
-             https://developer.android.com/develop/ui/views/layout/webapps/managing-webview#metrics -->
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
             android:value="true" />
 
-        <!-- Exported for the launcher only. Widget taps on ginko:// links reach the app's
-             screens through explicit intents (widget.AppLink), so no filter declares the scheme
-             and other apps cannot send such links. -->
+        <!-- No filter declares ginko://, so other apps can't send those links. -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
@@ -52,7 +43,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Exported because the launcher starts it when a widget is placed or reconfigured. -->
         <activity
             android:name=".widget.ConfigureActivity"
             android:exported="true">
@@ -61,7 +51,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Exported because the system delivers the widget broadcasts. -->
         <receiver
             android:name=".widget.WidgetProvider"
             android:exported="true">
@@ -77,12 +66,10 @@
             android:name=".widget.ActionReceiver"
             android:exported="false" />
 
-        <!-- Android's answer to an update's install session, through the app's own PendingIntent. -->
         <receiver
             android:name=".appupdate.UpdateResultReceiver"
             android:exported="false" />
 
-        <!-- Explains a widget's error and offers to try again; only the app's own taps start it. -->
         <activity
             android:name=".widget.WidgetErrorActivity"
             android:excludeFromRecents="true"
@@ -91,7 +78,6 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ginko.Translucent" />
 
-        <!-- Asks before a widget tap runs a Home Assistant service; only the app's own taps start it. -->
         <activity
             android:name=".widget.HaActionActivity"
             android:excludeFromRecents="true"
@@ -100,8 +86,7 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ginko.Translucent" />
 
-        <!-- Asks for calendar access (ginko://permission/calendar); only the app's own taps
-             start it. Without noHistory: the answer to the permission question must arrive here. -->
+        <!-- No noHistory: the permission result must arrive here. -->
         <activity
             android:name=".widget.CalendarAccessActivity"
             android:excludeFromRecents="true"
@@ -109,7 +94,7 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ginko.Translucent" />
 
-        <!-- Exported for the system broadcasts below; all of them are protected broadcasts. -->
+        <!-- Exported: only protected system broadcasts below. -->
         <receiver
             android:name=".update.SystemEventReceiver"
             android:exported="true">

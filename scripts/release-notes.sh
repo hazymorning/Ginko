@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Prints the CHANGELOG.md section of VERSION without its heading; fails when there is none.
 # Usage: scripts/release-notes.sh VERSION
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

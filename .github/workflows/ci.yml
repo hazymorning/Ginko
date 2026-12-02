@@ -12,8 +12,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Actions are pinned to commits: a tag can be moved to other code, a commit cannot.
-# Checkouts keep no credentials on disk, where build code could read them.
+# Pinned to commits, as tags can move; no credentials on disk for build code.
 jobs:
   build:
     name: Checks and debug build

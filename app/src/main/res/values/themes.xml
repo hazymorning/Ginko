@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The system draws the user's wallpaper behind the app, so widget previews can sit on it as on
-         the home screen. Every screen draws its own opaque background and leaves only windows open. -->
+    <!-- Shows the wallpaper for previews; each screen draws its own background. -->
     <style name="Theme.Ginko" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
@@ -10,7 +9,6 @@
         <item name="android:windowSplashScreenBackground">@color/screen_background</item>
     </style>
 
-    <!-- Dialog-only screens started from a widget, shown over the home screen. -->
     <style name="Theme.Ginko.Translucent">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -18,7 +16,7 @@
         <item name="android:windowShowWallpaper">false</item>
     </style>
 
-    <!-- Off-screen render surfaces. isLightTheme (set by the parents) drives the page's prefers-color-scheme. -->
+    <!-- The parent's isLightTheme sets the page's prefers-color-scheme. -->
     <style name="Theme.Ginko.Render.Light" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>

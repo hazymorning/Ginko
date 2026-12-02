@@ -25,7 +25,7 @@
         <item quantity="other">%d weitere Widgets zeigen diese Vorlage und ändern sich mit, wenn du sie bearbeitest. Bearbeitest du eine Kopie, ändert sich nur dieses Widget.</item>
     </plurals>
 
-    <!-- Hints shown when a tap action cannot be carried out -->
+    <!-- Tap hints -->
     <string name="hint_invalid_action">Ungültige Aktion: %1$s</string>
     <string name="hint_app_not_installed">App nicht installiert: %1$s</string>
     <string name="hint_no_default_app">Keine Standard-App für %1$s gefunden.</string>
@@ -138,7 +138,7 @@
     <string name="thumbnail_needs_permission">Berechtigung erforderlich</string>
     <string name="thumbnail_sample">Beispiel</string>
 
-    <!-- Made-up data for previews in the gallery, before a place, the calendar or Home Assistant is set up -->
+    <!-- Sample data for previews -->
     <string name="sample_place">Dein Ort</string>
     <string name="sample_calendar">Privat</string>
     <string name="sample_event_birthday">Mias Geburtstag</string>

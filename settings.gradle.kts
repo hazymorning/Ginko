@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
         google()
-        // Google's mirror of Maven Central first: Maven Central rate-limits shared CI hosts.
+        // Mirror first: Maven Central rate-limits shared CI hosts.
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()

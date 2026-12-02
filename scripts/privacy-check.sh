@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Inspects a built APK and reports what matters for privacy and security: requested permissions,
-# exported components with their intent filters, the debuggable flag, cleartext traffic and the
-# network security config, backup rules, WebView metrics, known analytics, ads and crash
-# reporting SDKs, and every http(s) URL compiled into the app with its host. Each finding is
-# compared with the expectations below; anything unexpected makes the script exit with 1.
-#
-# Usage: scripts/privacy-check.sh APK
-# Tools: aapt2 and dexdump of the newest Android build-tools, apkanalyzer when installed (SDK from
-# ANDROID_HOME, ANDROID_SDK_ROOT or sdk.dir in local.properties), unzip, awk, grep, sort, comm.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -f $1 ]]; then
@@ -30,30 +21,26 @@ aapt2="$build_tools/aapt2"
 dexdump="$build_tools/dexdump"
 apkanalyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
 
-# Lines of an expectation list without comments and blank lines.
 expected() { sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d'; }
 
-# Permissions the app requests, with the reason for each.
 expected_permissions="$(expected <<'EOF'
-android.permission.INTERNET                        # weather, place search, Home Assistant, hosts a template is allowed
-android.permission.ACCESS_NETWORK_STATE            # WorkManager: whether a network is available
+android.permission.INTERNET                        # weather, place search, Home Assistant, template hosts
+android.permission.ACCESS_NETWORK_STATE            # WorkManager network constraints
 android.permission.ACCESS_LOCAL_NETWORK            # Android 17: Home Assistant in the local network
-android.permission.ACCESS_COARSE_LOCATION          # "use current location" for the weather's place, only on that tap
-android.permission.READ_CALENDAR                   # widget.events, asked when a template gets the calendar permission
+android.permission.ACCESS_COARSE_LOCATION          # "use current location" for the weather place
+android.permission.READ_CALENDAR                   # widget.events
 android.permission.QUERY_ALL_PACKAGES              # app: taps and /app-icon/ for any installed app
 android.permission.POST_NOTIFICATIONS              # notification of the live-update service
-android.permission.HIDE_OVERLAY_WINDOWS            # hides other apps' overlays over the Home Assistant confirmation
-android.permission.REQUEST_INSTALL_PACKAGES        # in-app updates, Android asks before installing
+android.permission.HIDE_OVERLAY_WINDOWS            # tapjacking guard for the Home Assistant confirmation
+android.permission.REQUEST_INSTALL_PACKAGES        # in-app updates
 android.permission.FOREGROUND_SERVICE              # live updates while the screen is on
 android.permission.FOREGROUND_SERVICE_SPECIAL_USE  # type of that service
-android.permission.RECEIVE_BOOT_COMPLETED          # render widgets after a restart (WorkManager as well)
-android.permission.WAKE_LOCK                       # WorkManager: finish background work
-io.github.hazymorning.ginko.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  # androidx.core: signature-only guard of receivers registered at runtime
+android.permission.RECEIVE_BOOT_COMPLETED          # re-render after reboot; WorkManager too
+android.permission.WAKE_LOCK                       # WorkManager
+io.github.hazymorning.ginko.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  # androidx.core guard for runtime-registered receivers
 EOF
 )"
 
-# Exported components: kind, class, the permission a caller needs, and the intent filters (items
-# sorted within a filter, filters sorted). Everything else in the manifest must stay unexported.
 expected_exported="$(expected <<'EOF'
 activity io.github.hazymorning.ginko.ui.MainActivity permission=- filters=action=android.intent.action.MAIN,category=android.intent.category.LAUNCHER
 activity io.github.hazymorning.ginko.widget.ConfigureActivity permission=- filters=action=android.appwidget.action.APPWIDGET_CONFIGURE
@@ -65,9 +52,7 @@ receiver androidx.profileinstaller.ProfileInstallReceiver permission=android.per
 EOF
 )"
 
-# The network security config, as decoded below: cleartext for a Home Assistant in the local
-# network (the app itself sends the token over plain http only to local addresses), the system's
-# and user-installed CAs for Home Assistant with its own CA. No pins, no bundled CAs.
+# Cleartext and user CAs for a self-hosted Home Assistant.
 expected_network_config="$(cat <<'EOF'
 network-security-config
   base-config cleartextTrafficPermitted=true
@@ -77,7 +62,7 @@ network-security-config
 EOF
 )"
 
-# Backup: templates and widget bindings only; settings (Home Assistant token, place) never.
+# Settings hold the Home Assistant token and are never backed up.
 expected_backup_rules="$(cat <<'EOF'
 data-extraction-rules
   cloud-backup disableIfNoEncryptionCapabilities=true
@@ -91,21 +76,19 @@ data-extraction-rules
 EOF
 )"
 
-# Hosts of URLs in the APK. The app's own code contacts only the first three, and github.com for
-# an update's APK, whose address comes from the release; Home Assistant and the hosts a template
-# is allowed are chosen by the user and appear in no file.
+# The app contacts only the first three, and github.com for update APKs.
 expected_hosts="$(expected <<'EOF'
-api.open-meteo.com             # weather forecast for the chosen place
-geocoding-api.open-meteo.com   # place search by name
-api.github.com                 # newest release, at start if allowed and on request
-appassets.androidplatform.net  # origin of the widget pages, answered inside the app (WebViewAssetLoader), never on the network
-github.com                     # Home Assistant sign-in client id and redirect (never loaded), font source in its license
-example.com                    # probe to find the default browser: resolved to an app, never loaded
-homeassistant.local            # example address in the settings
-www.google.com                 # weather widget: a tap opens the forecast for its place in the browser, as a web search
+api.open-meteo.com             # weather forecast
+geocoding-api.open-meteo.com   # place search
+api.github.com                 # update check
+appassets.androidplatform.net  # WebViewAssetLoader origin, never on the network
+github.com                     # Home Assistant client id, font license; never loaded
+example.com                    # default-browser probe, never loaded
+homeassistant.local            # settings placeholder
+www.google.com                 # weather widget tap: forecast web search
 schemas.android.com            # XML namespace
-www.apache.org                 # license texts of libraries
-openfontlicense.org            # license text of the bundled font
+www.apache.org                 # library licenses
+openfontlicense.org            # font license
 android.googlesource.com       # toolchain note in native androidx libraries
 developer.android.com          # link in a library's error message
 issuetracker.google.com        # link in a library's error message
@@ -115,11 +98,7 @@ youtrack.jetbrains.com         # link in a library's error message
 EOF
 )"
 
-# Analytics, advertising and crash reporting SDKs: class and package names, endpoints and file
-# names, searched case-insensitively. R8 renames most classes of a release build, so the search
-# covers class names, strings, the manifest and the names of all files in the APK ("all"), or,
-# where library code names the package only to probe for it, all but the strings ("code"):
-# OkHttp looks for the TLS provider com.google.android.gms.org.conscrypt by name.
+# name|scope|regex; "code" skips strings, as OkHttp probes for a gms class.
 trackers="$(cat <<'EOF'
 Firebase|all|com\.google\.firebase|firebase[a-z-]*\.googleapis\.com|firebaseio\.com|app-measurement\.com
 Google Analytics|all|com\.google\.android\.gms\.(analytics|measurement)|google-analytics\.com|analytics\.google\.com
@@ -149,7 +128,7 @@ ok() { printf '  ok    %s\n' "$1"; }
 note() { printf '        %s\n' "$1"; }
 section() { printf '\n== %s\n' "$1"; }
 
-# Decodes `aapt2 dump xmltree` into one line per element ("tag key=value ..."), indented by depth.
+# aapt2 xmltree as one "tag key=value ..." line per element.
 read -r -d '' xml_awk <<'AWK' || true
 function value_of(text) {
   if (text ~ /^"/) { text = substr(text, 2); sub(/" \(Raw: .*$/, "", text); sub(/"$/, "", text) }
@@ -173,9 +152,7 @@ function value_of(text) {
 END { if (line != "") print line }
 AWK
 
-# Facts of the manifest: "permission NAME", "application KEY=VALUE", "meta NAME=VALUE" and
-# "component EXPORTED KIND CLASS permission=P filters=F" (exported as declared; without the
-# attribute, components with intent filters count as exported, providers never).
+# Without android:exported, intent filters imply exported; providers never.
 read -r -d '' manifest_awk <<'AWK' || true
 function value_of(text) {
   if (text ~ /^"/) { text = substr(text, 2); sub(/" \(Raw: .*$/, "", text); sub(/"$/, "", text) }
@@ -248,7 +225,6 @@ awk "$manifest_awk" "$work/manifest.txt" > "$work/facts.txt"
 "$aapt2" dump resources "$apk" > "$work/resources.txt"
 "$aapt2" dump badging "$apk" > "$work/badging.txt" 2> /dev/null
 
-# The file of a resource reference such as @0x7f0e0002, for example res/8G.xml.
 resource_file() {
   awk -v id="${1#@}" '
     $1 == "resource" { found = ($2 == id); next }
@@ -356,7 +332,7 @@ for dex in "$work"/dex/classes*.dex; do
   sed -n "s/^  Class descriptor  : 'L\(.*\);'$/\1/p" "$work/dexdump.txt" | tr '/' '.' >> "$work/classes.txt"
   sed -n -e "/^  string\[[0-9]*\] - 'skipped (not printable)'$/d" \
     -e "s/^  string\[[0-9]*\] - '\(.*\)'$/\1/p" "$work/dexdump.txt" >> "$work/strings.txt"
-  # Strings dexdump does not print (not all ASCII) still hold readable runs.
+  # Printable runs catch strings dexdump skips as non-ASCII.
   LC_ALL=C grep -aoE '[[:print:]]{6,}' "$dex" >> "$work/runs.txt" || true
 done
 unzip -Z1 "$apk" > "$work/entries.txt"
@@ -376,7 +352,7 @@ done <<< "$trackers"
 
 section "URLs compiled into the app"
 url_pattern="https?://[A-Za-z0-9._~:/?#@!\$&'()*+,;=%-]+"
-# Compiled XML as namespace declarations and attribute values, so attribute names do not read as URLs.
+# Namespaces and decoded elements, so attribute names don't read as URLs.
 xml_text() {
   "$aapt2" dump xmltree --file "$1" "$apk" > "$work/entry.txt" 2> /dev/null || return 1
   grep '^ *N: ' "$work/entry.txt" || true
