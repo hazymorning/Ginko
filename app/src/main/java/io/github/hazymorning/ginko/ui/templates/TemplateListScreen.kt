@@ -163,7 +163,8 @@ fun TemplateListScreen(
                             canAddToHomeScreen = viewModel.canAddToHomeScreen,
                             padding = padding,
                             onOpen = onOpenEditor,
-                            onAction = { template, action ->
+                            onAction = { item, action ->
+                                val template = item.info
                                 when (action) {
                                     CardAction.ADD_TO_HOME -> viewModel.addToHomeScreen(template)
                                     CardAction.RENAME -> dialog = ListDialog.Rename(template)
@@ -171,6 +172,7 @@ fun TemplateListScreen(
                                     CardAction.SHARE -> viewModel.share(template)
                                     CardAction.PERMISSIONS -> dialog = ListDialog.Permissions(template.id)
                                     CardAction.RELOAD -> dialog = ListDialog.Reload(template)
+                                    CardAction.UPDATE -> item.newer?.let { dialog = ListDialog.Update(template, it) }
                                     CardAction.DELETE -> viewModel.delete(template)
                                 }
                             },
@@ -266,6 +268,18 @@ fun TemplateListScreen(
             )
         }
 
+        is ListDialog.Update -> {
+            ConfirmDialog(
+                text = stringResource(R.string.template_update_confirm, current.template.name),
+                confirm = stringResource(R.string.action_update),
+                onConfirm = {
+                    dialog = null
+                    viewModel.update(current.template, current.builtIn)
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
         is ListDialog.Permissions -> {
             val template = state?.items?.firstOrNull { it.info.id == current.templateId }?.info
             LaunchedEffect(template == null) { if (template == null) dialog = null }
@@ -290,10 +304,12 @@ private sealed interface ListDialog {
 
     data class Reload(val template: TemplateInfo) : ListDialog
 
+    data class Update(val template: TemplateInfo, val builtIn: BuiltInTemplate) : ListDialog
+
     data class Permissions(val templateId: String) : ListDialog
 }
 
-private enum class CardAction { ADD_TO_HOME, RENAME, DUPLICATE, SHARE, PERMISSIONS, RELOAD, DELETE }
+private enum class CardAction { ADD_TO_HOME, RENAME, DUPLICATE, SHARE, PERMISSIONS, RELOAD, UPDATE, DELETE }
 
 @Composable
 private fun Gallery(
@@ -301,7 +317,7 @@ private fun Gallery(
     canAddToHomeScreen: Boolean,
     padding: PaddingValues,
     onOpen: (String) -> Unit,
-    onAction: (TemplateInfo, CardAction) -> Unit,
+    onAction: (TemplateItem, CardAction) -> Unit,
 ) {
     TemplateGrid(padding, bottom = GALLERY_BOTTOM) {
         if (!state.hasWidgets) {
@@ -313,7 +329,11 @@ private fun Gallery(
             TemplateCard(
                 template = template,
                 previewSize = item.previewSize,
-                supportingText = usageText(item.widgetCount),
+                supportingText =
+                    listOfNotNull(
+                        usageText(item.widgetCount),
+                        stringResource(R.string.template_update_available).takeIf { item.newer != null },
+                    ).joinToString(" · "),
                 onClick = { onOpen(template.id) },
                 onLongClick = { menu = true },
                 onLongClickLabel = stringResource(R.string.template_actions),
@@ -321,10 +341,11 @@ private fun Gallery(
                 trailing = {
                     CardMenu(
                         template = template,
+                        updatable = item.newer != null,
                         canAddToHomeScreen = canAddToHomeScreen,
                         expanded = menu,
                         onExpandedChange = { menu = it },
-                        onAction = { onAction(template, it) },
+                        onAction = { onAction(item, it) },
                     )
                 },
             )
@@ -342,6 +363,7 @@ private fun usageText(widgetCount: Int): String = if (widgetCount == 0) {
 @Composable
 private fun CardMenu(
     template: TemplateInfo,
+    updatable: Boolean,
     canAddToHomeScreen: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -367,6 +389,7 @@ private fun CardMenu(
                     Triple(CardAction.PERMISSIONS, R.string.permissions_title, R.drawable.ic_shield),
                     Triple(CardAction.RELOAD, R.string.action_reload, R.drawable.ic_refresh)
                         .takeIf { template.sourceUrl != null },
+                    Triple(CardAction.UPDATE, R.string.action_update, R.drawable.ic_refresh).takeIf { updatable },
                     Triple(CardAction.DELETE, R.string.action_delete, R.drawable.ic_delete),
                 )
             for ((action, label, icon) in entries) {

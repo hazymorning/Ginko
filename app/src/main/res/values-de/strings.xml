@@ -59,6 +59,7 @@
     <string name="action_duplicate">Duplizieren</string>
     <string name="action_share">Als HTML-Datei teilen</string>
     <string name="action_reload">Neu laden</string>
+    <string name="action_update">Aktualisieren</string>
     <string name="action_delete">Löschen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_back">Zurück</string>
@@ -129,6 +130,9 @@
     <string name="first_widget_text_launcher">Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets › Ginko.</string>
     <string name="template_reload_confirm">„%1$s“ neu von der URL laden? Deine Änderungen an der Vorlage gehen verloren, und du musst alles außer Home Assistant erneut erlauben.</string>
     <string name="template_reloaded">„%1$s“ neu geladen</string>
+    <string name="template_update_available">Neue Version</string>
+    <string name="template_update_confirm">„%1$s“ auf die Version bringen, die mit der App kommt? Deine Änderungen an der Vorlage gehen verloren.</string>
+    <string name="template_updated">„%1$s“ ist auf dem neuesten Stand</string>
     <string name="template_share_title">Vorlage teilen</string>
     <string name="template_missing">Diese Vorlage gibt es nicht mehr.</string>
     <string name="template_add_to_home">Zum Startbildschirm hinzufügen</string>

@@ -60,6 +60,7 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="action_share">Share as HTML file</string>
     <string name="action_reload">Reload</string>
+    <string name="action_update">Update</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_back">Back</string>
@@ -130,6 +131,9 @@
     <string name="first_widget_text_launcher">Touch and hold an empty space on your home screen, then choose Widgets › Ginko.</string>
     <string name="template_reload_confirm">Reload “%1$s” from its URL? Your changes to the template will be lost, and you’ll need to allow everything except Home Assistant again.</string>
     <string name="template_reloaded">“%1$s” reloaded</string>
+    <string name="template_update_available">New version</string>
+    <string name="template_update_confirm">Update “%1$s” to the version that comes with the app? Your changes to the template will be lost.</string>
+    <string name="template_updated">“%1$s” is up to date</string>
     <string name="template_share_title">Share template</string>
     <string name="template_missing">This template no longer exists.</string>
     <string name="template_add_to_home">Add to home screen</string>

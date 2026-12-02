@@ -43,7 +43,12 @@ sealed interface TemplateListEvent {
     data class Deleted(val info: TemplateInfo, val source: String) : TemplateListEvent
 }
 
-data class TemplateItem(val info: TemplateInfo, val widgetCount: Int, val previewSize: WidgetSize)
+data class TemplateItem(
+    val info: TemplateInfo,
+    val widgetCount: Int,
+    val previewSize: WidgetSize,
+    val newer: BuiltInTemplate? = null,
+)
 
 data class TemplateListState(val items: List<TemplateItem>, val hasWidgets: Boolean)
 
@@ -70,7 +75,7 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
                                     manager.getAppWidgetOptions(it),
                                 ).firstOrNull()
                         }
-                    TemplateItem(info, widgetIds.size, size ?: DEFAULT_PREVIEW_SIZE)
+                    TemplateItem(info, widgetIds.size, size ?: DEFAULT_PREVIEW_SIZE, graph.templates.newerBuiltIn(info))
                 }
             TemplateListState(items, hasWidgets = widgetsByTemplate.isNotEmpty())
         }.flowOn(Dispatchers.Default)
@@ -130,6 +135,17 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
                 is ImportResult.Failed -> events.send(TemplateListEvent.Message(importErrorText(result.error)))
             }
             importing = false
+        }
+    }
+
+    fun update(template: TemplateInfo, builtIn: BuiltInTemplate) {
+        viewModelScope.launch {
+            graph.scope
+                .launch {
+                    val source = graph.templates.updateToBuiltIn(template.id, builtIn)
+                    graph.templateChanged(template.id, source)
+                }.join()
+            events.send(TemplateListEvent.Message(application.getString(R.string.template_updated, template.name)))
         }
     }
 
