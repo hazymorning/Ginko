@@ -12,8 +12,8 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: var(--rest);
-  --on-control: var(--sys-primary);
+  --control: var(--sys-primary-container);
+  --on-control: var(--sys-on-primary-container);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
@@ -112,6 +112,7 @@ body {
   [data-layout="column"] .date { text-align: center; font-size: var(--label); }
   [data-layout="column"] .info { align-items: center; gap: 8px; font-size: var(--label); }
   [data-layout="column"] .info .icon, [data-layout="column"] .info .ring { font-size: 16px; }
+  [data-layout="column"] .info li { gap: 4px; }
   [data-layout="square"] { grid-template: "date" auto "time" minmax(0, 1fr) "apps" auto / 1fr; gap: 8px; }
   [data-layout="wide"] { grid-template: "date info" auto "time info" minmax(0, 1fr) "apps apps" auto / minmax(0, 1fr) auto; gap: 8px 16px; }
   [data-layout="wide"] .info { align-self: center; }
@@ -309,10 +310,10 @@ if (info) {
 }
 
 const apps = document.getElementById('apps');
-const room = { dock: 2, square: 3, tall: 3 }[layout];
+const room = { dock: 2, square: 3, tall: 3 }[layout] ?? (WC === 3 && (layout === 'large' || layout === 'poster') ? 3 : 0);
 if (apps && room) [...apps.children].slice(room).forEach((button) => button.remove());
 if (apps) {
-  const tint = tintOf('--sys-primary');
+  const tint = tintOf('--sys-on-primary-container');
   for (const button of apps.children) {
     const action = button.dataset.action || '';
     const target = action.startsWith('app:') ? action.slice(4).trim() : '';
