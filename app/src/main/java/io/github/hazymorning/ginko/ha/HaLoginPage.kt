@@ -4,15 +4,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/**
- * The sign-in page of Home Assistant (`/auth/authorize`) for this app.
- * https://developers.home-assistant.io/docs/auth_api/#authorize
- *
- * Home Assistant identifies apps by a URL (IndieAuth), names it on its login page ("You are about
- * to give … access") and accepts a redirect address on the same host without loading anything from
- * it. The project page makes that notice recognizable. The login screen catches the navigation to
- * the redirect address and reads the code there, so the address itself is never loaded.
- */
+/** IndieAuth: the redirect shares the client_id host and is never loaded. */
 object HaLoginPage {
     const val CLIENT_ID = "https://github.com/hazymorning/Ginko"
     const val REDIRECT_URI = "https://github.com/hazymorning/Ginko/ha-login"
@@ -28,7 +20,7 @@ object HaLoginPage {
         .addQueryParameter("state", state)
         .build()
 
-    /** Home Assistant serves everything from the root; a pasted address of a dashboard keeps only that. */
+    /** HA only serves from the root, so pasted dashboard paths are dropped. */
     fun root(url: HttpUrl): HttpUrl = url
         .newBuilder()
         .encodedPath("/")
@@ -39,11 +31,9 @@ object HaLoginPage {
     sealed interface Result {
         data class Code(val code: String) : Result
 
-        /** Left without a code, declined, or a state that does not belong to this sign-in. */
         data object Cancelled : Result
     }
 
-    /** The outcome for a navigation to the redirect address; null for any other address. */
     fun resultOf(url: String, state: String): Result? {
         val target = url.toHttpUrlOrNull() ?: return null
         if (target.scheme != redirect.scheme || target.host != redirect.host ||

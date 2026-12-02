@@ -31,7 +31,7 @@ sealed interface UpdateState {
 
     data object Newest : UpdateState
 
-    /** [url] is the APK's download address; [size] is 0 where GitHub does not say. */
+    /** [size] is 0 when GitHub does not say. */
     data class Available(val version: String, val url: String, val size: Long = 0) : UpdateState
 
     /** [progress] runs from 0 to 1. */
@@ -40,15 +40,10 @@ sealed interface UpdateState {
     data object Failed : UpdateState
 }
 
-/** A snackbar about Ginko [version], with [action] as its button: Install, or Try again. */
 class UpdateMessage(@StringRes val text: Int, val version: String, val action: UpdateAction? = null)
 
 class UpdateAction(@StringRes val label: Int, val run: () -> Unit)
 
-/**
- * Ginko's own updates, from its GitHub releases. Never in the background: only when asked in
- * Settings, and once at the app's start if turned on.
- */
 class UpdateController(
     private val http: OkHttpClient,
     private val current: String,
@@ -63,18 +58,12 @@ class UpdateController(
     private val inFront = MutableStateFlow(false)
     private val _messages = MutableStateFlow<List<UpdateMessage>>(emptyList())
 
-    /** Oldest first. Each stays until [seen], so one cut short by a rotation shows again. */
     val messages: StateFlow<List<UpdateMessage>> = _messages.asStateFlow()
 
     private val checkedAtStart = AtomicBoolean(false)
 
-    // Lets a second tap open the installer without downloading again.
     @Volatile private var downloaded: Pair<String, File>? = null
 
-    /**
-     * Whether one of Ginko's screens is in front. Messages show only then: unread ones go when it
-     * leaves, or they would show hours later with a Try again that replays an old attempt.
-     */
     fun setInFront(front: Boolean) = synchronized(this) {
         inFront.value = front
         if (!front) _messages.value = emptyList()
@@ -82,10 +71,6 @@ class UpdateController(
 
     fun seen(message: UpdateMessage) = _messages.update { it - message }
 
-    /**
-     * Once per run of the app. A download a previous run left behind is deleted then: it is
-     * installed by now, or was not wanted.
-     */
     fun checkAtStart(enabled: suspend () -> Boolean) {
         if (!checkedAtStart.compareAndSet(false, true)) return
         scope.launch {
@@ -125,7 +110,6 @@ class UpdateController(
             if (apk == null) {
                 show(R.string.update_not_downloaded, update.version, retry(update))
             } else if (!withContext(Dispatchers.IO) { isOurs(apk) }) {
-                // Another app's name or another key: Android would install it beside Ginko, or refuse it.
                 downloaded = null
                 withContext(Dispatchers.IO) { folder.deleteRecursively() }
                 show(R.string.update_not_ours, update.version)
@@ -140,7 +124,7 @@ class UpdateController(
         }
     }
 
-    /** Opens Android's confirmation once Ginko is in front, where Android lets it start an activity. */
+    /** Android blocks activity starts from the background. */
     fun confirm(version: String, open: () -> Boolean) {
         scope.launch {
             inFront.first { it }
@@ -174,13 +158,11 @@ class UpdateController(
             }
             File(folder, "ginko.apk").also { if (!part.renameTo(it)) throw IOException("The update could not be kept") }
         } catch (e: IOException) {
-            // Part of an APK is of no use: another try starts over.
             folder.deleteRecursively()
             throw e
         }
     }
 
-    /** Writes [body] to [file], telling the progress; returns the number of bytes. */
     private fun CoroutineScope.save(body: ResponseBody, file: File, update: UpdateState.Available): Long {
         val total = body.contentLength().takeIf { it > 0 } ?: update.size
         var done = 0L
@@ -216,7 +198,6 @@ class UpdateController(
             } catch (_: SerializationException) {
                 UpdateState.Failed
             }
-        // A download started meanwhile keeps its state, so its button stays disabled.
         _state.update { if (it is UpdateState.Downloading) it else found }
         return found
     }
@@ -243,13 +224,12 @@ class UpdateController(
     private data class Asset(val name: String, @SerialName("browser_download_url") val url: String, val size: Long = 0)
 
     private companion object {
-        // Releases are published as regular releases, so the latest is the newest.
         const val LATEST = "https://api.github.com/repos/hazymorning/Ginko/releases/latest"
 
-        // Asset downloads start here; GitHub redirects them to its file host.
+        // GitHub redirects these to its file host.
         val RELEASE_PATH = listOf("hazymorning", "Ginko", "releases", "download")
 
-        // Compares the parsed path, with dot segments resolved, not the URL text.
+        // Compares parsed segments, so "../" cannot escape the prefix.
         fun isRelease(url: String): Boolean {
             val parsed = url.toHttpUrlOrNull() ?: return false
             return parsed.isHttps &&
@@ -257,7 +237,6 @@ class UpdateController(
                 parsed.pathSegments.take(RELEASE_PATH.size) == RELEASE_PATH
         }
 
-        /** Far over the size of Ginko's APK: what is larger is not Ginko. */
         const val MAX_BYTES = 64L * 1024 * 1024
         const val BUFFER_BYTES = 64 * 1024
         const val PROGRESS_STEP = 0.02f
@@ -266,7 +245,6 @@ class UpdateController(
     }
 }
 
-/** Numeric SemVer precedence: 0.10.0 comes after 0.9.0. A version of another form is never newer. */
 internal fun isNewer(candidate: String, current: String): Boolean {
     val new = numbers(candidate) ?: return false
     val old = numbers(current) ?: return false

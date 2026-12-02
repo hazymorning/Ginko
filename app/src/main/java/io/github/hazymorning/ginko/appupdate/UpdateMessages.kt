@@ -11,10 +11,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.ginko.graph
 
-/**
- * Shows the messages about updates on [host], one at a time; while a screen without this is open,
- * they wait. Install and Try again stay long enough to read and decide.
- */
 @Composable
 fun UpdateMessages(host: SnackbarHostState) {
     val updates = LocalContext.current.graph.updates

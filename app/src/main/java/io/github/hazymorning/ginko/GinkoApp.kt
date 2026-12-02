@@ -55,25 +55,21 @@ open class GinkoApp : Application() {
     lateinit var graph: AppGraph
         private set
 
-    /** Night mode and system colors the widgets were last rendered with; a change re-renders them. */
     private var theme = ""
 
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
-        // Before anything else enqueues work: see PendingWorkKeeper for the loop it prevents.
+        // Must run before anything enqueues work; see PendingWorkKeeper.
         PendingWorkKeeper.schedule(this)
         theme = themeFingerprint()
         val graph = graph
-        // Widgets of templates an app update changed render again, even without another trigger.
+        // Re-render widgets whose templates an app update changed.
         graph.scope.launch { graph.renderWidgetsUsing(graph.templatesPrepared.await()) }
-        // In front while any of the app's activities is started; widget renders and the live service
-        // never count, so updates are not looked for in the background.
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     graph.updates.setInFront(true)
-                    // Acts on the first call only: the app's start, not a return to it.
                     graph.updates.checkAtStart { graph.settings.current().lookForUpdates }
                 }
 
@@ -82,8 +78,6 @@ open class GinkoApp : Application() {
         )
     }
 
-    // A new wallpaper or theme brings new system colors, and night mode changes widgets drawn in one
-    // theme only; widgets follow right away while the process runs (otherwise at their next render).
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         val current = themeFingerprint()
@@ -98,9 +92,7 @@ open class GinkoApp : Application() {
             SystemColors.cssVariables(this, dark = false) + SystemColors.cssVariables(this, dark = true)
 }
 
-/** The app's long-lived objects, created once per process, and the steps that change several of them. */
 class AppGraph(private val context: Context) {
-    /** Work that must outlive the caller, such as a render other callers wait for. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val http: OkHttpClient =
         OkHttpClient
@@ -120,10 +112,7 @@ class AppGraph(private val context: Context) {
         }
     val settings = SettingsStore(context)
 
-    /**
-     * No redirects, so the token never follows a redirect to another server; over plain http only
-     * addresses in the local network (see HaHttp).
-     */
+    /** No redirects: the token must not follow one to another server. */
     private val homeAssistantHttp = HaHttp(http.newBuilder().followRedirects(false).build())
     val homeAssistant = HomeAssistant(settings, homeAssistantHttp, localNetwork, scope)
     val homeAssistantDiscovery = HaDiscovery(context)
@@ -136,7 +125,6 @@ class AppGraph(private val context: Context) {
     val widgetData = WidgetDataSource(context, settings, weather, calendar)
     val placeSearch = PlaceSearch(http)
 
-    /** [TemplateRepository.prepare] at process start; renders wait for it. */
     val templatesPrepared: Deferred<List<String>> = scope.async { templates.prepare() }
     val previews = TemplatePreviews(context, templates, templatesPrepared, homeAssistant, renderer, widgetData)
     val importer = TemplateImporter(context.contentResolver, http.newBuilder().followSslRedirects(false).build())
@@ -163,10 +151,7 @@ class AppGraph(private val context: Context) {
         )
     private val apkInstaller = ApkInstaller(context)
 
-    /**
-     * Without the call timeout: an APK takes longer than a forecast on a slow connection, and the read
-     * timeout still ends a stalled download. No redirect from https to http on the way to the APK.
-     */
+    /** No call timeout for large APKs; no https-to-http redirects. */
     val updates =
         UpdateController(
             http.newBuilder().callTimeout(Duration.ZERO).followSslRedirects(false).build(),
@@ -177,23 +162,17 @@ class AppGraph(private val context: Context) {
             apkInstaller::install,
         )
 
-    /** Allows [permissions] for a template; its widgets render with them right away. */
     suspend fun grant(templateId: String, permissions: Set<String>) {
         templates.grant(templateId, permissions)
         renderWidgetsUsing(setOf(templateId))
     }
 
-    /** Takes [permissions] back from a template; its widgets render without them right away. */
     suspend fun revoke(templateId: String, permissions: Set<String>) {
         templates.revoke(templateId, permissions)
         renderWidgetsUsing(setOf(templateId))
     }
 
-    /**
-     * Renders the widgets showing a template again after its [source] changed, or after it was deleted
-     * (null), and returns how many there are. Called from a visible screen, so the live service may
-     * start right away if one of them now needs it, which Android does not allow from the background.
-     */
+    /** Call while visible: the live service cannot start in the background. */
     suspend fun templateChanged(templateId: String, source: String?): Int {
         val widgetIds = widgets.idsUsing(templateId)
         if (widgetIds.isEmpty()) return 0
@@ -203,7 +182,6 @@ class AppGraph(private val context: Context) {
         return widgetIds.size
     }
 
-    /** Renders the widgets showing one of [templateIds] again, even if nothing else changed. */
     suspend fun renderWidgetsUsing(templateIds: Collection<String>) {
         val widgetIds = widgets.records().filterValues { it.templateId in templateIds }.keys
         if (widgetIds.isNotEmpty()) RenderWorker.enqueue(context, widgetIds.toIntArray(), force = true)
@@ -211,7 +189,6 @@ class AppGraph(private val context: Context) {
 
     private var startedScreens = 0
 
-    /** Render sessions are kept while one of the app's screens is in the foreground, where previews render. */
     fun trackScreen(lifecycle: Lifecycle) {
         lifecycle.addObserver(
             object : DefaultLifecycleObserver {

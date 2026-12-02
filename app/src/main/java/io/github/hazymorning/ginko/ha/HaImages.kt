@@ -9,28 +9,18 @@ sealed interface HaImage {
     data class Unavailable(val code: Int, val reason: String) : HaImage
 }
 
-/**
- * Images from Home Assistant for templates (`/ha/<path>`). Only responses of type image reach the
- * page, so the token does not make other Home Assistant data readable to templates.
- */
+/** Serves images only, so templates cannot read other HA data. */
 class HaImages(private val client: HaClient, private val connection: () -> HaConnection?) {
-    /** Recent images by path, so the sizes and themes of one update share one download. */
     private val recent = ConcurrentHashMap<String, Pair<Long, HaImage.Image>>()
 
-    /** Until then images fail at once: Home Assistant did not answer a moment ago (away from home). */
     @Volatile
     private var pausedUntil = 0L
 
-    /**
-     * The last good copy of each image, shown when Home Assistant cannot deliver it right now (on
-     * mobile data, through a slow VPN), so icons do not turn into errors.
-     */
     private val lastGood =
         object : LruCache<String, HaImage.Image>(LAST_GOOD_BYTES) {
             override fun sizeOf(key: String, value: HaImage.Image): Int = value.bytes.size
         }
 
-    /** Fetches `/ha/<path>`; blocking, called on the WebView's loader thread. */
     fun fetch(pathAndQuery: String): HaImage {
         val connection =
             connection() ?: return HaImage.Unavailable(SERVICE_UNAVAILABLE, "Home Assistant not configured")
@@ -67,8 +57,7 @@ class HaImages(private val client: HaClient, private val connection: () -> HaCon
                 fetched.value.use { response ->
                     val type = response.body.contentType()
                     when {
-                        // A fixed answer: WebResourceResponse rejects 3xx codes and non-ASCII reasons,
-                        // and the redirect is not followed on purpose (the token stays on this server).
+                        // WebResourceResponse rejects 3xx codes and non-ASCII reason phrases.
                         !response.isSuccessful -> HaImage.Unavailable(BAD_GATEWAY, "Home Assistant unavailable")
 
                         type?.type != "image" -> HaImage.Unavailable(UNSUPPORTED_MEDIA_TYPE, "Not an image")
@@ -84,7 +73,7 @@ class HaImages(private val client: HaClient, private val connection: () -> HaCon
         const val SERVICE_UNAVAILABLE = 503
         const val UNSUPPORTED_MEDIA_TYPE = 415
 
-        /** Long enough for all sizes and themes of one update, short enough for camera pictures. */
+        /** Spans one update's sizes and themes but keeps camera images fresh. */
         const val CACHE_MILLIS = 10_000L
         const val MAX_CACHED_BYTES = 2 * 1024 * 1024
         const val PAUSE_MILLIS = 30_000L

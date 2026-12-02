@@ -5,17 +5,11 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Android 17 blocks traffic to the local network for apps targeting API 37 unless they hold
- * ACCESS_LOCAL_NETWORK. Home Assistant usually runs in the local network, so requests to it are
- * checked first and fail with a clear error instead of an opaque socket error.
- * https://developer.android.com/privacy-and-security/local-network-permission
- */
+/** Android 17 blocks local traffic without ACCESS_LOCAL_NETWORK. */
 class LocalNetwork(private val enforced: Boolean, private val permitted: () -> Boolean) {
-    /** Recent answers of [isLocal] by host, with the time they were found. */
     private val local = ConcurrentHashMap<String, Pair<Long, Boolean>>()
 
-    /** Blocking: may resolve [host] (at most once a minute per host). */
+    /** Blocking: may resolve [host]. */
     fun isBlocked(host: String): Boolean = enforced && !permitted() && isLocalRemembered(host)
 
     private fun isLocalRemembered(host: String): Boolean {
@@ -24,7 +18,6 @@ class LocalNetwork(private val enforced: Boolean, private val permitted: () -> B
         return isLocal(host).also { local[host] = now to it }
     }
 
-    /** Whether the local network may be searched, for example for Home Assistant announcements. */
     fun searchAllowed(): Boolean = !enforced || permitted()
 
     companion object {
@@ -32,7 +25,7 @@ class LocalNetwork(private val enforced: Boolean, private val permitted: () -> B
         private const val UNIQUE_LOCAL_PREFIX = 0xFC
         private const val UNIQUE_LOCAL_MASK = 0xFE
 
-        /** Blocking: may resolve [host]. ".local" names need mDNS, which itself is local traffic. */
+        /** Blocking: may resolve [host]. */
         fun isLocal(host: String): Boolean {
             if (host.endsWith(".local", ignoreCase = true)) return true
             val addresses =
@@ -44,11 +37,10 @@ class LocalNetwork(private val enforced: Boolean, private val permitted: () -> B
             return addresses.any(::isLocalAddress)
         }
 
-        /** Private IPv4 ranges, link-local addresses and IPv6 unique local addresses; no lookup. */
         fun isLocalAddress(address: InetAddress): Boolean =
             address.isSiteLocalAddress || address.isLinkLocalAddress || isUniqueLocal(address)
 
-        /** IPv6 unique local addresses (fc00::/7) are the IPv6 counterpart of private IPv4 ranges. */
+        /** fc00::/7, which isSiteLocalAddress does not cover. */
         private fun isUniqueLocal(address: InetAddress): Boolean =
             address is Inet6Address && (address.address[0].toInt() and UNIQUE_LOCAL_MASK) == UNIQUE_LOCAL_PREFIX
     }

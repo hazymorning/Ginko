@@ -10,10 +10,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * Encrypts the Home Assistant token with an AES-GCM key that never leaves the Android Keystore.
- * (androidx.security:security-crypto is deprecated, so the Keystore is used directly.)
- */
+/** Uses the Keystore directly; androidx security-crypto is deprecated. */
 object TokenCipher {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "home-assistant-token"
@@ -22,7 +19,6 @@ object TokenCipher {
     private const val TAG_BITS = 128
     private const val IV_BYTES = 12
 
-    /** Returns Base64 of IV followed by ciphertext. */
     fun encrypt(token: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -30,10 +26,7 @@ object TokenCipher {
         return Base64.encodeToString(sealed, Base64.NO_WRAP)
     }
 
-    /**
-     * Returns the token, or null if it cannot be decrypted, for example after the app data moved
-     * to another device whose keystore does not have the key. The token must then be entered again.
-     */
+    /** Null if the key is gone, as after a restore on another device. */
     fun decrypt(encrypted: String): String? = try {
         val sealed = Base64.decode(encrypted, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)

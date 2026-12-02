@@ -12,17 +12,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** A Home Assistant instance that announced itself in the local network. */
 data class DiscoveredServer(val name: String, val url: String)
 
-/**
- * Finds Home Assistant in the local network through its zeroconf announcement
- * (`_home-assistant._tcp`, https://www.home-assistant.io/integrations/zeroconf/).
- */
 class HaDiscovery(context: Context) {
     private val nsd = context.getSystemService(NsdManager::class.java)
 
-    /** The servers found so far, sorted by name; the search runs while the flow is collected. */
     fun servers(): Flow<List<DiscoveredServer>> = callbackFlow {
         val found = ConcurrentHashMap<String, DiscoveredServer>()
 
@@ -49,7 +43,6 @@ class HaDiscovery(context: Context) {
                     close(DiscoveryFailed(errorCode))
                 }
 
-                // Stopping is driven by the collector going away; nothing is left to clean up here.
                 override fun onDiscoveryStopped(serviceType: String) = Unit
 
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
@@ -61,7 +54,7 @@ class HaDiscovery(context: Context) {
         }
     }
 
-    /** False if the system had already dropped [listener] after a failed start. */
+    /** False if NSD already dropped [listener] after a failed start. */
     private fun stop(listener: NsdManager.DiscoveryListener): Boolean = try {
         nsd.stopServiceDiscovery(listener)
         true
@@ -69,16 +62,13 @@ class HaDiscovery(context: Context) {
         false
     }
 
-    /** Android refused to start the search, for example without the local network permission. */
     class DiscoveryFailed(val errorCode: Int) : Exception("discovery failed: $errorCode")
 
-    /** Looks up address, port and TXT record of each found service. */
     private class Resolver(
         private val nsd: NsdManager,
         private val onResolved: (serviceName: String, server: DiscoveredServer) -> Unit,
     ) {
-        // Guards everything below. Services can still be found after stop() until the system
-        // confirms that discovery stopped; they must not register anything that stays behind.
+        // Services can still be found after stop(); they must not register.
         private val lock = Any()
         private var stopped = false
         private val callbacks = HashMap<String, NsdManager.ServiceInfoCallback>()
@@ -126,7 +116,6 @@ class HaDiscovery(context: Context) {
                             ?.let { onResolved(service.serviceName, it) }
                     }
 
-                    // Losing the service is reported to the discovery listener as well.
                     override fun onServiceLost() = Unit
 
                     override fun onServiceInfoCallbackUnregistered() = Unit
@@ -138,7 +127,6 @@ class HaDiscovery(context: Context) {
             }
         }
 
-        /** False if the registration of [callback] had failed, so there is nothing to unregister. */
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         private fun unfollow(callback: NsdManager.ServiceInfoCallback): Boolean = try {
             nsd.unregisterServiceInfoCallback(callback)
@@ -147,8 +135,7 @@ class HaDiscovery(context: Context) {
             false
         }
 
-        // resolveService and NsdServiceInfo.host are deprecated from API 34, where follow() is used;
-        // below API 34 they are the only way to resolve a service. One resolution runs at a time.
+        // Before API 34, NSD resolves only one service at a time.
         @Suppress("DEPRECATION")
         private fun resolveNext() {
             val next =
@@ -179,10 +166,6 @@ class HaDiscovery(context: Context) {
     }
 }
 
-/**
- * The server from a zeroconf announcement: the URL Home Assistant names for its local network
- * first, otherwise its announced IPv4 address and port. Null if neither is usable.
- */
 internal fun discoveredServer(
     serviceName: String,
     attributes: Map<String, String>,

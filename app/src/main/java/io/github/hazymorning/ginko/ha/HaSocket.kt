@@ -23,11 +23,6 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
-/**
- * One authenticated connection to the Home Assistant WebSocket API (/api/websocket). Commands get
- * increasing ids; results and pongs complete the matching request, events go to subscriptions.
- * https://developers.home-assistant.io/docs/api/websocket
- */
 class HaSocket private constructor(
     private val socket: WebSocket,
     incoming: ReceiveChannel<JsonObject>,
@@ -37,16 +32,13 @@ class HaSocket private constructor(
     private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
     private val subscriptions = ConcurrentHashMap<Int, (JsonObject) -> Unit>()
 
-    /** Completes when the connection ends, for whatever reason. */
     val closed = CompletableDeferred<Unit>()
 
     init {
         scope.launch {
             try {
-                // A failed connection closes the channel with a cause; both end the loop the same way.
                 while (true) dispatch(incoming.receiveCatching().getOrNull() ?: break)
             } finally {
-                // Also reached when the owner's scope is cancelled: the connection must not outlive it.
                 socket.cancel()
                 pending.values.forEach { it.completeExceptionally(HaSocketException("connection closed")) }
                 closed.complete(Unit)
@@ -54,22 +46,18 @@ class HaSocket private constructor(
         }
     }
 
-    /** Sends a command and returns its result message, or throws [HaSocketException]. */
     suspend fun request(type: String, fields: Map<String, JsonElement> = emptyMap()): JsonObject =
         send(type, fields, onEvent = null)
 
-    /** Starts a subscription; [onEvent] receives each event's payload. */
     suspend fun subscribe(type: String, fields: Map<String, JsonElement>, onEvent: (JsonObject) -> Unit): JsonObject =
         send(type, fields, onEvent)
 
-    /** Like [request], but null when the connection fails or Home Assistant refuses the command. */
     suspend fun requestOrNull(type: String, fields: Map<String, JsonElement> = emptyMap()): JsonObject? = try {
         request(type, fields)
     } catch (_: HaSocketException) {
         null
     }
 
-    /** Whether the server still answers. */
     suspend fun ping(): Boolean = try {
         request("ping")
         true
@@ -115,10 +103,8 @@ class HaSocket private constructor(
         }
     }
 
-    /** The connection failed, closed or did not answer in time. */
     open class HaSocketException(message: String) : IOException(message)
 
-    /** Home Assistant answered a command with an error; the connection itself is fine. */
     class HaCommandException(message: String) : HaSocketException(message)
 
     companion object {
@@ -127,7 +113,6 @@ class HaSocket private constructor(
         private val REQUEST_TIMEOUT = 15.seconds
         private val JSON = Json { ignoreUnknownKeys = true }
 
-        /** Connects and authenticates. The connection's reader runs in [scope]. */
         suspend fun open(
             http: HaHttp,
             localNetwork: LocalNetwork,
@@ -172,8 +157,6 @@ class HaSocket private constructor(
             } catch (_: TimeoutCancellationException) {
                 HaResult.Failed(HaError.Unreachable("timeout"))
             } finally {
-                // Failed, rejected or cancelled while waiting (screen off, new settings): without
-                // this the socket could still authenticate and stay open, answering pings.
                 if (!handedOver) socket.cancel()
             }
         }
@@ -193,14 +176,12 @@ class HaSocket private constructor(
                     try {
                         JSON.parseToJsonElement(text) as? JsonObject
                     } catch (_: SerializationException) {
-                        // Not a Home Assistant message; nothing to route.
                         null
                     }
                 message?.let { incoming.trySend(it) }
             }
 
-            // OkHttp does not answer a close from the server by itself; without this the
-            // connection would linger until it times out.
+            // OkHttp does not answer a server's close on its own.
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(NORMAL_CLOSURE, null)
             }
@@ -210,8 +191,6 @@ class HaSocket private constructor(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                // The cause can carry the URL but never the token, which only travels in a message.
-                // A refused plain http connection stays recognizable, for its own message.
                 incoming.close(t.plainHttpRefusal() ?: HaSocketException(t.message ?: t.javaClass.simpleName))
             }
         }

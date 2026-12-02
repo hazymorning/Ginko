@@ -9,7 +9,6 @@ import android.content.pm.PackageInstaller
 import androidx.core.content.IntentCompat
 import io.github.hazymorning.ginko.graph
 
-/** Android's answer to an update's install session: its confirmation to show, or that it did not install. */
 class UpdateResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val version = intent.getStringExtra(VERSION) ?: return
@@ -28,7 +27,7 @@ class UpdateResultReceiver : BroadcastReceiver() {
                 }
             }
 
-            // Success replaces Ginko and ends this run; an abort is the person's No in Android's dialog.
+            // Success ends this process; aborted means the user declined.
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
 
             else -> updates.notInstalled(version)
@@ -42,7 +41,7 @@ class UpdateResultReceiver : BroadcastReceiver() {
             context,
             session,
             Intent(context, UpdateResultReceiver::class.java).putExtra(VERSION, version),
-            // Mutable: Android adds the status and its confirmation to it.
+            // Mutable: the installer adds the status and confirmation intent.
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
     }

@@ -18,15 +18,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Upcoming events from the phone's calendars, for templates with the calendar permission. */
 class CalendarEvents(private val context: Context) {
     fun accessGranted(): Boolean =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    /**
-     * The events of the visible calendars from [now] to [DAYS] days later that have not ended,
-     * without cancelled ones and invitations the user declined; null without calendar access.
-     */
     suspend fun upcoming(now: ZonedDateTime): JsonArray? = withContext(Dispatchers.IO) {
         if (!accessGranted()) return@withContext null
         val begin = now.toInstant().toEpochMilli()
@@ -53,7 +48,6 @@ class CalendarEvents(private val context: Context) {
                 }
             }
         } catch (_: SecurityException) {
-            // Access was withdrawn in the system settings since the check above.
             return@withContext null
         }
         toJson(events, now)
@@ -73,7 +67,7 @@ class CalendarEvents(private val context: Context) {
                         buildJsonObject {
                             put("id", event.id)
                             put("title", event.title ?: untitled)
-                            // All-day events are dates (end exclusive), as the calendar stores them in UTC.
+                            // All-day events are UTC dates with an exclusive end.
                             put("start", if (event.allDay) utcDate(event.begin).toString() else local(event.begin, now))
                             put("end", if (event.allDay) utcDate(event.end).toString() else local(event.end, now))
                             put("allDay", event.allDay)

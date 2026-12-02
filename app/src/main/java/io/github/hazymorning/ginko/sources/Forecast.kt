@@ -2,14 +2,11 @@ package io.github.hazymorning.ginko.sources
 
 import kotlinx.serialization.Serializable
 
-/**
- * A downloaded forecast as the app keeps it. Times are local to the place, without offset, as
- * Open-Meteo returns them ("2026-11-28T19:00"); [utcOffsetSeconds] turns them into instants.
- */
+/** Times are place-local without offset, as Open-Meteo sends them. */
 @Serializable
 data class Forecast(
     val place: Place,
-    /** When it was downloaded, in epoch milliseconds. */
+    /** Epoch milliseconds. */
     val fetchedAt: Long,
     val utcOffsetSeconds: Int,
     val current: Current,

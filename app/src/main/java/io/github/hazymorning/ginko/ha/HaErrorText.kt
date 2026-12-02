@@ -3,7 +3,6 @@ package io.github.hazymorning.ginko.ha
 import android.content.Context
 import io.github.hazymorning.ginko.R
 
-/** User-facing description of a Home Assistant error; never contains the token. */
 object HaErrorText {
     fun of(context: Context, error: HaError): String = when (error) {
         is HaError.Unreachable -> context.getString(R.string.ha_error_unreachable, error.detail)

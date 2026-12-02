@@ -28,16 +28,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/**
- * Made-up data for the gallery, so a template shows what it looks like before the user has chosen
- * a place, allowed the calendar or connected Home Assistant. Widgets on the home screen never get it.
- */
 class SampleData(private val context: Context) {
     class Filled(val data: WidgetData, val sample: Boolean)
 
-    /** [data], with samples for what the template uses but the user has not set up. */
     fun fillIn(features: TemplateFeatures, data: WidgetData, now: ZonedDateTime): Filled {
-        // A place without a forecast is a failed download, not a missing setup: that stays as it is.
         val noPlace = features.usesLocation && data.location == JsonNull
         val noCalendar = features.usesCalendar && data.events == JsonNull
         if (!noPlace && !noCalendar) return Filled(data, sample = false)
@@ -50,12 +44,6 @@ class SampleData(private val context: Context) {
         return Filled(filled, sample = true)
     }
 
-    /**
-     * The built-in Smart Home template, or a copy with its data part unchanged, with made-up rooms
-     * in place of what Home Assistant would render; null for any other template, since only the
-     * template knows what its code renders. The whole data part is replaced: the Jinja code ends
-     * before the closing brackets of the JSON it writes.
-     */
     suspend fun smartHome(source: String, now: ZonedDateTime): HaDocument? {
         val data = DATA_PART.find(source)?.groups?.get(1) ?: return null
         if (data.value != builtInDataPart()) return null
@@ -168,7 +156,6 @@ class SampleData(private val context: Context) {
         put("calendar", calendar)
     }
 
-    /** What the Jinja code of the built-in Smart Home template renders, for a small flat. */
     private fun smartHomeJson(now: ZonedDateTime): JsonObject = buildJsonObject {
         put("time", iso(now))
         putJsonArray("rooms") {
@@ -224,26 +211,24 @@ class SampleData(private val context: Context) {
     private class Day(val code: Int, val min: Double, val max: Double, val rain: Int)
 
     private companion object {
-        /** Where the Smart Home template keeps its data, which its script reads as JSON. */
         val DATA_PART = Regex("""<template id="ha">([\s\S]*?)</template>""")
 
         val LOCAL: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
         const val LATITUDE = 50.11
         const val LONGITUDE = 8.68
 
-        // WMO codes, as Open-Meteo reports them.
+        // WMO weather codes.
         const val CLEAR = 0
         const val MAINLY_CLEAR = 1
         const val PARTLY_CLOUDY = 2
         const val OVERCAST = 3
         const val RAIN = 61
         const val SHOWERS = 80
-        const val RAINY = 50
 
         val SUNRISE: LocalTime = LocalTime.of(7, 30)
         val SUNSET: LocalTime = LocalTime.of(17, 30)
 
-        /** A shower a few hours from now, for the next 24 hours. */
+        const val RAINY = 50
         val RAIN_CHANCE = listOf(0, 0, 5, 20, 55, 70, 60, 25, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 5, 0, 0)
 
         val DAYS =
@@ -277,7 +262,6 @@ class SampleData(private val context: Context) {
 
         fun isDay(time: LocalTime): Boolean = !time.isBefore(SUNRISE) && time.isBefore(SUNSET)
 
-        /** Mild, warmest at three in the afternoon, in steps of half a degree. */
         fun temperatureAt(time: LocalDateTime): Double {
             val hours = time.hour + time.minute / 60.0
             val celsius = 10 + 5 * sin((hours - 9) / 24 * 2 * PI)

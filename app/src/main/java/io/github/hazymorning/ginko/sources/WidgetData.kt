@@ -11,13 +11,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** `widget.location`, `widget.weather` and `widget.events` of one render; JSON null where absent. */
 class WidgetData(
     val location: JsonElement = JsonNull,
     val weather: JsonElement = JsonNull,
     val events: JsonElement = JsonNull,
 ) {
-    /** Changes with the data, so widgets render again when it does. */
     val version: String by lazy {
         val digest = MessageDigest.getInstance("SHA-256")
         listOf(location, weather, events).forEach { digest.update("$it;".toByteArray()) }
@@ -29,14 +27,12 @@ class WidgetData(
     }
 }
 
-/** Gathers the data a template uses and may see, before it renders. */
 class WidgetDataSource(
     private val context: Context,
     private val settings: SettingsStore,
     private val weather: WeatherRepository,
     private val calendar: CalendarEvents,
 ) {
-    /** With [userAsked] (a forced update such as a refresh tap) a failed weather download is retried at once. */
     suspend fun forTemplate(
         features: TemplateFeatures,
         permissions: RenderPermissions,

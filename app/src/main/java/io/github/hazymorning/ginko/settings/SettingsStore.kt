@@ -9,21 +9,17 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Settings(
-    /** Live updates through the foreground service while the screen is on. */
     val liveUpdates: Boolean = true,
     val homeAssistant: HomeAssistantSettings? = null,
-    /** The place weather widgets show. */
     val place: Place? = null,
-    /** Asks GitHub for a newer Ginko once at each start of the app (appupdate.UpdateController). */
     val lookForUpdates: Boolean = true,
 )
 
-/** The access token is stored encrypted with a key from the Android Keystore. */
 @Serializable
 data class HomeAssistantSettings(
     val url: String,
     val encryptedToken: String,
-    /** The Home Assistant account, when the app signed in itself instead of using an entered token. */
+    /** Set only when the app created the token by signing in. */
     val userName: String? = null,
 )
 

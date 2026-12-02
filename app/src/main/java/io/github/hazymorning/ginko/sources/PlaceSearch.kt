@@ -21,7 +21,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** Finds places by name (Open-Meteo geocoding) or from the phone's location, for the weather. */
 class PlaceSearch(private val http: OkHttpClient) {
     sealed interface Result {
         data class Found(val places: List<Place>) : Result
@@ -45,15 +44,11 @@ class PlaceSearch(private val http: OkHttpClient) {
             } catch (_: IOException) {
                 Result.Offline
             } catch (_: IllegalArgumentException) {
-                // An answer of another shape (this includes unreadable JSON).
+                // Unexpected answer shape, including bad JSON.
                 Result.Failed(0)
             }
         }
 
-    /**
-     * The phone's current coarse location as a place, rounded to about a kilometre; null without the
-     * permission or a location in time. Asked once, when the user taps the button, never in the background.
-     */
     suspend fun currentPlace(context: Context): Place? {
         if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
@@ -72,19 +67,17 @@ class PlaceSearch(private val http: OkHttpClient) {
                     try {
                         manager.getCurrentLocation(provider, signal, context.mainExecutor) { continuation.resume(it) }
                     } catch (_: SecurityException) {
-                        // The permission was withdrawn since the check above.
                         continuation.resume(null)
                     }
                 }
             } ?: return null
         val latitude = rounded(location.latitude)
         val longitude = rounded(location.longitude)
-        // The system's geocoder may ask an online service; it gets the rounded point as well.
+        // The geocoder may be online; it only gets the rounded point.
         val name = placeName(context, latitude, longitude) ?: context.getString(R.string.place_current)
         return Place(name, latitude, longitude)
     }
 
-    /** The town at a point (Android 13 and later have a non-blocking geocoder); null if unknown. */
     private suspend fun placeName(context: Context, latitude: Double, longitude: Double): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !Geocoder.isPresent()) return null
         val geocoder = Geocoder(context, Locale.getDefault())
@@ -115,7 +108,7 @@ class PlaceSearch(private val http: OkHttpClient) {
         const val LOCATION_TIMEOUT_MILLIS = 15_000L
         const val GEOCODER_TIMEOUT_MILLIS = 5_000L
 
-        /** Two decimals: about a kilometre, enough for a forecast. */
+        /** Two decimals, about a kilometre. */
         const val COORDINATE_FACTOR = 100.0
     }
 }

@@ -14,14 +14,7 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.Request
 
-/**
- * Turns a sign-in on the Home Assistant login page into a token for this app
- * (https://developers.home-assistant.io/docs/auth_api): the code is exchanged for a short-lived
- * session, which creates a long-lived access token for the app and is then revoked. Only the
- * long-lived token is kept; it shows up in the user's Home Assistant profile under its name.
- */
 class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork) {
-    /** The token for this app and the name of the account that signed in. */
     class SignedIn(val token: String, val userName: String) {
         override fun toString(): String = "SignedIn($userName)"
     }
@@ -41,14 +34,12 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
         }
     }
 
-    /** Deletes the app's token in Home Assistant; true once Home Assistant no longer accepts it. */
     suspend fun revokeToken(connection: HaConnection): Boolean {
         coroutineScope {
             val opened = HaSocket.open(http, localNetwork, connection, this)
             if (opened is HaResult.Ok) deleteCurrentToken(opened.value)
         }
-        // Home Assistant closes the connection that used the deleted token without answering, so
-        // the outcome shows only in whether the token still works.
+        // HA drops the socket without answering, so check the token instead.
         return HaClient(http, localNetwork).check(connection) == HaResult.Failed(HaError.Unauthorized)
     }
 
@@ -82,10 +73,7 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
             val refresh = json?.text("refresh_token")
             when {
                 status == HTTP_OK && access != null && refresh != null -> HaResult.Ok(Session(access, refresh))
-
                 status == HTTP_OK -> HaResult.Failed(HaError.UnexpectedAnswer)
-
-                // An unknown or already used code: 400 {"error": "invalid_request", "error_description": "Invalid code"}.
                 else -> HaResult.Failed(HaError.Rejected(json?.text("error_description") ?: "HTTP $status"))
             }
         }
@@ -102,7 +90,7 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
                     when {
                         user == null -> HaResult.Failed(HaError.UnexpectedAnswer)
 
-                        // Templates render only for administrators; another account would fail at the first widget.
+                        // HA renders templates only for admin users.
                         user.text("is_admin") != "true" -> HaResult.Failed(HaError.NotAdmin)
 
                         else -> {
@@ -130,7 +118,6 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
         }
     }
 
-    /** Ends the short-lived session. If this fails, the session stays listed in the Home Assistant profile. */
     private suspend fun revoke(baseUrl: HttpUrl, refreshToken: String): HaResult<Unit> {
         val body =
             FormBody
@@ -170,7 +157,6 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
                         try {
                             JSON.parseToJsonElement(text) as? JsonObject
                         } catch (_: SerializationException) {
-                            // Not JSON, for example the error page of a proxy; the status decides.
                             null
                         }
                     handle(response.code, json)
@@ -184,7 +170,6 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
         val JSON = Json { ignoreUnknownKeys = true }
         const val HTTP_OK = 200
 
-        /** As long as Home Assistant's own long-lived tokens: ten years. */
         const val TOKEN_LIFESPAN_DAYS = 3650
     }
 }

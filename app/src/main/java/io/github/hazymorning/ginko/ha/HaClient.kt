@@ -15,37 +15,27 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-/** Where Home Assistant runs and how to authenticate. The token is never printed. */
 class HaConnection(val baseUrl: HttpUrl, val token: String) {
     override fun toString(): String = "HaConnection($baseUrl)"
 }
 
 sealed interface HaError {
-    /** Connection failed or timed out; [detail] never contains the token. */
     data class Unreachable(val detail: String) : HaError
 
-    /** Android 17 blocks the local network without the ACCESS_LOCAL_NETWORK permission. */
     data object LocalNetworkDenied : HaError
 
     data object Unauthorized : HaError
 
-    /** The token's user is not an administrator, which template rendering requires. */
     data object NotAdmin : HaError
 
     data class Template(val message: String) : HaError
 
     data class Http(val code: Int) : HaError
 
-    /** Home Assistant answered in a form the app does not understand. */
     data object UnexpectedAnswer : HaError
 
-    /** Home Assistant refused a sign-in step, with its reason. */
     data class Rejected(val message: String) : HaError
 
-    /**
-     * Plain http to [host] would have gone to [address] outside the local network; the token was
-     * not sent ([HaHttp]).
-     */
     data class PlainHttpRefused(val host: String, val address: String) : HaError
 }
 
@@ -55,25 +45,17 @@ sealed interface HaResult<out T> {
     data class Failed(val error: HaError) : HaResult<Nothing>
 }
 
-/** Home Assistant REST API: template rendering, action calls and images. */
 class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork) {
-    /** For actions, which must never reach Home Assistant twice. */
     private val once = http.once()
 
-    /**
-     * Images are fetched while a page loads, on the WebView's loader thread, and a page has a few
-     * seconds to get ready: an image that does not arrive by then only holds up other pages.
-     */
     private val imageHttp = http.withTimeouts(IMAGE_CONNECT_TIMEOUT, IMAGE_CALL_TIMEOUT)
 
-    /** Checks the URL, the token and administrator rights (needed to render templates). */
     suspend fun check(connection: HaConnection): HaResult<Unit> =
         when (val rendered = renderTemplate(connection, "{{ 1 }}")) {
             is HaResult.Ok -> HaResult.Ok(Unit)
             is HaResult.Failed -> rendered
         }
 
-    /** Renders a Jinja template with [variables]; the result is the template's text output. */
     suspend fun renderTemplate(
         connection: HaConnection,
         template: String,
@@ -105,7 +87,6 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         }
     }
 
-    /** The state of [entityId] with its attributes (`GET /api/states/<entity_id>`). */
     suspend fun state(connection: HaConnection, entityId: String): HaResult<JsonObject> {
         if (!ENTITY_ID.matches(entityId)) return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
         return send(connection, request(connection, "api/states/$entityId").get().build()) { response ->
@@ -120,7 +101,6 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         }
     }
 
-    /** Fetches [pathAndQuery] relative to the Home Assistant URL; blocking, for the WebView's loader thread. */
     fun fetchBlocking(connection: HaConnection, pathAndQuery: String): HaResult<Response> {
         if (localNetwork.isBlocked(connection.baseUrl.host)) return HaResult.Failed(HaError.LocalNetworkDenied)
         val url =
@@ -128,7 +108,7 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
                 ?: return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
         val base = connection.baseUrl
         if (url.scheme != base.scheme || url.host != base.host || url.port != base.port) {
-            // Neither "../" nor a full URL may lead the token to another server or to plain http.
+            // "../" or a full URL must not send the token to another origin.
             return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
         }
         return try {
@@ -174,14 +154,13 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         else -> HaError.Http(code)
     }
 
-    /** Home Assistant answers template errors with JSON {"message": "..."} or plain text. */
+    /** Template errors come as JSON {"message": ...} or plain text. */
     private fun errorMessage(response: Response): String {
         val text = response.body.string()
         val json =
             try {
                 Json.parseToJsonElement(text) as? JsonObject
             } catch (_: SerializationException) {
-                // Plain text answer: it is the message itself.
                 null
             }
         return json?.text("message") ?: text
@@ -198,7 +177,6 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         private const val HTTP_FORBIDDEN = 403
         private const val HTTP_NOT_FOUND = 404
 
-        /** The body of POST /api/template; Home Assistant passes `variables` to the template. */
         internal fun templateBody(template: String, variables: JsonObject?): JsonObject = buildJsonObject {
             put("template", template)
             variables?.let { put("variables", it) }

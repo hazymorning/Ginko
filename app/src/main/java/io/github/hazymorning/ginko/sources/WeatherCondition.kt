@@ -3,7 +3,6 @@ package io.github.hazymorning.ginko.sources
 import androidx.annotation.StringRes
 import io.github.hazymorning.ginko.R
 
-/** The conditions templates see (`condition`), from WMO weather codes as Open-Meteo reports them. */
 enum class WeatherCondition(
     val key: String,
     @param:StringRes val dayLabel: Int,
@@ -26,7 +25,7 @@ enum class WeatherCondition(
     ;
 
     companion object {
-        /** https://open-meteo.com/en/docs (WMO weather interpretation codes); unknown codes read as overcast. */
+        /** WMO weather interpretation codes. */
         fun of(code: Int): WeatherCondition = when (code) {
             0 -> CLEAR
             1 -> MOSTLY_CLEAR

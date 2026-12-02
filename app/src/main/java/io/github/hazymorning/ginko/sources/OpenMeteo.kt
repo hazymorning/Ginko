@@ -25,10 +25,6 @@ import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-/**
- * Weather from Open-Meteo (free, no key; data under CC BY 4.0): the request URLs, the parsing of
- * its answers and the `widget.weather` object templates get. https://open-meteo.com/en/docs
- */
 object OpenMeteo {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -57,14 +53,9 @@ object OpenMeteo {
         .addQueryParameter("format", "json")
         .build()
 
-    /**
-     * Two decimals: the requested point lies at most about 800 m from the place, enough for a
-     * forecast. Open-Meteo may log the coordinates of a request together with the IP address; the
-     * place itself keeps its precision in the app.
-     */
+    /** Rounded: Open-Meteo may log coordinates with the IP address. */
     private fun coordinate(value: Double): String = String.format(Locale.ROOT, "%.${REQUEST_DECIMALS}f", value)
 
-    /** Throws [IllegalArgumentException] (also as a serialization error) for an answer of another shape. */
     fun parseForecast(body: String, place: Place, fetchedAt: Long): Forecast {
         val root = json.parseToJsonElement(body).jsonObject
         val current = root.obj("current")
@@ -112,7 +103,7 @@ object OpenMeteo {
         )
     }
 
-    /** Places for a search; an answer without results (Open-Meteo leaves out the key) is an empty list. */
+    /** Open-Meteo omits "results" when nothing matches. */
     fun parseSearch(body: String): List<Place> {
         val results = json.parseToJsonElement(body).jsonObject["results"] as? JsonArray ?: return emptyList()
         return results.mapNotNull { element ->
@@ -130,11 +121,6 @@ object OpenMeteo {
         }
     }
 
-    /**
-     * `widget.weather` at [now]: the hours from the current one on (24) and the days from today on
-     * (7), so a forecast kept from earlier still starts at the present. Times carry the place's
-     * offset; [label] names a condition by day or night.
-     */
     fun widgetJson(forecast: Forecast, now: Instant, label: (WeatherCondition, Boolean) -> String): JsonObject {
         val offset = ZoneOffset.ofTotalSeconds(forecast.utcOffsetSeconds)
         val localNow = LocalDateTime.ofInstant(now, offset)
