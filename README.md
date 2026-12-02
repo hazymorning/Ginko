@@ -11,7 +11,7 @@ You can build pretty much anything with it, from a custom clock to a Home Assist
 <br>
 
 > [!TIP]
-> This is kind of a perfect job for AI, if that's your thing: give it the [template format](docs/WIDGET-FORMAT.md) and a short description of what you want, then paste the result into the editor.
+> Creating custom widgets is kind of a perfect job for AI, if that's your thing: give it the [template format](docs/WIDGET-FORMAT.md) and a description of what you want, then paste the result into the editor.
 
 <br>
 
