@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <style>
-/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, one
-   corner radius, one padding for text and tiles alike, three surfaces, one type scale (Material 3)
-   and Material Symbols, filled. */
+/* Shared by the built-in widgets: an opaque panel in the wallpaper's colors with a fine edge, the
+   system's corner radius, the margins of Google's widget layouts, three surfaces, one type scale
+   (Material 3) and Material Symbols, filled. */
 :root {
   --panel: var(--sys-surface-container-low);
   --edge: color-mix(in srgb, #000 6%, transparent);
@@ -17,14 +17,16 @@
   --control: var(--rest);
   --on-control: var(--sys-primary);
   --accent: var(--sys-primary);
-  /* One corner radius for every widget. */
-  --radius: 28px;
-  /* Text and tiles keep 16 dp from every edge; one cell wide, 8 dp. */
+  /* The system's corner radius, as Android's widget quality guidelines ask (28 dp from Android 14). */
+  --radius: var(--sys-widget-radius, 28px);
+  /* Margins as in Google's widget layouts and Apple's guidelines: 16 dp around text; 12 dp around
+     layouts of tiles and buttons and for round buttons and graphics near an edge; one cell wide, 8 dp.
+     Inside, 8 dp between buttons and tiles, 12 dp between blocks and 4 dp between lines that belong
+     together. */
   --pad: 16px;
-  /* Corners inside follow the widget's: its radius less the padding. */
-  --radius-inner: 12px;
-  /* One row high, where 16 dp would leave no room, tiles, buttons and curves may come to 8 dp. */
-  --inset: 8px;
+  --pad-controls: 12px;
+  /* Corners inside follow the widget's: its radius less the margin, 28 - 12 = 16 dp. */
+  --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
   /* Three surfaces: the widget, an element at rest, and one that is on, clearly lighter or darker. */
   --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
   --on: var(--sys-primary);
@@ -150,15 +152,15 @@ body {
   [data-layout="strip"] { flex-direction: row; align-items: center; }
   [data-layout="strip"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="strip"] .now .icon { font-size: 24px; }
-  [data-layout="strip"] .summary { gap: 4px; }
+  [data-layout="strip"] .summary { gap: 2px; }
   [data-layout="strip"] .condition { font-size: var(--body); line-height: 1.1; }
   [data-layout="strip"] .range { font-size: var(--label); line-height: 1.1; }
   [data-layout="strip"] .chart, [data-layout="strip"] .week, [data-layout="strip"] .place { display: none; }
   /* 4 × 1: the temperature beside a slim curve of the next hours. */
   [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
   [data-layout="row"] .now { gap: 8px; }
-  /* The curve is no text: it may use the 8 dp above and below that text keeps free. */
-  [data-layout="row"] .chart { margin-block: calc(var(--inset) - var(--pad)); }
+  /* The curve is a graphic: like round shapes it may come to 12 dp from the edges, its text stays at 16. */
+  [data-layout="row"] .chart { margin-block: calc(var(--pad-controls) - var(--pad)); }
   [data-layout="row"] .now .icon { font-size: 24px; }
   [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
   /* One column: symbol, temperature, range, condition; taller ones the next days. */
@@ -187,6 +189,11 @@ body {
   [data-layout="narrow"] .condition { grid-area: condition; align-self: baseline; text-align: left; }
   [data-layout="narrow"] .range { grid-area: range; align-self: baseline; }
   [data-layout="narrow"] .rain, [data-layout="narrow"] .place, [data-layout="narrow"] .week { display: none; }
+  .slots { flex: 1 1 auto; min-height: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .slot small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
+  .slot .icon { font-size: 20px; color: var(--accent); }
+  .slot b { font-size: var(--body); font-weight: 600; line-height: 1; }
   [data-layout="regular"] .week { display: none; }
   [data-layout="regular"] .now .icon { font-size: 32px; }
   /* Large (4 × 3): sunrise and sunset on the curve, the week below. */
@@ -297,13 +304,17 @@ const make = (tag, cls, content) => {
 };
 // Layout that measures text waits for the widget font: before it arrives, the fallback font has other widths.
 const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-// The font size at which single-line text fits into width × height (height by cap height).
+// The font size at which single-line text fits into width × height (height by cap height). It is
+// measured again at the size found: the font's optical size makes small text wider than large text.
 function fitSize(element, width, height, lines = 1, gap = 0.18) {
-  element.style.fontSize = '100px';
-  const natural = Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
-  const byWidth = 100 * width / natural;
   const byHeight = height / (lines * CAP + (lines - 1) * gap);
-  return Math.max(8, Math.min(byWidth, byHeight));
+  const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+  let size = 100;
+  for (let round = 0; round < 3; round++) {
+    element.style.fontSize = size + 'px';
+    size = Math.min(size * width / widest(), byHeight);
+  }
+  return Math.max(8, size);
 }
 const degrees = (value) => Math.round(value).toString().replace('-', '\u2212') + '°';
 // Times of the forecast are local to its place: read them from the text, not in the phone's zone.
@@ -377,13 +388,15 @@ function render(weather) {
     if (mode === 'regular') document.getElementById('range').style.display = 'none';
   }
   // The temperature at the size of its layout; a long one on a narrow widget loses the symbol first.
-  // Cap heights: 28 in one row, as the clock's time and the countdown there; 32 in two cells and more.
-  const sizes = { tiny: 22, pill: 24, strip: 24, row: 28, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
+  // Cap heights: 24 in one row, as the clock's time and the countdown there; 28 to 44 in two rows and more.
+  const sizes = { tiny: 22, pill: 24, strip: 24, row: 24, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
   temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
   fonts.then(() => {
     const row = document.querySelector('.now');
     if (mode === 'tiny' || mode === 'column') {
-      temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, content.clientWidth - 14, sizes[mode])).toFixed(1) + 'px';
+      const style = getComputedStyle(content);
+      const inner = content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, inner, sizes[mode])).toFixed(1) + 'px';
       return;
     }
     // Two cells: the number must not run into the symbol on the right; elsewhere the row must fit,
@@ -401,7 +414,8 @@ function render(weather) {
   const week = document.getElementById('week');
   if (mode === 'large' || mode === 'tall') drawWeek(week, weather.daily);
   else week.remove();
-  if (HOURS[mode]) fonts.then(() => drawChart(weather.hourly.slice(0, HOURS[mode]), weather.daily));
+  if (mode === 'narrow') drawSlots(weather.hourly);
+  else if (HOURS[mode]) fonts.then(() => drawChart(weather.hourly.slice(0, HOURS[mode]), weather.daily));
   else document.getElementById('chart').remove();
 }
 
@@ -420,6 +434,25 @@ function rainSentence(hourly) {
     return T.until(word, hhmm(hourly[last + 1].time), tomorrow(hourly[last + 1]));
   }
   return T.from(word, hhmm(hourly[first].time), tomorrow(hourly[first]));
+}
+
+// Two cells: the next hours in four columns, now and every third hour of the clock after it. A curve
+// that small says little: across a few hours it is mostly flat.
+function drawSlots(hourly) {
+  const picks = [0];
+  for (let index = 1; index < hourly.length && picks.length < 4; index++) {
+    if (Number(hourly[index].time.slice(11, 13)) % 3 === 0) picks.push(index);
+  }
+  const slots = make('div', 'slots');
+  for (const index of picks) {
+    const hour = hourly[index];
+    const slot = make('div', 'slot');
+    slot.innerHTML = '<small></small>' + svg(iconOf(hour.condition, hour.isDay)) + '<b></b>';
+    text(slot.firstChild, index ? hour.time.slice(11, 13) : T.now);
+    text(slot.lastChild, degrees(hour.temperature));
+    slots.append(slot);
+  }
+  document.getElementById('chart').replaceWith(slots);
 }
 
 // One column: the next days as rows.
@@ -516,8 +549,8 @@ function drawChart(hourly, daily) {
   // From the bottom: hour labels, rain bars (only when rain is likely), the curve.
   const RAIN = 20;
   const rainy = !compact && hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
-  // One row high the chart reaches 8 dp from the edges, its text keeps to the 16 dp lines.
-  const textTop = compact ? 8 : -8, baseline = height - (compact ? 9 : 1);
+  // One row high the chart reaches 12 dp from the edges, its text keeps to the 16 dp lines.
+  const textTop = compact ? 4 : -8, baseline = height - (compact ? 5 : 1);
   const rainBottom = baseline + 1 - (compact ? 11 : 13) - (compact ? 3 : 6);
   const rainMax = rainy ? Math.round(Math.max(8, Math.min(16, height * 0.15))) : 0;
   const top = compact ? 4 : 18;
