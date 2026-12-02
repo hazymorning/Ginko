@@ -217,7 +217,7 @@ The app comes with five templates, copied into the template list on first start.
 - **Smart Home** (`home.html`, Home Assistant optional): a status line, the temperature inside and tiles for all lights, rooms and scenes. Tiles can be assigned an entity in the editor. Shows a sample flat until Home Assistant is connected.
 - **Tiles** (`tiles.html`, Home Assistant optional): app tiles that fill the cells of the home screen grid (`widget.grid`): clock, calendar, notes and weather. A to-do list set at the top of the template shows its open items on the notes tile.
 
-Unchanged copies get the new design with app updates; edited copies stay as they are.
+Unchanged copies get the new design with app updates. Edited copies stay as they are and show “New version” in the template list, where they can be updated.
 
 ## Limits
 

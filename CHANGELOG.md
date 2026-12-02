@@ -8,6 +8,7 @@
 - Smart Home: room names in full, brightness or room temperature on the tiles, no more lamp colors.
 - Weather: the next hours at 2 × 2 and a clearer chart.
 - Clock & Apps and Next up: better layouts in one row and in small sizes.
+- Copies of the built-in widgets now get their updates too; edited ones show “New version” in the template list.
 - Editor: copy, paste from the clipboard, extra symbols for phone keyboards and auto-indent.
 
 ## [0.1.0] - 2026-12-01
