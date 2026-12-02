@@ -5,7 +5,7 @@
 - New Tiles widget: app shortcuts that line up with your home screen grid.
 - Templates can read the home screen grid as `widget.grid`.
 - Cleaner built-in widgets: consistent spacing and corners, one icon style, solid backgrounds and larger touch targets.
-- Smart Home: room names in full, brightness in percent, no more lamp colors.
+- Smart Home: room names in full, brightness or room temperature on the tiles, no more lamp colors.
 - Weather: the next hours at 2 × 2 and a clearer chart.
 - Clock & Apps and Next up: better layouts in one row and in small sizes.
 - Editor: copy, paste from the clipboard, extra symbols for phone keyboards and auto-indent.
