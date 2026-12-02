@@ -10,8 +10,8 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: var(--rest);
-  --on-control: var(--sys-primary);
+  --control: var(--sys-primary-container);
+  --on-control: var(--sys-on-primary-container);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
@@ -170,6 +170,7 @@ body {
   .slots { flex: 1 1 auto; min-height: 0; display: flex; justify-content: space-between; align-items: flex-end; }
   .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
   .slot small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
+  .now-slot small { color: var(--accent); font-weight: 600; }
   .slot .icon { font-size: 20px; color: var(--accent); }
   .slot b { font-size: var(--body); font-weight: 600; line-height: 1; }
   [data-layout="regular"] .week { display: none; }
@@ -400,10 +401,11 @@ function drawSlots(hourly) {
   }
   const slots = make('div', 'slots');
   for (const index of picks) {
-    const hour = hourly[index];
+    const hour = index ? hourly[index] : weather.current;
     const slot = make('div', 'slot');
     slot.innerHTML = '<small></small>' + svg(iconOf(hour.condition, hour.isDay)) + '<b></b>';
     text(slot.firstChild, index ? hour.time.slice(11, 13) : T.now);
+    if (!index) slot.classList.add('now-slot');
     text(slot.lastChild, degrees(hour.temperature));
     slots.append(slot);
   }
@@ -426,7 +428,12 @@ function drawDays(days) {
     list.append(row);
   }
   content.append(list);
-  while (list.children.length > 1 && content.scrollHeight > content.clientHeight + 1) list.lastChild.remove();
+  const trim = () => {
+    const bottom = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
+    while (list.children.length > 1 && list.lastElementChild.getBoundingClientRect().bottom > bottom + 0.5) list.lastChild.remove();
+  };
+  trim();
+  fonts.then(trim);
 }
 
 function drawWeek(week, daily) {
