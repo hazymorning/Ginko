@@ -10,6 +10,13 @@ You can build pretty much anything with it, from a custom clock to a Home Assist
 
 <br>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/example-dark.webp">
+  <img width="800" alt="The top of a home screen with two widgets: a greeting with the date, notes and calendar, and the weather for the coming hours" src="docs/images/example-light.webp">
+</picture>
+
+<br>
+
 > [!TIP]
 > Creating custom widgets is kind of a perfect job for AI, if that's your thing: give it the [template format](docs/WIDGET-FORMAT.md) and a description of what you want, then paste the result into the editor.
 
