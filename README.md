@@ -15,7 +15,7 @@ You can build pretty much anything with it, from a custom clock to a Home Assist
 <br>
 
 > [!TIP]
-> Don't feel like building widgets on your phone? A few ready-made ones are included. For your own, AI does a good job, since a widget is basically just a small website. Give it the [template format](docs/WIDGET-FORMAT.md) and paste the result into the editor.
+> Don't feel like building widgets on your phone? AI is pretty useful for this, since a widget is basically just a small website. Give it the [template format](docs/WIDGET-FORMAT.md) and paste the result into the editor.
 
 <br>
 
