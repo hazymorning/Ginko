@@ -6,7 +6,7 @@ Ginko lets you turn HTML, CSS, and JavaScript into live widgets on your home scr
 
 You can build pretty much anything with it, from a custom clock to a Home Assistant panel for your rooms, lights, and actions. A few examples are already included so you don't have to start from scratch.
 
-**[Download for Android](https://github.com/hazymorning/Ginko/releases/latest)**
+<p><a href="https://github.com/hazymorning/Ginko/releases/latest"><img src="docs/images/download.svg" width="263" alt="Download for Android"></a></p>
 
 <br>
 
