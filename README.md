@@ -10,7 +10,7 @@ You can build pretty much anything with it, from a custom clock to a Home Assist
 
 <br>
 
-<p><img width="800" alt="The top of a home screen with two widgets: a greeting with the date, notes and calendar, and the weather for the coming hours" src="docs/images/example.webp"></p>
+<p><img width="800" alt="The top of a home screen with two widgets: a greeting with the date, notes and calendar, and the weather for the coming hours" src="docs/images/home-screen.webp"></p>
 
 <br>
 
