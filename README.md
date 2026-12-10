@@ -934,4 +934,4 @@ Ginko is free and open source under GPL-3.0.
 
 </details>
 
-<br><sub>If you like this app, a star is always appreciated. I don't really have any other way of knowing if anyone uses it, and it's a nice bit of motivation.</sub>
+<br><sub>If you like this app, a star is appreciated :)</sub>
