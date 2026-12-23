@@ -10,16 +10,9 @@
   --ink-soft: var(--sys-on-surface-variant);
   --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
   --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --control: var(--sys-primary-container);
-  --on-control: var(--sys-on-primary-container);
   --accent: var(--sys-primary);
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
-  --pad-controls: 12px;
-  --radius-inner: max(4px, calc(var(--radius) - var(--pad-controls)));
-  --rest: color-mix(in srgb, var(--sys-on-surface) 8%, var(--panel));
-  --on: var(--sys-primary);
-  --on-ink: var(--sys-on-primary);
   --label-small: 11px;
   --label: 12px;
   --body: 14px;
@@ -30,7 +23,6 @@
   :root {
     --panel: var(--sys-surface-container);
     --edge: color-mix(in srgb, #fff 7%, transparent);
-    --rest: color-mix(in srgb, var(--sys-on-surface) 11%, var(--panel));
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -46,7 +38,6 @@ body {
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--edge);
   overflow: hidden;
-  container-type: size;
 }
 .content {
   position: absolute;
@@ -61,14 +52,7 @@ body {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.label {
-  font-size: var(--label);
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-.num { font-variant-numeric: tabular-nums; }
 .icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
-[hidden] { display: none !important; }
 </style>
 <style>
   .content { display: flex; flex-direction: column; gap: 12px; }
@@ -127,8 +111,7 @@ body {
   [data-layout="tiny"] { flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
   [data-layout="tiny"] .now { flex-direction: column; gap: 4px; }
   [data-layout="tiny"] .now .icon { font-size: 20px; }
-  [data-layout="tiny"] .summary { margin: 0; }
-  [data-layout="tiny"] .summary, [data-layout="tiny"] .chart, [data-layout="tiny"] .week { display: none; }
+  [data-layout="tiny"] .summary { margin: 0; display: none; }
   [data-layout="pill"] { flex-direction: row; align-items: center; }
   [data-layout="pill"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="pill"] .now .icon { font-size: 24px; }
@@ -136,35 +119,31 @@ body {
   [data-layout="pill"] .condition { display: none; }
   [data-layout="pill"] .range { font-size: var(--label); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   [data-layout="pill"] .range .separator { display: none; }
-  [data-layout="pill"] .chart, [data-layout="pill"] .week, [data-layout="pill"] .place { display: none; }
   [data-layout="strip"] { flex-direction: row; align-items: center; }
   [data-layout="strip"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
   [data-layout="strip"] .now .icon { font-size: 24px; }
   [data-layout="strip"] .summary { gap: 2px; }
-  [data-layout="strip"] .condition { font-size: var(--body); line-height: 1.1; }
+  [data-layout="strip"] .condition { line-height: 1.1; }
   [data-layout="strip"] .range { font-size: var(--label); line-height: 1.1; }
-  [data-layout="strip"] .chart, [data-layout="strip"] .week, [data-layout="strip"] .place { display: none; }
   [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
   [data-layout="row"] .now { gap: 8px; }
-  [data-layout="row"] .chart { margin-block: calc(var(--pad-controls) - var(--pad)); }
+  [data-layout="row"] .chart { margin-block: -4px; min-width: 50%; }
   [data-layout="row"] .now .icon { font-size: 24px; }
-  [data-layout="row"] .summary, [data-layout="row"] .week { display: none; }
-  [data-layout="row"] .chart { min-width: 50%; }
+  [data-layout="row"] .summary { display: none; }
   [data-layout="pill"] .place, [data-layout="row"] .place { white-space: normal; }
-  [data-layout="column"] { padding-block: 16px; align-items: center; text-align: center; gap: 12px; }
+  [data-layout="column"] { padding-block: 16px; align-items: center; text-align: center; }
   [data-layout="column"] .now { flex-direction: column; gap: 8px; max-width: 100%; }
   [data-layout="column"] .now .icon { font-size: 24px; }
   [data-layout="column"] .summary { margin: 0; text-align: center; gap: 4px; max-width: 100%; }
   [data-layout="column"] .condition { font-size: var(--label); }
   [data-layout="column"] .condition, [data-layout="column"] .place { white-space: normal; }
   [data-layout="column"] .range { font-size: var(--label); display: flex; flex-direction: column; gap: 4px; }
-  [data-layout="column"] .range .separator, [data-layout="column"] .chart, [data-layout="column"] .week { display: none; }
+  [data-layout="column"] .range .separator { display: none; }
   [data-layout="column"] .days { align-self: stretch; }
   [data-layout="column"] .days b { min-width: 0; }
   [data-layout="column"] .days small { text-align: left; }
   [data-layout="column"] .days.stacked { gap: 10px; }
   [data-layout="column"] .days.stacked div { grid-auto-flow: row; justify-items: center; gap: 2px; line-height: 1; }
-  [data-layout="narrow"] { gap: 12px; }
   [data-layout="narrow"] .now {
     display: grid; grid-template: "temp icon" auto "summary summary" auto / minmax(0, 1fr) auto; gap: 12px 8px;
   }
@@ -174,16 +153,13 @@ body {
     grid-area: summary; margin: 0; flex-flow: row wrap; justify-content: space-between; align-items: baseline; gap: 6px 8px; text-align: left;
   }
   [data-layout="narrow"] .condition { white-space: normal; }
-  [data-layout="narrow"] .rain, [data-layout="narrow"] .place, [data-layout="narrow"] .week { display: none; }
   .slots { flex: 1 1 auto; display: flex; justify-content: space-between; align-items: flex-end; }
   .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
   .slot small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
   .now-slot small { color: var(--accent); font-weight: 600; }
   .slot .icon { font-size: 20px; color: var(--accent); }
   .slot b { font-size: var(--body); font-weight: 600; line-height: 1; }
-  [data-layout="regular"] .week { display: none; }
   [data-layout="regular"] .now .icon { font-size: 32px; }
-  [data-layout="large"] { gap: 12px; }
   [data-layout="large"] .now .icon { font-size: 32px; }
   [data-layout="tall"] { gap: 16px; }
   [data-layout="tall"] .now .icon { font-size: 40px; }
@@ -226,7 +202,6 @@ const ICONS = {
   'thunderstorm_fill': 'M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
   'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
   'cloud_off_fill': 'M248-171q-88 0-148-59T40-377q0-80 50.5-134T217-577q2-14 6.5-31.5T236-640L91-785q-9-9-9-21t9-21q9-9 21-9t21 9l707 707q9 9 9 21t-9 21q-9 9-21.5 9T797-78l-94-93H248Zm606-31L316-733q36-29 77.5-42.5T478-789q111 0 190.5 79T748-520v21q72-1 122 45t50 117q0 35-16.5 73.5T854-202Z',
-  'wb_twilight': 'M792-670q9 9 9 21t-9 21l-43 43q-9.07 9-21.53 9-12.47 0-21.34-9.05-9.13-9.06-8.63-21.5Q698-619 707-628l43-42q9-8 21-8.5t21 8.5ZM110-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q97.25-230 110-230h740q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H110Zm391.5-621.38q8.5 8.63 8.5 21.38v60q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-60q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62ZM169-672q9-9 21-9t21 9l44 44q9 9.07 9 21.53 0 12.47-9 21.86-9 8.61-21.5 8.11T212-586l-43-44q-8-9-8.5-21t8.5-21Zm99 292h424q-19-71-77-115.5T480-540q-77 0-135 44.5T268-380Zm-68 60q0-117 81.5-198.5T480-600q117 0 198.5 81.5T760-320H200Zm280-60Z',
 };
 const CONDITION_ICONS = {
   'clear': ['clear_day_fill', 'bedtime_fill'], 'mostly-clear': ['clear_day_fill', 'bedtime_fill'],
@@ -264,66 +239,61 @@ const TEXTS = {
     from: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}ab ${time}`,
   },
 };
-const T = TEXTS[String(locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-document.documentElement.lang = widget.locale || 'en';
-const CAP = 0.716; // cap height of Google Sans Flex in em
-const svg = (name, cls = 'icon') =>
-  `<svg class="${cls}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
-const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const tintOf = (name) => {
-  const value = cssVar(name);
-  return /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : null;
-};
-const minus = (text) => text.replace('-', '−');
+const T = TEXTS[locale.split('-')[0]] || TEXTS.en;
+document.documentElement.lang = locale;
+const CAP_HEIGHT = 0.716;
+const svg = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const text = (element, value) => { element.textContent = value; return element; };
+const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+const dayName = (day) => weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
+const degrees = (value) => Math.round(value).toString().replace('-', '−') + '°';
+const hhmm = (iso) => iso.slice(11, 16);
 const make = (tag, cls, content) => {
   const element = document.createElement(tag);
   if (cls) element.className = cls;
   if (content !== undefined) element.textContent = content;
   return element;
 };
-const fonts = document.fonts.load('650 40px "Google Sans Flex"').then(() => document.fonts.ready).catch(() => null);
-function fitSize(element, width, height, lines = 1, gap = 0.18) {
-  const byHeight = height / (lines * CAP + (lines - 1) * gap);
-  const widest = () => Math.max(...[...element.children].map((line) => line.getBoundingClientRect().width), 1);
+const fonts = document.fonts.load('650 40px "Google Sans Flex"');
+function fitSize(element, width, height) {
   let size = 100;
   for (let round = 0; round < 3; round++) {
     element.style.fontSize = size + 'px';
-    size = Math.min(size * width / widest(), byHeight);
+    size = Math.min(size * width / element.firstChild.getBoundingClientRect().width, height / CAP_HEIGHT);
   }
   return Math.max(8, size);
 }
-const degrees = (value) => Math.round(value).toString().replace('-', '\u2212') + '°';
-const hhmm = (iso) => iso.slice(11, 16);
 const content = document.getElementById('content');
+const contentBottom = () => content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
 const mode =
   HC === 1 ? (WC === 1 ? 'tiny' : WC === 2 ? 'pill' : WC === 3 ? 'strip' : 'row')
   : WC === 1 ? 'column'
   : WC === 2 ? 'narrow'
   : HC === 2 ? 'regular' : HC === 3 ? 'large' : 'tall';
 content.dataset.layout = mode;
-const HOURS = { row: 13, narrow: 10, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
+const HOURS = { row: 13, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
 const panel = document.querySelector('.panel');
 
 function message(icon, title, short, detail, action, label) {
-  content.innerHTML = `<div class="empty">${svg(icon)}<div><strong></strong><span></span></div></div>`;
-  const empty = content.firstChild;
-  const heading = text(content.querySelector('strong'), WC === 1 ? short : title);
-  const more = text(content.querySelector('span'), detail);
+  const box = make('div', 'empty'), words = make('div');
+  const heading = make('strong', '', WC === 1 ? short : title), more = make('span', '', detail);
+  box.innerHTML = svg(icon);
+  words.append(heading, more);
+  box.append(words);
+  content.replaceChildren(box);
   panel.dataset.action = action;
   panel.setAttribute('aria-label', label);
   if (WC === 1) return;
-  const glyph = empty.firstChild;
+  const glyph = box.firstChild;
   fonts.then(() => {
-    const room = empty.getBoundingClientRect(), style = getComputedStyle(empty);
+    const room = box.getBoundingClientRect(), style = getComputedStyle(box);
     const pad = (side) => parseFloat(style['padding' + side]) - 0.5;
-    const boxes = () => [...empty.children].filter((part) => part.getClientRects().length).map((part) => part.getBoundingClientRect());
-    const wide = () => boxes().some((box) => box.left < room.left + pad('Left') || box.right > room.right - pad('Right'));
-    const over = () => wide() || boxes().some((box) => box.top < room.top + pad('Top') || box.bottom > room.bottom - pad('Bottom'));
-    if (wide()) text(heading, short);
+    const parts = () => [...box.children].filter((part) => part.getClientRects().length).map((part) => part.getBoundingClientRect());
+    const wide = () => parts().some((part) => part.left < room.left + pad('Left') || part.right > room.right - pad('Right'));
+    const over = () => wide() || parts().some((part) => part.top < room.top + pad('Top') || part.bottom > room.bottom - pad('Bottom'));
+    if (wide()) heading.textContent = short;
     const steps = [() => { more.style.display = 'none'; }, () => { glyph.style.display = 'none'; },
-      () => { text(heading, short); glyph.style.display = ''; }, () => { glyph.style.display = 'none'; }];
+      () => { heading.textContent = short; glyph.style.display = ''; }, () => { glyph.style.display = 'none'; }];
     for (const step of steps) {
       if (!over()) break;
       step();
@@ -340,59 +310,52 @@ if (!widget.location) {
   render(weather);
 }
 
-function render(weather) {
-  const current = weather.current;
-  const today = weather.daily[0];
-  document.querySelector('#now-icon path').setAttribute('d', ICONS[iconOf(current.condition, current.isDay)]);
-  const temp = document.getElementById('temp');
-  temp.replaceChildren(make('span', '', degrees(current.temperature)));
-  const condition = text(document.getElementById('condition'), current.label);
-  const range = document.getElementById('range');
-  if (today) {
-    range.innerHTML = `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
-  }
-  const summary = document.querySelector('.summary');
-  const place = document.getElementById('place');
-  const updated = new Date(weather.updated);
-  const stale = now - updated > 3 * 3600 * 1000;
-  panel.dataset.action = stale ? 'refresh' : 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${weather.place}`);
-  panel.setAttribute('aria-label', stale ? T.refresh : T.forecast(weather.place));
-  let forms = [];
-  if (stale) {
-    const day = now - updated > 20 * 3600 * 1000 ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(updated) : '';
-    const when = (day ? day + ' ' : '') + clock.format(updated);
-    forms = [T.asOf(when), when, day || when];
-    place.textContent = forms[0];
+function render({ current, hourly, daily, place: placeName, updated: updatedAt }) {
+  const [row, summary] = ['.now', '.summary'].map((name) => document.querySelector(name));
+  const [icon, temp, condition, range, rain, place, chart, week] =
+    ['now-icon', 'temp', 'condition', 'range', 'rain', 'place', 'chart', 'week'].map((id) => document.getElementById(id));
+  const large = mode === 'large' || mode === 'tall';
+  icon.firstElementChild.setAttribute('d', ICONS[iconOf(current.condition, current.isDay)]);
+  temp.append(make('span', '', degrees(current.temperature)));
+  condition.textContent = current.label;
+  const [today] = daily;
+  if (today) range.innerHTML = `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
+
+  const updated = new Date(updatedAt), age = (now - updated) / 3600000;
+  const stale = age > 3;
+  panel.dataset.action = stale ? 'refresh' : 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${placeName}`);
+  panel.setAttribute('aria-label', stale ? T.refresh : T.forecast(placeName));
+  const day = age > 20 ? weekday.format(updated) : '';
+  const time = clock.format(updated), when = day ? `${day} ${time}` : time;
+  const staleForms = [T.asOf(when), when, day || when];
+  place.textContent = stale ? staleForms[0] : placeName;
+  if (stale && mode === 'narrow') {
+    condition.textContent = staleForms[0];
+    condition.classList.add('stale');
+  } else if (stale) {
     place.classList.add('stale');
     place.style.display = 'block';
-    if (mode === 'narrow') {
-      text(condition, place.textContent).classList.add('stale');
-      place.style.display = 'none';
-    } else if (mode !== 'large' && mode !== 'tall' && mode !== 'column') {
-      condition.style.display = 'none';
-    }
+    if (!large && mode !== 'column') condition.style.display = 'none';
     if (mode === 'tiny' || mode === 'pill' || mode === 'row') {
       range.style.display = 'none';
       summary.style.display = 'flex';
     }
-  } else {
-    place.textContent = weather.place;
   }
-  const rain = document.getElementById('rain');
-  const sentence = rainSentence(weather.hourly);
-  if (sentence && (mode === 'regular' || mode === 'large' || mode === 'tall')) {
-    text(rain, sentence);
+  const sentence = large || mode === 'regular' ? rainSentence(hourly) : null;
+  if (sentence) {
+    rain.textContent = sentence;
     rain.hidden = false;
     if (mode === 'regular') range.style.display = 'none';
   }
-  const sizes = { tiny: 22, pill: 24, strip: 24, row: 24, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 };
-  temp.style.fontSize = (sizes[mode] / CAP).toFixed(1) + 'px';
+
+  const capHeight = { tiny: 22, pill: 24, strip: 24, row: 24, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 }[mode];
+  const full = capHeight / CAP_HEIGHT;
+  temp.style.fontSize = full.toFixed(1) + 'px';
   fonts.then(() => {
-    const row = document.querySelector('.now');
-    const icon = document.getElementById('now-icon');
+    const hide = (element) => { element.style.display = 'none'; };
     const style = getComputedStyle(content);
     const inner = content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const bottom = content.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
+    const bottom = contentBottom();
     const extent = (line) => {
       const span = document.createRange();
       span.selectNodeContents(line);
@@ -403,112 +366,94 @@ function render(weather) {
       return ink.left >= box.left - 0.01 && ink.right <= box.right + 0.01
         && box.height < (most + 0.5) * parseFloat(getComputedStyle(line).lineHeight);
     };
-    const shorten = (line, done) => {
-      for (const form of forms) {
-        text(line, form);
+    const shortenStale = (done) => {
+      for (const form of staleForms) {
+        place.textContent = form;
         if (done()) break;
       }
     };
-    if (mode === 'tiny' || mode === 'column') {
-      temp.style.fontSize = Math.min(sizes[mode] / CAP, fitSize(temp, inner, sizes[mode])).toFixed(1) + 'px';
-      if (stale && mode === 'tiny') {
-        icon.style.display = 'none';
-        shorten(place, () => extent(place).width <= inner + 0.01);
-      }
-      if (mode === 'column') {
-        if (!fits(condition, Infinity)) condition.style.display = 'none';
-        const short = () => row.getBoundingClientRect().bottom > bottom + 2;
-        for (const part of [condition, range, stale && icon]) {
-          if (!short()) break;
-          if (part) part.style.display = 'none';
-        }
-        if (stale) shorten(place, () => fits(place, 3) && !short());
-      }
-      return;
-    }
-    const lines = () => [...summary.children].filter((line) => line.getClientRects().length && (line !== place || stale));
-    const tight = () => (mode === 'narrow'
-      ? temp.firstChild.getBoundingClientRect().right + 8 > icon.getBoundingClientRect().left
-      : row.scrollWidth > row.clientWidth || !lines().every((line) => fits(line)));
-    const full = sizes[mode] / CAP;
     let size = full;
-    const shrink = (least) => {
+    const shrink = (tight, least) => {
       while (tight() && size > least) temp.style.fontSize = (size = Math.max(least, size - 1)) + 'px';
     };
-    if (mode !== 'narrow') {
-      // Short of room, the temperature shrinks a little, then the icon goes, then lines get smaller or wrap.
-      shrink(full * 0.85);
-      if (tight()) {
-        icon.style.display = 'none';
-        temp.style.fontSize = (size = full) + 'px';
-        shrink(full * 0.85);
-      }
-      if (tight() && mode === 'strip') condition.style.fontSize = 'var(--label)';
-      else if (tight()) lines().forEach((line) => { line.style.whiteSpace = 'normal'; });
-    }
-    shrink(24);
-    if (mode === 'pill' && tight() && !stale) {
-      summary.style.display = 'none';
-      row.style.justifyContent = 'center';
-    }
-    if (stale && mode !== 'narrow' && tight()) shorten(place, () => !tight());
-    if (mode === 'narrow') {
+    if (mode === 'tiny') {
+      temp.style.fontSize = fitSize(temp, inner, capHeight).toFixed(1) + 'px';
+      if (!stale) return;
+      hide(icon);
+      shortenStale(() => extent(place).width <= inner + 0.01);
+    } else if (mode === 'column') {
+      temp.style.fontSize = fitSize(temp, inner, capHeight).toFixed(1) + 'px';
+      if (!fits(condition, Infinity)) hide(condition);
+      const over = () => row.getBoundingClientRect().bottom > bottom + 2;
+      for (const part of stale ? [condition, range, icon] : [condition, range]) if (over()) hide(part);
+      if (stale) shortenStale(() => fits(place, 3) && !over());
+    } else if (mode === 'narrow') {
+      shrink(() => temp.firstChild.getBoundingClientRect().right + 8 > icon.getBoundingClientRect().left, 24);
       const slots = content.querySelector('.slots');
       const widths = () => [...slots.children].reduce((sum, slot) => sum + slot.offsetWidth + 8, -8);
       while (slots.children.length > 2 && widths() > slots.clientWidth) slots.lastChild.remove();
       const steps = [
         () => slots.querySelectorAll('.icon').forEach((part) => part.remove()),
         () => slots.remove(),
-        () => { range.style.display = 'none'; },
-        () => { if (!stale) condition.style.display = 'none'; },
+        () => hide(range),
+        () => { if (!stale) hide(condition); },
       ];
       for (const step of steps) {
         if ((slots.isConnected ? slots : row).getBoundingClientRect().bottom <= bottom + 0.5) break;
         step();
       }
+    } else {
+      const lines = () => [...summary.children].filter((line) => line.getClientRects().length && (line !== place || stale));
+      const tight = () => row.scrollWidth > row.clientWidth || !lines().every((line) => fits(line));
+      // Short of room, the temperature shrinks a little, then the icon goes, then lines get smaller or wrap.
+      shrink(tight, full * 0.85);
+      if (tight()) {
+        hide(icon);
+        temp.style.fontSize = (size = full) + 'px';
+        shrink(tight, full * 0.85);
+      }
+      if (tight() && mode === 'strip') condition.style.fontSize = 'var(--label)';
+      else if (tight()) lines().forEach((line) => { line.style.whiteSpace = 'normal'; });
+      shrink(tight, 24);
+      if (stale && tight()) {
+        shortenStale(() => !tight());
+      } else if (mode === 'pill' && tight()) {
+        hide(summary);
+        row.style.justifyContent = 'center';
+      }
     }
   });
-  const week = document.getElementById('week');
-  if (mode !== 'large' && mode !== 'tall') week.remove();
-  if (mode === 'narrow') drawSlots(weather.hourly);
-  else if (HOURS[mode]) {
-    fonts.then(() => {
-      if (week.isConnected) drawWeek(week, weather.daily);
-      drawChart(weather.hourly.slice(0, HOURS[mode]), weather.daily);
-    });
-  } else document.getElementById('chart').remove();
-  if ((mode === 'column' || mode === 'narrow') && HC >= 3) drawDays(weather.daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
+
+  if (!large) week.remove();
+  if (mode === 'narrow') drawSlots(current, hourly);
+  else if (!HOURS[mode]) chart.remove();
+  else fonts.then(() => {
+    if (large) drawWeek(week, daily);
+    drawChart(chart, hourly.slice(0, HOURS[mode]), daily);
+  });
+  if (HC >= 3 && WC <= 2) drawDays(daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
 }
 
 function rainSentence(hourly) {
   const LIKELY = 50;
-  const wet = (hour) => (hour.precipitationProbability || 0) >= LIKELY;
+  const wet = (hour) => hour.precipitationProbability >= LIKELY;
   const first = hourly.findIndex(wet);
   if (first < 0) return null;
-  const word = /snow/.test(hourly[first].condition) ? T.snow : T.rain;
-  const tomorrow = (hour) => hour.time.slice(0, 10) !== widget.now.slice(0, 10);
-  if (first === 0) {
-    let last = 0;
-    while (last + 1 < hourly.length && wet(hourly[last + 1])) last += 1;
-    if (last + 1 >= hourly.length) return T.allDay(word);
-    return T.until(word, hhmm(hourly[last + 1].time), tomorrow(hourly[last + 1]));
-  }
-  return T.from(word, hhmm(hourly[first].time), tomorrow(hourly[first]));
+  const word = hourly[first].condition.includes('snow') ? T.snow : T.rain;
+  const change = first > 0 ? hourly[first] : hourly.find((hour) => !wet(hour));
+  if (!change) return T.allDay(word);
+  const tomorrow = change.time.slice(0, 10) !== widget.now.slice(0, 10);
+  return (first > 0 ? T.from : T.until)(word, hhmm(change.time), tomorrow);
 }
 
-function drawSlots(hourly) {
-  const picks = [0];
-  for (let index = 1; index < hourly.length && picks.length < 4; index++) {
-    if (Number(hourly[index].time.slice(11, 13)) % 3 === 0) picks.push(index);
-  }
+function drawSlots(current, hourly) {
+  const coming = hourly.slice(1).filter((hour) => Number(hour.time.slice(11, 13)) % 3 === 0).slice(0, 3);
   const slots = make('div', 'slots');
-  for (const index of picks) {
-    const hour = index ? hourly[index] : weather.current;
-    const slot = make('div', 'slot');
-    slot.innerHTML = '<small></small>' + svg(iconOf(hour.condition, hour.isDay)) + '<b></b>';
-    text(slot.firstChild, index ? hour.time.slice(11, 13) : T.now);
-    if (!index) slot.classList.add('now-slot');
-    text(slot.lastChild, degrees(hour.temperature));
+  for (const hour of [current, ...coming]) {
+    const slot = make('div', hour === current ? 'slot now-slot' : 'slot');
+    slot.innerHTML = svg(iconOf(hour.condition, hour.isDay));
+    slot.prepend(make('small', '', hour === current ? T.now : hour.time.slice(11, 13)));
+    slot.append(make('b', '', degrees(hour.temperature)));
     slots.append(slot);
   }
   document.getElementById('chart').replaceWith(slots);
@@ -516,17 +461,11 @@ function drawSlots(hourly) {
 
 function drawDays(days) {
   const list = make('div', 'days');
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   for (const day of days) {
     const row = make('div');
-    row.innerHTML = '<small></small>' + svg(iconOf(day.condition)) + '<b></b>';
-    text(row.firstChild, weekday.format(new Date(day.date + 'T12:00:00')).replace('.', ''));
-    if (mode === 'column') {
-      text(row.lastChild, degrees(day.max));
-      row.querySelector('.icon').remove();
-    } else {
-      row.lastChild.innerHTML = `${degrees(day.max)} <span>${degrees(day.min)}</span>`;
-    }
+    row.innerHTML = mode === 'column' ? `<b>${degrees(day.max)}</b>`
+      : `${svg(iconOf(day.condition))}<b>${degrees(day.max)} <span>${degrees(day.min)}</span></b>`;
+    row.prepend(make('small', '', dayName(day)));
     list.append(row);
   }
   content.append(list);
@@ -535,15 +474,12 @@ function drawDays(days) {
       if (mode === 'column') list.classList.add('stacked');
       else list.querySelectorAll('.icon').forEach((icon) => icon.remove());
     }
-    const bottom = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
-    while (list.children.length && list.lastElementChild.getBoundingClientRect().bottom > bottom + 0.5) list.lastChild.remove();
+    while (list.lastChild?.getBoundingClientRect().bottom > contentBottom() + 0.5) list.lastChild.remove();
     if (!list.children.length) list.remove();
   });
 }
 
 function drawWeek(week, daily) {
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-  const nameOf = (day) => weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
   const todayName = relative.charAt(0).toLocaleUpperCase(locale) + relative.slice(1);
   const days = daily.slice(0, 7);
@@ -558,7 +494,7 @@ function drawWeek(week, daily) {
         temps = `<div class="day-range"><b>${degrees(day.max)}</b><div class="track">`
           + `<i style="top:${top.toFixed(1)}px;height:${(bottom - top).toFixed(1)}px"></i></div><span>${degrees(day.min)}</span></div>`;
       }
-      return `<div class="day"><div class="day-name">${index ? nameOf(day) : todayName}</div>${svg(iconOf(day.condition))}${temps}</div>`;
+      return `<div class="day"><div class="day-name">${index ? dayName(day) : todayName}</div>${svg(iconOf(day.condition))}${temps}</div>`;
     }).join('');
   };
   draw(mode === 'tall');
@@ -569,7 +505,7 @@ function drawWeek(week, daily) {
     return cells.some((parts, index) => parts.some((part, row) => part.left < box.left - 0.5 || part.right > box.right + 0.5
       || (index + 1 < cells.length && cells[index + 1][row].left - part.right < 8)));
   };
-  if (crowded()) text(week.querySelector('.day-name'), nameOf(days[0]));
+  if (crowded()) week.querySelector('.day-name').textContent = dayName(days[0]);
   while (crowded() && week.children.length > 3) {
     week.lastChild.remove();
     week.style.gridTemplateColumns = `repeat(${week.children.length}, 1fr)`;
@@ -607,123 +543,103 @@ function monotone(points) {
   return { path, at };
 }
 
-function drawChart(hourly, daily) {
-  const chart = document.getElementById('chart');
+function drawChart(chart, hourly, daily) {
   const width = chart.clientWidth, height = chart.clientHeight;
   if (hourly.length < 2 || (mode !== 'row' && height < 36)) { chart.remove(); return; }
-  const RAIN = 20;
-  const wet = hourly.some((hour) => (hour.precipitationProbability || 0) >= RAIN);
+  const WORTH_SHOWING = 20;
+  const chances = hourly.map((hour) => hour.precipitationProbability || 0), mostRain = Math.max(...chances);
+  const wet = mostRain >= WORTH_SHOWING;
   const rainMax = Math.round(Math.max(8, Math.min(16, height * 0.15)));
   // A chart with less than 16 px of curve above the rain and the hours takes the row's compact form.
   const compact = mode === 'row' || height - 41 - (wet ? rainMax + 5 : 0) < 16;
+  const rainy = wet && !compact;
   const withSun = mode === 'large' || mode === 'tall';
   const measure = document.createElement('canvas').getContext('2d');
   const textWidth = (text, font) => { measure.font = font + ' "Google Sans Flex"'; return measure.measureText(text).width; };
-  const every = withSun ? 6 : 3;
-  const hourText = (index) => hourly[index].time.slice(11, 13);
+  const hourText = (index) => index ? hourly[index].time.slice(11, 13) : T.now;
   const left = Math.max(6, textWidth(T.now, '550 11px') / 2);
   const right = width - Math.max(6, textWidth(hourText(hourly.length - 1), '550 11px') / 2);
   const step = (right - left) / (hourly.length - 1);
   const xOf = (index) => left + index * step;
-  const rainy = !compact && wet;
   const textTop = compact ? 4 : -8, baseline = height - (compact ? 5 : 1);
-  const rainBottom = baseline + 1 - (compact ? 11 : 13) - (compact ? 3 : 6);
+  const rainBottom = baseline + 1 - (compact ? 14 : 19);
   const top = compact ? 4 : 18;
   const bottom = Math.max(top, rainBottom - (rainy ? rainMax + 9 : compact ? 3 : 4));
   const temps = hourly.map((hour) => hour.temperature);
   const low = Math.min(...temps), high = Math.max(...temps);
   const scale = (bottom - top) / Math.max(high - low, 1);
-  const middle = (top + bottom) / 2;
-  const yOf = (value) => middle - (value - (high + low) / 2) * scale;
+  const yOf = (value) => (top + bottom) / 2 - (value - (high + low) / 2) * scale;
   const points = temps.map((value, index) => [xOf(index), yOf(value)]);
   const curve = monotone(points);
-  const last = points[points.length - 1];
-  const boxes = [];
-  for (let x = points[0][0]; x <= last[0]; x += 3) {
-    const y = curve.at(x);
-    boxes.push({ x0: x - 1.5, x1: x + 1.5, y0: y - 2, y1: y + 2, margin: 1.5 });
-  }
-  const free = (box) => box.x0 >= -4 && box.x1 <= width + 4 && box.y0 >= textTop && box.y1 <= baseline + 1
-    && boxes.every((other) => {
-      const m = other.margin ?? box.gap ?? 4;
-      return box.x1 + m < other.x0 || box.x0 - m > other.x1 || box.y1 + Math.min(m, 3) < other.y0 || box.y0 - Math.min(m, 3) > other.y1;
+
+  const taken = [];
+  const take = (x0, x1, y0, y1, margin) => taken.push({ x0, x1, y0, y1, margin });
+  const along = (visit) => { for (let x = left; x <= right; x += 3) visit(x); };
+  const free = (x0, x1, y0, y1, gap) => x0 >= -4 && x1 <= width + 4 && y0 >= textTop && y1 <= baseline + 1
+    && taken.every((other) => {
+      const m = other.margin ?? gap, above = Math.min(m, 3);
+      return x1 + m < other.x0 || x0 - m > other.x1 || y1 + above < other.y0 || y0 - above > other.y1;
     });
-  const label = (text, cls, font, candidates, gap = 4) => {
-    const w = textWidth(text, font), size = parseFloat(font.split(' ')[1]);
+  let marks = '', texts = '';
+  const label = (text, cls, weight, size, gap, candidates) => {
+    const w = textWidth(text, `${weight} ${size}px`);
     for (const [x, y, anchor] of candidates) {
-      const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
-      const box = { x0, x1: x0 + w, y0: y - size * 0.74, y1: y, gap };
-      if (!free(box)) continue;
-      boxes.push(box);
-      return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${text}</text>`;
+      const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2, y0 = y - size * 0.74;
+      if (!free(x0, x0 + w, y0, y, gap)) continue;
+      take(x0, x0 + w, y0, y);
+      texts += `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${text}</text>`;
+      return true;
     }
-    return '';
+    return false;
   };
   const anchorOf = (x) => x < 14 ? 'start' : x > width - 14 ? 'end' : 'middle';
   const nudge = (x) => (anchorOf(x) === 'start' ? x - 3 : anchorOf(x) === 'end' ? x + 3 : x);
-  const around = (x, y) => [[nudge(x), y - 7, anchorOf(x)], [nudge(x), y + 15, anchorOf(x)]];
-  let marks = '', texts = '';
-  let peak = null;
-  if (rainy) {
-    const chances = hourly.map((hour) => hour.precipitationProbability || 0);
-    const rainPoints = chances.map((chance, index) => [xOf(index), rainBottom - rainMax * chance / 100]);
-    const rain = monotone(rainPoints);
-    const shape = rain.path();
-    marks += `<path d="${shape}L${last[0].toFixed(1)},${rainBottom}L${points[0][0].toFixed(1)},${rainBottom}Z" fill="var(--sys-tertiary)" opacity="0.42"/>`;
-    for (let x = points[0][0]; x <= last[0]; x += 3) {
-      const y = rain.at(x);
-      if (y < rainBottom - 1) boxes.push({ x0: x - 1.5, x1: x + 1.5, y0: y - 2, y1: rainBottom, margin: 1.5 });
-    }
-    const most = Math.max(...chances);
-    const index = chances.indexOf(most);
-    peak = { chance: most, index, y: rainPoints[index][1] };
-  }
-  const line = curve.path();
-  const floor = (bottom + rainBottom) / 2;
-  marks += `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`
-    + `<path d="${line}L${last[0].toFixed(1)},${floor.toFixed(1)}L${points[0][0].toFixed(1)},${floor.toFixed(1)}Z" fill="url(#fade)"/>`
-    + `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="${compact ? 2.25 : 2.75}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const dot = (x, y, r, fill, ring) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
-  marks += dot(points[0][0], points[0][1], compact ? 3.5 : 4.5, 'var(--accent)', 'var(--panel)');
-  boxes.push({ x0: points[0][0] - 6, x1: points[0][0] + 6, y0: points[0][1] - 6, y1: points[0][1] + 6, margin: 1 });
-  const suns = [];
-  if (withSun) {
-    const startMillis = new Date(hourly[0].time).getTime();
-    for (const day of daily) {
-      for (const time of [day.sunrise, day.sunset]) {
-        if (!time) continue;
-        const x = xOf((new Date(time).getTime() - startMillis) / 3600000);
-        if (x < points[0][0] + 10 || x > last[0] - 2) continue;
-        suns.push([x, curve.at(x), hhmm(time)]);
-      }
-    }
-  }
-  for (let index = 0; index < hourly.length; index += every) {
-    texts += label(index ? hourText(index) : T.now, '', '550 11px', [[xOf(index), baseline, 'middle']], 2);
-  }
-  for (const [x, y, text] of suns) {
-    const time = label(text, 'sun', '650 11px', [[nudge(x), baseline, anchorOf(x)]], 6);
-    if (!time) continue;
-    texts += time;
-    marks += `<line x1="${x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(baseline - 13).toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1.25" stroke-dasharray="1.5 3" stroke-linecap="round"/>`
-      + dot(x, y, 3.25, 'var(--panel)', 'var(--ink-soft)');
-    boxes.push({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5, margin: 1 }, { x0: x - 1, x1: x + 1, y0: y, y1: baseline - 12, margin: 2 });
-  }
-  const highIndex = temps.indexOf(high), lowIndex = temps.lastIndexOf(low);
-  const extreme = (index, value, candidates) => {
-    const [x, y] = points[index];
-    const text = label(degrees(value), 'extreme', '650 12px', candidates(x, y), 6);
-    if (text) marks += dot(x, y, 2.5, 'var(--accent)', 'var(--panel)');
-    return text;
+  const above = (x, y) => [nudge(x), y - 7, anchorOf(x)], below = (x, y) => [nudge(x), y + 15, anchorOf(x)];
+  const dot = (x, y, r, fill, ring) => {
+    marks += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
   };
-  if (high - low >= 1) {
-    if (highIndex > 0) texts += extreme(highIndex, high, around);
-    if (lowIndex > 0) texts += extreme(lowIndex, low, (x, y) => (compact ? around(x, y) : around(x, y).reverse()));
+  const area = (line, floor, fill) => {
+    marks += `<path d="${line}L${right.toFixed(1)},${floor}L${left.toFixed(1)},${floor}Z" ${fill}/>`;
+  };
+
+  along((x) => take(x - 1.5, x + 1.5, curve.at(x) - 2, curve.at(x) + 2, 1.5));
+  const rainPoints = chances.map((chance, index) => [xOf(index), rainBottom - rainMax * chance / 100]);
+  if (rainy) {
+    const rain = monotone(rainPoints);
+    area(rain.path(), rainBottom, 'fill="var(--sys-tertiary)" opacity="0.42"');
+    along((x) => { if (rain.at(x) < rainBottom - 1) take(x - 1.5, x + 1.5, rain.at(x) - 2, rainBottom, 1.5); });
   }
-  if (peak) {
-    const x = xOf(peak.index);
-    texts += label(`${peak.chance}%`, 'rain', '650 11px',
-      [[nudge(x), peak.y - 4, anchorOf(x)], [x + 10, peak.y + 4, 'start'], [x - 10, peak.y + 4, 'end']]);
+  const line = curve.path(), floor = (bottom + rainBottom) / 2;
+  marks += `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
+  area(line, floor.toFixed(1), 'fill="url(#fade)"');
+  marks += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="${compact ? 2.25 : 2.75}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const [startX, startY] = points[0];
+  dot(startX, startY, compact ? 3.5 : 4.5, 'var(--accent)', 'var(--panel)');
+  take(startX - 6, startX + 6, startY - 6, startY + 6, 1);
+
+  for (let index = 0; index < hourly.length; index += withSun ? 6 : 3) {
+    label(hourText(index), '', 550, 11, 2, [[xOf(index), baseline, 'middle']]);
+  }
+  const sunTimes = withSun ? daily.flatMap((day) => [day.sunrise, day.sunset]).filter(Boolean) : [];
+  for (const time of sunTimes) {
+    const x = xOf((new Date(time) - new Date(hourly[0].time)) / 3600000);
+    if (x < left + 10 || x > right - 2 || !label(hhmm(time), 'sun', 650, 11, 6, [[nudge(x), baseline, anchorOf(x)]])) continue;
+    const y = curve.at(x);
+    marks += `<line x1="${x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(baseline - 13).toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1.25" stroke-dasharray="1.5 3" stroke-linecap="round"/>`;
+    dot(x, y, 3.25, 'var(--panel)', 'var(--ink-soft)');
+    take(x - 5, x + 5, y - 5, y + 5, 1);
+    take(x - 1, x + 1, y, baseline - 12, 2);
+  }
+  const extreme = (index, sides) => {
+    if (index === 0 || high - low < 1) return;
+    const [x, y] = points[index];
+    if (label(degrees(temps[index]), 'extreme', 650, 12, 6, sides.map((side) => side(x, y)))) dot(x, y, 2.5, 'var(--accent)', 'var(--panel)');
+  };
+  extreme(temps.indexOf(high), [above, below]);
+  extreme(temps.lastIndexOf(low), compact ? [above, below] : [below, above]);
+  if (rainy) {
+    const [x, y] = rainPoints[chances.indexOf(mostRain)];
+    label(`${mostRain}%`, 'rain', 650, 11, 4, [[nudge(x), y - 4, anchorOf(x)], [x + 10, y + 4, 'start'], [x - 10, y + 4, 'end']]);
   }
   chart.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${marks}${texts}</svg>`;
 }

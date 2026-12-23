@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.github.hazymorning.ginko.graph
+import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.ha.HaRender
 import io.github.hazymorning.ginko.sources.SampleData
 import io.github.hazymorning.ginko.sources.WidgetData
@@ -20,7 +21,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The editor's check for text that a page cuts off at the widget's edges. */
 @RunWith(AndroidJUnit4::class)
 class CutOffTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -38,11 +38,22 @@ class CutOffTest {
     }
 
     @Test
+    fun aTemplatesOwnPolicyDoesNotStopTheCheck(): Unit = runBlocking {
+        val policy = "default-src 'none'; style-src 'unsafe-inline'"
+        val head = "<meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">"
+        assertThat(cut("<p style='white-space: nowrap'>A line much too long for this widget</p>", head))
+            .containsExactly(Side.RIGHT)
+    }
+
+    @Test
     fun textShortenedOnPurposeIsNotCut() = runBlocking {
         val rows = (1..20).joinToString("") { "<li>Row $it</li>" }
         listOf(
-            // An ellipsis, a line clamp, and a list that hides the rows it has no room for.
+            // An ellipsis, a fade, a line clamp, and a list that hides the rows it has no room for.
             "<p style='margin: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis'>" +
+                "A line much too long for this widget</p>",
+            "<p style='margin: 20px; white-space: nowrap; overflow: hidden; " +
+                "-webkit-mask-image: linear-gradient(to right, black 80%, rgb(0 0 0 / 0.1))'>" +
                 "A line much too long for this widget</p>",
             "<p style='margin: 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; " +
                 "overflow: hidden'>${"Many lines of text. ".repeat(20)}</p>",
@@ -63,8 +74,7 @@ class CutOffTest {
         for (screen in SCREENS) {
             val grid = LauncherGrid(screenWidthDp = screen)
             for (locale in LOCALES) {
-                // The same time, battery and alarm on every run, on a home screen of this width.
-                val device =
+                val sameDeviceOnEveryRun =
                     DeviceData(
                         now = NOW.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
                         locale = locale.toLanguageTag(),
@@ -73,7 +83,8 @@ class CutOffTest {
                         nextAlarm = ALARM.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
                         grid = grid,
                     )
-                val renderer = WidgetRenderer(context, graph.appIcons, graph.homeAssistant.images) { device }
+                val renderer =
+                    WidgetRenderer(context, graph.appIcons, graph.homeAssistant.images) { sameDeviceOnEveryRun }
                 for (asset in assets) {
                     val source = context.assets.open(asset).bufferedReader().use { it.readText() }
                     for ((columns, rows) in CELLS) {
@@ -108,22 +119,22 @@ class CutOffTest {
         val document = (if (sample && notSetUp) samples.smartHome(source, NOW) else null) ?: rendered.document
         val request =
             RenderRequest(
-                document.html,
+                document,
                 size,
                 dark = false,
                 async = features.async,
                 permissions = permissions,
-                inspect = true,
                 data = data,
-                homeAssistant = document.homeAssistant,
+                inspect = true,
             )
         return success(renderer.render(request)).cut
     }
 
-    private suspend fun cut(body: String): Set<Side> {
-        val html = "<!DOCTYPE html><html><body style='margin: 0; font: 16px sans-serif'>$body</body></html>"
-        return success(graph.renderer.render(RenderRequest(html, SIZE, dark = false, async = false, inspect = true)))
-            .cut
+    private suspend fun cut(body: String, head: String = ""): Set<Side> {
+        val html =
+            "<!DOCTYPE html><html><head>$head</head><body style='margin: 0; font: 16px sans-serif'>$body</body></html>"
+        val request = RenderRequest(HaDocument(html), SIZE, dark = false, async = false, inspect = true)
+        return success(graph.renderer.render(request)).cut
     }
 
     private fun success(result: RenderResult): RenderResult.Success {
@@ -141,7 +152,6 @@ class CutOffTest {
         /** English, and German with its longer words. */
         val LOCALES = listOf(Locale.US, Locale.GERMANY)
 
-        /** A Monday morning in December, with an alarm set for the next one. */
         val NOW: ZonedDateTime = ZonedDateTime.of(2026, 12, 21, 9, 41, 0, 0, ZoneId.systemDefault())
         val ALARM: ZonedDateTime = NOW.plusDays(1).withHour(6).withMinute(30)
         val CELLS = listOf(1 to 1, 2 to 1, 2 to 2, 3 to 2, 4 to 1, 4 to 2, 4 to 4)

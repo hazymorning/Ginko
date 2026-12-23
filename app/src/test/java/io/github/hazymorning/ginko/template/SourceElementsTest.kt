@@ -133,7 +133,7 @@ class SourceElementsTest {
         val tags = SourceElements.tags(source)
         assertThat(tags.map { it.name }).containsExactly("div")
         assertThat(SourceElements.annotate(source).tags).isEqualTo(tags)
-        assertThat(SourceElements.attributesOf(tags.single())).containsExactly(
+        assertThat(SourceElements.attributesOf(tags.single().text)).containsExactly(
             "data-action",
             "ha:light.turn_on",
             "data-data",

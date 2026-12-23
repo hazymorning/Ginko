@@ -10,7 +10,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Uses the Keystore directly; androidx security-crypto is deprecated. */
 object TokenCipher {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "home-assistant-token"
@@ -26,7 +25,6 @@ object TokenCipher {
         return Base64.encodeToString(sealed, Base64.NO_WRAP)
     }
 
-    /** Null if the key is gone, as after a restore on another device. */
     fun decrypt(encrypted: String): String? = try {
         val sealed = Base64.decode(encrypted, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -35,7 +33,6 @@ object TokenCipher {
     } catch (_: GeneralSecurityException) {
         null
     } catch (_: IllegalArgumentException) {
-        // Not valid Base64.
         null
     }
 

@@ -49,17 +49,9 @@ class HaDiscovery(context: Context) {
             }
         nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         awaitClose {
-            stop(listener)
+            unlessAlreadyDropped { nsd.stopServiceDiscovery(listener) }
             resolver.stop()
         }
-    }
-
-    /** False if NSD already dropped [listener] after a failed start. */
-    private fun stop(listener: NsdManager.DiscoveryListener): Boolean = try {
-        nsd.stopServiceDiscovery(listener)
-        true
-    } catch (_: IllegalArgumentException) {
-        false
     }
 
     class DiscoveryFailed(val errorCode: Int) : Exception("discovery failed: $errorCode")
@@ -68,7 +60,6 @@ class HaDiscovery(context: Context) {
         private val nsd: NsdManager,
         private val onResolved: (serviceName: String, server: DiscoveredServer) -> Unit,
     ) {
-        // Services can still be found after stop(); they must not register.
         private val lock = Any()
         private var stopped = false
         private val callbacks = HashMap<String, NsdManager.ServiceInfoCallback>()
@@ -128,14 +119,9 @@ class HaDiscovery(context: Context) {
         }
 
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-        private fun unfollow(callback: NsdManager.ServiceInfoCallback): Boolean = try {
-            nsd.unregisterServiceInfoCallback(callback)
-            true
-        } catch (_: IllegalArgumentException) {
-            false
-        }
+        private fun unfollow(callback: NsdManager.ServiceInfoCallback) =
+            unlessAlreadyDropped { nsd.unregisterServiceInfoCallback(callback) }
 
-        // Before API 34, NSD resolves only one service at a time.
         @Suppress("DEPRECATION")
         private fun resolveNext() {
             val next =
@@ -163,6 +149,13 @@ class HaDiscovery(context: Context) {
 
     companion object {
         const val SERVICE_TYPE = "_home-assistant._tcp"
+
+        private fun unlessAlreadyDropped(stop: () -> Unit) {
+            try {
+                stop()
+            } catch (_: IllegalArgumentException) {
+            }
+        }
     }
 }
 

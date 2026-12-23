@@ -2,6 +2,7 @@ package io.github.hazymorning.ginko.appupdate
 
 import androidx.annotation.StringRes
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.data.ForwardCompatibleJson
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -18,7 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,11 +31,9 @@ sealed interface UpdateState {
 
     data object Newest : UpdateState
 
-    /** [size] is 0 when GitHub does not say. */
-    data class Available(val version: String, val url: String, val size: Long = 0) : UpdateState
+    data class Available(val version: String, val url: String, val size: Long) : UpdateState
 
-    /** [progress] runs from 0 to 1. */
-    data class Downloading(val update: Available, val progress: Float) : UpdateState
+    data class Downloading(val update: Available, val percent: Int = 0) : UpdateState
 
     data object Failed : UpdateState
 }
@@ -97,7 +95,7 @@ class UpdateController(
 
     fun install(update: UpdateState.Available) {
         if (_state.value is UpdateState.Downloading) return
-        _state.value = UpdateState.Downloading(update, 0f)
+        _state.value = UpdateState.Downloading(update)
         scope.launch {
             val apk =
                 downloaded?.takeIf { (version, file) -> version == update.version && file.isFile }?.second
@@ -124,7 +122,6 @@ class UpdateController(
         }
     }
 
-    /** Android blocks activity starts from the background. */
     fun confirm(version: String, open: () -> Boolean) {
         scope.launch {
             inFront.first { it }
@@ -145,6 +142,7 @@ class UpdateController(
 
     private suspend fun download(update: UpdateState.Available): File = withContext(Dispatchers.IO) {
         if (!isRelease(update.url)) throw IOException("Not one of Ginko's releases: ${update.url}")
+        if (update.size > MAX_BYTES) throw IOException("The update is larger than Ginko can be")
         folder.deleteRecursively()
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("No room for the update in the cache")
         val part = File(folder, "ginko.apk.part")
@@ -152,9 +150,7 @@ class UpdateController(
             http.newCall(Request.Builder().url(update.url).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
                 val done = save(response.body, part, update)
-                if (update.size > 0 && done != update.size) {
-                    throw IOException("Cut short at $done of ${update.size} bytes")
-                }
+                if (done != update.size) throw IOException("Cut short at $done of ${update.size} bytes")
             }
             File(folder, "ginko.apk").also { if (!part.renameTo(it)) throw IOException("The update could not be kept") }
         } catch (e: IOException) {
@@ -164,9 +160,7 @@ class UpdateController(
     }
 
     private fun CoroutineScope.save(body: ResponseBody, file: File, update: UpdateState.Available): Long {
-        val total = body.contentLength().takeIf { it > 0 } ?: update.size
         var done = 0L
-        var told = 0f
         body.byteStream().use { input ->
             file.outputStream().use { output ->
                 val buffer = ByteArray(BUFFER_BYTES)
@@ -176,12 +170,9 @@ class UpdateController(
                     if (read < 0) break
                     output.write(buffer, 0, read)
                     done += read
-                    if (done > MAX_BYTES) throw IOException("The update is larger than Ginko can be")
-                    val progress = if (total > 0) (done.toFloat() / total).coerceAtMost(1f) else 0f
-                    if (progress - told >= PROGRESS_STEP) {
-                        told = progress
-                        _state.value = UpdateState.Downloading(update, progress)
-                    }
+                    if (done > update.size) throw IOException("Larger than the ${update.size} bytes GitHub names")
+                    // TalkBack reads out every step, so each one is 2 %.
+                    _state.value = UpdateState.Downloading(update, (50 * done / update.size).toInt() * 2)
                 }
             }
         }
@@ -206,7 +197,7 @@ class UpdateController(
         val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-            val release = json.decodeFromString(Release.serializer(), response.body.string())
+            val release = ForwardCompatibleJson.decodeFromString(Release.serializer(), response.body.string())
             val version = release.tag.removePrefix("v")
             val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
             if (apk != null && isNewer(version, current)) {
@@ -221,15 +212,14 @@ class UpdateController(
     private data class Release(@SerialName("tag_name") val tag: String, val assets: List<Asset> = emptyList())
 
     @Serializable
-    private data class Asset(val name: String, @SerialName("browser_download_url") val url: String, val size: Long = 0)
+    private data class Asset(val name: String, @SerialName("browser_download_url") val url: String, val size: Long)
 
     private companion object {
         const val LATEST = "https://api.github.com/repos/hazymorning/Ginko/releases/latest"
 
-        // GitHub redirects these to its file host.
         val RELEASE_PATH = listOf("hazymorning", "Ginko", "releases", "download")
 
-        // Compares parsed segments, so "../" cannot escape the prefix.
+        /** Only this repository's releases may replace the app, and "../" must not lead around that. */
         fun isRelease(url: String): Boolean {
             val parsed = url.toHttpUrlOrNull() ?: return false
             return parsed.isHttps &&
@@ -239,9 +229,7 @@ class UpdateController(
 
         const val MAX_BYTES = 64L * 1024 * 1024
         const val BUFFER_BYTES = 64 * 1024
-        const val PROGRESS_STEP = 0.02f
         const val MAX_MESSAGES = 4
-        val json = Json { ignoreUnknownKeys = true }
     }
 }
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,19 +15,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.template.TemplateInfo
+import io.github.hazymorning.ginko.ui.common.CollapsingBarScreen
 import io.github.hazymorning.ginko.ui.common.GalleryCard
 import io.github.hazymorning.ginko.ui.common.TemplateCard
 import io.github.hazymorning.ginko.ui.common.TemplateGrid
 import io.github.hazymorning.ginko.ui.common.WallpaperScreen
-import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.theme.AppColors
 
 @Composable
@@ -63,32 +58,19 @@ fun ConfigureScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val background = MaterialTheme.colorScheme.background
-    WallpaperScreen(Modifier.fillMaxSize(), color = background) {
-        Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = Color.Transparent,
-            topBar = {
-                LargeFlexibleTopAppBar(
-                    title = {
-                        val configured = viewModel.configured
-                        Text(
-                            stringResource(
-                                if (configured) R.string.configure_title_edit else R.string.configure_title_new,
-                            ),
-                        )
-                    },
-                    subtitle = { Text(stringResource(R.string.configure_choose_hint)) },
-                    navigationIcon = {
-                        IconButton(onClick = onClose) {
-                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_close))
-                        }
-                    },
-                    colors = screenBarColors(background),
-                    scrollBehavior = scrollBehavior,
-                )
+    WallpaperScreen {
+        CollapsingBarScreen(
+            title =
+                stringResource(
+                    if (viewModel.configured) R.string.configure_title_edit else R.string.configure_title_new,
+                ),
+            subtitle = stringResource(R.string.configure_choose_hint),
+            navigationIcon = {
+                IconButton(onClick = onClose) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_close))
+                }
             },
+            containerColor = Color.Transparent,
             bottomBar = {
                 ConfirmBar(
                     template = selected,

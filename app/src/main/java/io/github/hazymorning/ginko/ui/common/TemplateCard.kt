@@ -1,5 +1,6 @@
 package io.github.hazymorning.ginko.ui.common
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,11 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,9 +38,7 @@ import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateInfo
 
-val CardWindowShape = RoundedCornerShape(28.dp)
-
-const val CARD_WINDOW_RATIO = 4f / 3f
+private val CardWindowShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun TemplateCard(
@@ -111,31 +105,27 @@ fun GalleryCard(
                 onClick = onClick,
             )
         }
+    val ringColor = MaterialTheme.colorScheme.primary
     Column(modifier.then(touch)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(CARD_WINDOW_RATIO)
+                .aspectRatio(4f / 3f)
                 .clip(CardWindowShape)
                 .then(windowModifier)
                 .indication(interaction, ripple())
-                .selectionRing(selected == true),
+                .then(if (selected == true) Modifier.border(3.dp, ringColor, CardWindowShape) else Modifier),
             contentAlignment = Alignment.Center,
             content = window,
         )
-        CardLabel(title = title, supportingText = supportingText, trailing = trailing)
+        CardLabel(title, supportingText, trailing)
     }
 }
 
 @Composable
-fun CardLabel(
-    title: String,
-    supportingText: String?,
-    modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null,
-) {
+private fun CardLabel(title: String, supportingText: String?, trailing: @Composable (() -> Unit)?) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = LABEL_MIN_HEIGHT).padding(start = 8.dp, top = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = LABEL_MIN_HEIGHT).padding(start = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -152,25 +142,6 @@ fun CardLabel(
             }
         }
         trailing?.invoke()
-    }
-}
-
-@Composable
-private fun Modifier.selectionRing(visible: Boolean): Modifier {
-    if (!visible) return this
-    val color = MaterialTheme.colorScheme.primary
-    return drawWithContent {
-        drawContent()
-        val width = RING_WIDTH.toPx()
-        val inset = width / 2
-        val radius = CORNER_RADIUS.toPx() - inset
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(inset, inset),
-            size = Size(size.width - width, size.height - width),
-            cornerRadius = CornerRadius(radius, radius),
-            style = Stroke(width),
-        )
     }
 }
 
@@ -194,6 +165,4 @@ private fun SelectedBadge(modifier: Modifier = Modifier) {
 }
 
 private val WINDOW_PADDING = 16.dp
-private val CORNER_RADIUS = 28.dp
-private val RING_WIDTH = 3.dp
 private val LABEL_MIN_HEIGHT = 56.dp

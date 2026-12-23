@@ -3,10 +3,9 @@ package io.github.hazymorning.ginko.update
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.res.Configuration
 import android.os.SystemClock
-import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.webkit.WebViewCompat
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaError
@@ -14,6 +13,7 @@ import io.github.hazymorning.ginko.ha.HaErrorText
 import io.github.hazymorning.ginko.ha.HaRender
 import io.github.hazymorning.ginko.ha.HomeAssistant
 import io.github.hazymorning.ginko.render.SystemColors
+import io.github.hazymorning.ginko.render.WidgetRenderer
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.sources.WidgetDataSource
 import io.github.hazymorning.ginko.template.TemplateFeatures
@@ -23,11 +23,11 @@ import io.github.hazymorning.ginko.template.TemplateRepository
 import io.github.hazymorning.ginko.ui.MainActivity
 import io.github.hazymorning.ginko.widget.ActionIntents
 import io.github.hazymorning.ginko.widget.ConfigureActivity
-import io.github.hazymorning.ginko.widget.SnapshotStore
+import io.github.hazymorning.ginko.widget.DefaultApps
 import io.github.hazymorning.ginko.widget.TapContext
 import io.github.hazymorning.ginko.widget.WidgetErrorActivity
 import io.github.hazymorning.ginko.widget.WidgetFrame
-import io.github.hazymorning.ginko.widget.WidgetProvider
+import io.github.hazymorning.ginko.widget.WidgetRecord
 import io.github.hazymorning.ginko.widget.WidgetSizes
 import io.github.hazymorning.ginko.widget.WidgetStore
 import io.github.hazymorning.ginko.widget.WidgetViews
@@ -43,19 +43,20 @@ import kotlinx.coroutines.withContext
 
 class WidgetUpdater(
     private val context: Context,
-    private val frameRenderer: FrameRenderer,
+    renderer: WidgetRenderer,
+    defaultApps: DefaultApps,
     private val templates: TemplateRepository,
     private val templatesPrepared: Deferred<*>,
     private val widgets: WidgetStore,
-    private val snapshots: SnapshotStore,
-    private val views: WidgetViews,
-    private val intents: ActionIntents,
     private val scheduler: UpdateScheduler,
     private val homeAssistant: HomeAssistant,
     private val widgetData: WidgetDataSource,
     scope: CoroutineScope,
 ) {
     private val manager = AppWidgetManager.getInstance(context)
+    private val frameRenderer = FrameRenderer(context, renderer)
+    private val intents = ActionIntents(context, defaultApps)
+    private val views = WidgetViews(context, intents)
     private val throttle =
         UpdateThrottle<Int>(scope, MIN_INTERVAL_MILLIS, FORCED_INTERVAL_MILLIS, SystemClock::elapsedRealtime) {
                 widgetId,
@@ -65,52 +66,57 @@ class WidgetUpdater(
                 try {
                     updateOrShowFault(widgetId, force)
                 } catch (_: IOException) {
-                    // A full disk must not end the process. The screen may no longer match what is stored.
-                    shown.remove(widgetId)
-                    unsaved += widgetId
+                    shown -= widgetId
+                    staleOnDisk += widgetId
                 }
             }
         }
 
     private val shown = ConcurrentHashMap<Int, Shown>()
 
-    private class Shown(val hash: String, val storedKey: String, val storedAt: Long, val storedHashCurrent: Boolean)
+    private class Shown(val hash: String, val storedKey: String, val storedAt: Long)
 
-    /** Widgets whose stored hash a failed write may have left stale. */
-    private val unsaved: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val staleOnDisk: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     private val failures = ConcurrentHashMap<Int, Failure>()
 
-    /** [asMessage]: shown as a message, as no frames were stored to show it on. */
-    private class Failure(
-        val kind: String,
-        val at: Long,
-        val count: Int,
-        val homeAssistant: Boolean,
-        val asMessage: Boolean,
-    )
+    private class Failure(val kind: String, val count: Int, val homeAssistant: Boolean, val shownAsMessage: Boolean) {
+        private val at = SystemClock.elapsedRealtime()
 
-    fun placedWidgetIds(): List<Int> = WidgetProvider.placedWidgetIds(context)
+        fun isWithin(millis: Long): Boolean = SystemClock.elapsedRealtime() - at < millis
+
+        fun isBackingOff(): Boolean {
+            val steps = (count - 1).coerceAtMost(MAX_BACKOFF_STEPS)
+            return isWithin((BACKOFF_START_MILLIS shl steps).coerceAtMost(BACKOFF_MAX_MILLIS))
+        }
+    }
 
     suspend fun update(widgetIds: Collection<Int>, force: Boolean, tick: Boolean = false, urgent: Boolean = force) =
         coroutineScope {
             widgetIds
-                .filterNot { tick && backingOff(it) }
+                .filterNot { tick && failures[it]?.isBackingOff() == true }
                 .forEach { widgetId -> launch { throttle.request(widgetId, force, urgent) } }
         }
 
     /** New states can end any error, but a page that just failed waits a minute instead of failing with every one. */
-    suspend fun homeAssistantChanged(widgetIds: Collection<Int>) =
-        update(widgetIds.filterNot(::pageFailedRecently), force = false)
+    suspend fun homeAssistantChanged(widgetIds: Collection<Int>) = update(
+        widgetIds.filterNot { widgetId ->
+            failures[widgetId]?.let { !it.homeAssistant && it.isWithin(BACKOFF_START_MILLIS) } == true
+        },
+        force = false,
+    )
+
+    suspend fun shownHash(widgetId: Int): String? = shown[widgetId]?.hash ?: widgets.record(widgetId)?.renderedHash
 
     private suspend fun updateOrShowFault(widgetId: Int, force: Boolean) {
         try {
             updateNow(widgetId, force)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (unexpected: RuntimeException) {
-            // An app bug: show it rather than hang the widget or end the process.
-            showFault(widgetId, unexpected)
+        } catch (fault: RuntimeException) {
+            val message = context.getString(R.string.widget_fault, fault.toString())
+            val tap = errorTap(widgetId, widgets.record(widgetId)?.templateId, message, homeAssistant = false)
+            showMessage(widgetId, R.string.widget_error_tap, R.drawable.ic_error_circle, tap)
         }
     }
 
@@ -120,51 +126,30 @@ class WidgetUpdater(
         val info = record?.let { templates.info(it.templateId) }
         val source = info?.let { templates.source(it.id) }
         if (record == null || info == null || source == null) {
-            showMessage(
-                widgetId,
-                context.getString(R.string.widget_tap_to_set_up),
-                R.drawable.ic_touch_app,
-                setupTap(widgetId),
-            )
-            return
+            return showMessage(widgetId, R.string.widget_tap_to_set_up, R.drawable.ic_touch_app, setupTap(widgetId))
         }
         val features = TemplateFeatures.of(source)
         val permissions = TemplatePermissions.forRender(info.permissions)
         if (TemplatePermissions.lacksDataPermission(features, permissions)) {
-            showMessage(
-                widgetId,
-                context.getString(R.string.widget_needs_permission),
-                R.drawable.ic_shield,
-                permissionTap(widgetId, info.id),
-            )
-            return
+            val tap = permissionTap(widgetId, info.id)
+            return showMessage(widgetId, R.string.widget_needs_permission, R.drawable.ic_shield, tap)
         }
-        val rendered = homeAssistant.document(source, features, permissions.homeAssistant, retryNow = force)
         val document =
-            when (rendered) {
-                is HaRender.Ready -> rendered.document
+            when (val answer = homeAssistant.document(source, features, permissions.homeAssistant, retryNow = force)) {
+                is HaRender.Ready -> answer.document
 
                 HaRender.NotConfigured -> {
-                    showMessage(
-                        widgetId,
-                        context.getString(R.string.needs_home_assistant),
-                        R.drawable.ic_home,
-                        settingsTap(widgetId),
-                    )
-                    return
+                    val tap = settingsTap(widgetId)
+                    return showMessage(widgetId, R.string.needs_home_assistant, R.drawable.ic_home, tap)
                 }
 
-                is HaRender.Failed -> {
-                    val message = HaErrorText.of(context, rendered.error)
-                    showError(widgetId, info, message, errorKind(rendered.error), homeAssistant = true)
-                    return
-                }
+                is HaRender.Failed -> return showHomeAssistantError(widgetId, info, answer.error)
             }
         val data = widgetData.forTemplate(features, permissions, userAsked = force)
         val sizes = sizes(widgetId)
-        // The widget was removed while this update waited.
-        if (sizes.isEmpty()) return
-        val night = isNight()
+        val removedMeanwhile = sizes.isEmpty()
+        if (removedMeanwhile) return
+        val night = context.resources.configuration.isNightModeActive
         val bothThemes = features.themed && !(features.needsPeriodicUpdates && LiveUpdateService.running)
         val inputs =
             RenderInputs(
@@ -180,108 +165,54 @@ class WidgetUpdater(
                 homeAssistant = document.homeAssistant,
                 grid = gridOf(features, sizes),
             )
-        val previous = shown[widgetId]?.hash ?: record.renderedHash.takeUnless { widgetId in unsaved }
+        val previous = shown[widgetId]?.hash ?: record.renderedHash.takeUnless { widgetId in staleOnDisk }
         if (!force && inputs.hash == previous) return
-        when (val rendered = frameRenderer.render(document, sizes, features, night, bothThemes, permissions, data)) {
+        when (val result = frameRenderer.render(document, sizes, features, night, bothThemes, permissions, data)) {
             is FrameRenderer.Result.Rendered -> {
-                val unpermitted = rendered.blocked - info.permissions
-                val errorTap = if (unpermitted.isEmpty()) null else permissionTap(widgetId, info.id)
-                val pushed = pushFrames(widgetId, rendered.frames, night, tapContext(info), errorTap)
-                if (pushed == null) {
-                    showError(widgetId, info, context.getString(R.string.render_error_too_large))
-                } else {
-                    failures.remove(widgetId)
-                    remember(widgetId, inputs, pushed, features)
-                    if (record.periodic != features.needsPeriodicUpdates) scheduler.reconcile()
-                }
+                val unpermitted = result.blocked - info.permissions
+                val warningTap = if (unpermitted.isEmpty()) null else permissionTap(widgetId, info.id)
+                val pushed =
+                    pushFrames(widgetId, result.frames, night, tapContext(info), warningTap)
+                        ?: return showError(widgetId, info, context.getString(R.string.render_error_too_large))
+                failures.remove(widgetId)
+                remember(widgetId, record, inputs, pushed, features.needsPeriodicUpdates)
+                if (record.periodic != features.needsPeriodicUpdates) scheduler.reconcile()
             }
 
-            is FrameRenderer.Result.Failed -> showError(widgetId, info, rendered.message)
+            is FrameRenderer.Result.Failed -> showError(widgetId, info, result.message)
         }
     }
 
-    /** Persists time-only changes at most every [STORE_INTERVAL_MILLIS]. */
     private suspend fun remember(
         widgetId: Int,
+        record: WidgetRecord,
         inputs: RenderInputs,
         frames: List<WidgetFrame>,
-        features: TemplateFeatures,
+        periodic: Boolean,
     ) {
         val storedKey = inputs.copy(refreshInterval = null).hash
         val now = SystemClock.elapsedRealtime()
-        val last = shown[widgetId]
-        if (last == null || last.storedKey != storedKey || now - last.storedAt >= STORE_INTERVAL_MILLIS) {
-            snapshots.save(widgetId, frames)
-            widgets.rendered(widgetId, inputs.hash, features.needsPeriodicUpdates)
-            shown[widgetId] = Shown(inputs.hash, storedKey, now, storedHashCurrent = true)
-        } else {
-            if (last.storedHashCurrent) widgets.invalidate(widgetId)
-            shown[widgetId] = Shown(inputs.hash, storedKey, last.storedAt, storedHashCurrent = false)
+        val stored = shown[widgetId]?.takeIf { it.storedKey == storedKey && now - it.storedAt < STORE_INTERVAL_MILLIS }
+        if (stored == null) {
+            widgets.rendered(widgetId, frames, inputs.hash, periodic)
+        } else if (record.renderedHash != null) {
+            widgets.invalidate(widgetId)
         }
+        shown[widgetId] = Shown(inputs.hash, storedKey, stored?.storedAt ?: now)
     }
-
-    suspend fun shownHash(widgetId: Int): String? = shown[widgetId]?.hash ?: widgets.record(widgetId)?.renderedHash
-
-    /** Unreachable errors name a new local port each time; treat them as one. */
-    private fun errorKind(error: HaError): String =
-        if (error is HaError.Unreachable) UNREACHABLE else HaErrorText.of(context, error)
-
-    private suspend fun showFault(widgetId: Int, fault: RuntimeException) {
-        val message = context.getString(R.string.widget_fault, fault.toString())
-        val templateId = widgets.record(widgetId)?.templateId
-        val tap =
-            intents.forAppScreen(
-                widgetId,
-                "error",
-                WidgetErrorActivity.intent(context, widgetId, templateId, message, homeAssistant = false),
-            )
-        showMessage(widgetId, context.getString(R.string.widget_error_tap), R.drawable.ic_error_circle, tap)
-    }
-
-    private suspend fun showMessage(widgetId: Int, text: String, @DrawableRes icon: Int, tap: PendingIntent) {
-        failures.remove(widgetId)
-        shown.remove(widgetId)
-        push(widgetId, views.message(text, icon, tap, sizes(widgetId)))
-        // Last: on a full disk the write fails, and the message must show all the same.
-        widgets.invalidate(widgetId)
-    }
-
-    private fun pageFailedRecently(widgetId: Int): Boolean {
-        val failure = failures[widgetId] ?: return false
-        return !failure.homeAssistant && SystemClock.elapsedRealtime() - failure.at < BACKOFF_START_MILLIS
-    }
-
-    private fun backingOff(widgetId: Int): Boolean {
-        val failure = failures[widgetId] ?: return false
-        val steps = (failure.count - 1).coerceIn(0, MAX_BACKOFF_STEPS)
-        val wait = (BACKOFF_START_MILLIS shl steps).coerceAtMost(BACKOFF_MAX_MILLIS)
-        return SystemClock.elapsedRealtime() - failure.at < wait
-    }
-
-    private suspend fun tapContext(info: TemplateInfo) = TapContext(info.id, homeAssistantReady(), info.permissions)
-
-    private fun webViewVersion(): String = WebViewCompat
-        .getCurrentWebViewPackage(context)
-        ?.longVersionCode
-        ?.toString()
-        .orEmpty()
 
     private fun pushFrames(
         widgetId: Int,
         frames: List<WidgetFrame>,
         night: Boolean,
         taps: TapContext,
-        errorTap: PendingIntent?,
-    ): List<WidgetFrame>? {
-        val candidates = listOf(frames, listOf(frames.first().onlyTheme(night)))
-        return candidates.firstOrNull { candidate ->
-            try {
-                push(widgetId, views.content(widgetId, candidate, errorTap, taps))
-                true
-            } catch (_: IllegalArgumentException) {
-                // Over the bitmap budget: the system's screen size can differ from ours.
-                false
-            }
+        warningTap: PendingIntent?,
+    ): List<WidgetFrame>? = listOf(frames, listOf(frames.first().onlyTheme(night))).firstOrNull { candidate ->
+        try {
+            manager.updateAppWidget(widgetId, views.content(widgetId, candidate, warningTap, taps))
+            true
+        } catch (_: IllegalArgumentException) {
+            false
         }
     }
 
@@ -291,6 +222,22 @@ class WidgetUpdater(
         else -> copy(dark = null)
     }
 
+    private suspend fun showMessage(widgetId: Int, @StringRes text: Int, @DrawableRes icon: Int, tap: PendingIntent) {
+        failures.remove(widgetId)
+        shown.remove(widgetId)
+        manager.updateAppWidget(widgetId, views.message(context.getString(text), icon, tap, sizes(widgetId)))
+        // Last, so that the message shows on a full disk, too.
+        widgets.invalidate(widgetId)
+    }
+
+    /** Unreachable errors name a new local port each time, but are one and the same outage. */
+    private suspend fun showHomeAssistantError(widgetId: Int, info: TemplateInfo, error: HaError) {
+        val message = HaErrorText.of(context, error)
+        val kind = if (error is HaError.Unreachable) UNREACHABLE else message
+        showError(widgetId, info, message, kind, homeAssistant = true)
+    }
+
+    /** Keeps the last picture where there is one. A repeat only fits a message again to the widget and the font size. */
     private suspend fun showError(
         widgetId: Int,
         info: TemplateInfo,
@@ -298,44 +245,28 @@ class WidgetUpdater(
         kind: String = message,
         homeAssistant: Boolean = false,
     ) {
-        val last = failures[widgetId]
-        val repeated = last?.kind == kind
-        // A repeat leaves frames as they are, but fits a message again to the widget and the font size as they are now.
-        val frames = if (repeated) null else snapshots.load(widgetId)
-        val asMessage = if (repeated) last.asMessage else frames == null
-        val count = if (repeated) last.count + 1 else 1
-        failures[widgetId] = Failure(kind, SystemClock.elapsedRealtime(), count, homeAssistant, asMessage)
+        val last = failures[widgetId]?.takeIf { it.kind == kind }
+        val frames = if (last == null) widgets.lastFrames(widgetId) else null
+        val asMessage = last?.shownAsMessage ?: (frames == null)
+        failures[widgetId] = Failure(kind, (last?.count ?: 0) + 1, homeAssistant, asMessage)
         shown.remove(widgetId)
-        if (!repeated || asMessage) {
-            val tap =
-                intents.forAppScreen(
-                    widgetId,
-                    "error",
-                    WidgetErrorActivity.intent(context, widgetId, info.id, message, homeAssistant),
-                )
+        if (frames != null || asMessage) {
+            val tap = errorTap(widgetId, info.id, message, homeAssistant)
             val content =
-                if (frames == null) {
-                    views.message(
-                        context.getString(R.string.widget_error_tap),
-                        R.drawable.ic_error_circle,
-                        tap,
-                        sizes(widgetId),
-                    )
+                if (frames != null) {
+                    views.content(widgetId, frames, tap, tapContext(info))
                 } else {
-                    views.content(widgetId, frames, errorTap = tap, tapContext(info))
+                    val text = context.getString(R.string.widget_error_tap)
+                    views.message(text, R.drawable.ic_error_circle, tap, sizes(widgetId))
                 }
-            push(widgetId, content)
+            manager.updateAppWidget(widgetId, content)
         }
-        // Last: on a full disk the write fails, and the error must show all the same. A repeat tries the write again.
-        if (!repeated || widgetId in unsaved) widgets.invalidate(widgetId)
+        // Last, so that the error shows on a full disk, too.
+        widgets.invalidate(widgetId)
     }
 
-    /** Not from a flow, which may not have loaded yet after process start. */
-    private suspend fun homeAssistantReady(): Boolean = homeAssistant.connection() != null
-
-    private fun push(widgetId: Int, content: RemoteViews) {
-        manager.updateAppWidget(widgetId, content)
-    }
+    private suspend fun tapContext(info: TemplateInfo) =
+        TapContext(info.id, homeAssistantReady = homeAssistant.connection() != null, info.permissions)
 
     private fun setupTap(widgetId: Int) =
         intents.forAppScreen(widgetId, "setup", ConfigureActivity.reconfigureIntent(context, widgetId))
@@ -349,8 +280,15 @@ class WidgetUpdater(
         MainActivity.editorIntent(context, templateId, context.getString(R.string.permission_needed_message), widgetId),
     )
 
-    private fun isNight(): Boolean =
-        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private fun errorTap(widgetId: Int, templateId: String?, message: String, homeAssistant: Boolean) =
+        intents.forAppScreen(
+            widgetId,
+            "error",
+            WidgetErrorActivity.intent(context, widgetId, templateId, message, homeAssistant),
+        )
+
+    private fun webViewVersion(): String =
+        WebViewCompat.getCurrentWebViewPackage(context)?.longVersionCode?.toString().orEmpty()
 
     private fun themeKey(night: Boolean?): String = night?.let { "night=$it;" }.orEmpty() +
         SystemColors.cssVariables(context, dark = false) + SystemColors.cssVariables(context, dark = true)

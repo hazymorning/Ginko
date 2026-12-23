@@ -11,9 +11,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-
-internal val StoreJson = Json { ignoreUnknownKeys = true }
 
 fun <T> jsonDataStore(context: Context, fileName: String, serializer: KSerializer<T>, defaultValue: T): DataStore<T> =
     jsonDataStore(File(context.filesDir, "datastore/$fileName"), serializer, defaultValue)
@@ -31,12 +28,12 @@ internal fun <T> jsonDataStore(file: File, serializer: KSerializer<T>, defaultVa
 
 private class JsonSerializer<T>(private val serializer: KSerializer<T>, override val defaultValue: T) : Serializer<T> {
     override suspend fun readFrom(input: InputStream): T = try {
-        StoreJson.decodeFromString(serializer, input.readBytes().decodeToString())
+        ForwardCompatibleJson.decodeFromString(serializer, input.readBytes().decodeToString())
     } catch (error: SerializationException) {
         throw CorruptionException("Unreadable data store file", error)
     }
 
     override suspend fun writeTo(t: T, output: OutputStream) {
-        output.write(StoreJson.encodeToString(serializer, t).encodeToByteArray())
+        output.write(ForwardCompatibleJson.encodeToString(serializer, t).encodeToByteArray())
     }
 }

@@ -45,7 +45,10 @@ class JinjaRegionTest {
             .isEqualTo(Triple("<p> ", "{{ a }} {{- b -}} {{ c }}", " </p>"))
         assertThat(parts("<p>{{ a }} {#-#} b</p>")).isEqualTo(Triple("<p>", "{{ a }} {#-#} ", "b</p>"))
         assertThat(parts("<p>{{ a }}</p><p>a -}} b</p>")).isEqualTo(Triple("<p>", "{{ a }}</p><p>a -}} ", "b</p>"))
-        // U+0085 is whitespace to Jinja, not to Char.isWhitespace().
+    }
+
+    @Test
+    fun `the next line character U+0085 is whitespace to Jinja`() {
         assertThat(parts("a\u0085{{- b }}")).isEqualTo(Triple("a", "\u0085{{- b }}", ""))
     }
 
@@ -84,7 +87,21 @@ class JinjaRegionTest {
     fun `Home Assistant renders the region with autoescape and its result goes back between prefix and suffix`() {
         val jinja = checkNotNull(JinjaRegion.of("<p>\n  {% if a %} an{% endif %}\n</p>"))
         assertThat(jinja.request).isEqualTo("|{% autoescape true %}{% if a %} an{% endif %}{% endautoescape %}|")
-        assertThat(jinja.splice("| an|")).isEqualTo("<p>\n   an\n</p>")
-        assertThat(checkNotNull(JinjaRegion.of("<p>\n  {{- a -}}\n</p>")).splice("|A|")).isEqualTo("<p>A</p>")
+        assertThat(jinja.splice("| an|").html).isEqualTo("<p>\n   an\n</p>")
+        assertThat(checkNotNull(JinjaRegion.of("<p>\n  {{- a -}}\n</p>")).splice("|A|").html).isEqualTo("<p>A</p>")
     }
+
+    @Test
+    fun `lines around Home Assistant's answer are found in the template, however long the answer is`() {
+        val template = "<h1>\n<p>\n{%- for a in b %}\n{{ a }}\n{%- endfor %}\n</p>\n<script>\nmissing();\n</script>"
+        val jinja = checkNotNull(JinjaRegion.of(template))
+        for (answer in listOf("||", "|\nA|", "|\nA\nB\nC\nD\nE|")) {
+            val document = jinja.splice(answer)
+            for (text in listOf("<h1>", "</p>", "missing();")) {
+                assertThat(document.lineInTemplate(document.html.lineOf(text))).isEqualTo(template.lineOf(text))
+            }
+        }
+    }
+
+    private fun String.lineOf(text: String) = substringBefore(text).lines().size
 }

@@ -5,14 +5,11 @@ import com.google.common.truth.Truth.assertWithMessage
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
-import java.net.ServerSocket
 import java.net.UnknownHostException
 import java.time.Duration
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.concurrent.thread
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -21,7 +18,6 @@ import org.junit.Test
 
 class HaHttpTest {
     private val token = "secret-token"
-    private val anyNetwork = LocalNetwork(enforced = false) { true }
 
     private fun dns(vararg entries: Pair<String, String>) = Dns { host ->
         entries.filter { it.first == host }.map { InetAddress.getByName(it.second) }.ifEmpty {
@@ -78,62 +74,63 @@ class HaHttpTest {
     }
 
     @Test
-    fun `the token is not sent over plain http when the name points outside the local network`() = runTest {
-        val client = HaClient(clients(dns("ha.example" to "203.0.113.7")), anyNetwork)
+    fun `the token is not sent over plain http when the name points outside the local network`() = runBlocking {
+        val client = HaClient(clients(dns("ha.example" to "203.0.113.7")))
         val result = client.check(HaConnection("http://ha.example:8123/".toHttpUrl(), token))
         assertThat(result).isEqualTo(HaResult.Failed(HaError.PlainHttpRefused("ha.example", "203.0.113.7")))
     }
 
     @Test
-    fun `a public IP address over plain http is refused as well`() = runTest {
-        val client = HaClient(clients(dns()), anyNetwork)
+    fun `a public IP address over plain http is refused as well`() = runBlocking {
+        val client = HaClient(clients(dns()))
         val result = client.check(HaConnection("http://203.0.113.7:8123/".toHttpUrl(), token))
         assertThat(result).isEqualTo(HaResult.Failed(HaError.PlainHttpRefused("203.0.113.7", "203.0.113.7")))
     }
 
     @Test
-    fun `the WebSocket API follows the same rule`() = runTest {
+    fun `the WebSocket API follows the same rule`() = runBlocking {
         val http = clients(dns("ha.example" to "203.0.113.7"))
-        // Real time: OkHttp answers on its own threads.
-        val result =
-            withContext(Dispatchers.Default) {
-                HaSocket.open(http, anyNetwork, HaConnection("http://ha.example:8123/".toHttpUrl(), token), this)
-            }
+        val home = HaConnection("http://ha.example:8123/".toHttpUrl(), token)
+        val result = HaSocket.use(http, home) { HaResult.Ok(Unit) }
         assertThat(result).isEqualTo(HaResult.Failed(HaError.PlainHttpRefused("ha.example", "203.0.113.7")))
     }
 
     @Test
-    fun `over plain http an address on this device gets the request, token included`() = runTest {
-        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
-            val request = AtomicReference<String>()
-            val serving =
-                thread {
-                    server.accept().use { socket ->
-                        val reader = socket.getInputStream().bufferedReader()
-                        val head = generateSequence { reader.readLine() }.takeWhile { it.isNotEmpty() }.toList()
-                        val length =
-                            head
-                                .firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }
-                                ?.substringAfter(':')
-                                ?.trim()
-                                ?.toInt() ?: 0
-                        val body = CharArray(length).also { reader.read(it) }
-                        request.set(head.joinToString("\n") + "\n\n" + String(body))
-                        socket.getOutputStream().write(
-                            "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n1".toByteArray(),
-                        )
-                    }
-                }
-            val client = HaClient(clients(dns("ha.example" to "127.0.0.1")), anyNetwork)
-            val result = client.check(HaConnection("http://ha.example:${server.localPort}/".toHttpUrl(), token))
-            serving.join(SERVER_WAIT_MILLIS)
+    fun `over plain http an address on this device gets the request, token included`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.enqueue(MockResponse(body = "1"))
+            val client = HaClient(clients(dns("ha.example" to "127.0.0.1")))
+            val result = client.check(HaConnection("http://ha.example:${server.port}/".toHttpUrl(), token))
             assertThat(result).isEqualTo(HaResult.Ok(Unit))
-            assertThat(request.get()).startsWith("POST /api/template HTTP/1.1")
-            assertThat(request.get()).contains("Authorization: Bearer $token")
+            val request = server.takeRequest()
+            assertThat(request.requestLine).isEqualTo("POST /api/template HTTP/1.1")
+            assertThat(request.headers["Authorization"]).isEqualTo("Bearer $token")
         }
     }
 
-    private companion object {
-        const val SERVER_WAIT_MILLIS = 5_000L
+    @Test
+    fun `without permission for the local network nothing is sent there`() = runBlocking {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.enqueue(MockResponse(body = "1"))
+            var permitted = false
+            val http =
+                HaHttp(
+                    OkHttpClient
+                        .Builder()
+                        .addInterceptor(LocalNetwork { permitted })
+                        .dns(dns("ha.local" to "127.0.0.1"))
+                        .proxy(Proxy.NO_PROXY)
+                        .build(),
+                )
+            val home = HaConnection("http://ha.local:${server.port}/".toHttpUrl(), token)
+            val denied = HaResult.Failed(HaError.LocalNetworkDenied)
+            assertThat(HaClient(http).check(home)).isEqualTo(denied)
+            assertThat(HaSocket.use(http, home) { HaResult.Ok(Unit) }).isEqualTo(denied)
+            assertThat(server.requestCount).isEqualTo(0)
+            permitted = true
+            assertThat(HaClient(http).check(home)).isEqualTo(HaResult.Ok(Unit))
+        }
     }
 }

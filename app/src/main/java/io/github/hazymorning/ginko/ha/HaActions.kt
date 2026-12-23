@@ -1,8 +1,8 @@
 package io.github.hazymorning.ginko.ha
 
+import io.github.hazymorning.ginko.data.jsonOrNull
+import io.github.hazymorning.ginko.template.HA_NAME
 import io.github.hazymorning.ginko.template.HaTargets
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,26 +32,16 @@ internal class HaActions(private val client: HaClient) {
             "{{ states.light | selectattr('state', 'eq', 'on') | rejectattr('attributes.entity_id', 'defined')" +
                 " | map(attribute='entity_id') | list | tojson }}"
 
-        private val LIGHT_ID = Regex("""^light\.[a-z0-9_]+$""")
-
         fun turnsOffAllLights(domain: String, service: String, data: JsonObject): Boolean {
             if (domain != "light" || service != "turn_off") return false
             val targets = HaTargets.of(data) ?: return false
             return targets.entities == listOf(HaTargets.ALL) && targets.others.isEmpty()
         }
 
-        internal fun lightsOf(answer: String): List<String> {
-            val list =
-                try {
-                    Json.parseToJsonElement(answer) as? JsonArray
-                } catch (_: SerializationException) {
-                    null
-                }
-            return list.orEmpty()
-                .mapNotNull { (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content }
-                .filter(LIGHT_ID::matches)
-                .distinct()
-        }
+        internal fun lightsOf(answer: String): List<String> = (jsonOrNull(answer) as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content }
+            .filter { it.startsWith("light.") && HA_NAME.matches(it) }
+            .distinct()
 
         internal fun sceneData(lights: List<String>): JsonObject = buildJsonObject {
             put("scene_id", LIGHTS_BEFORE_ID)

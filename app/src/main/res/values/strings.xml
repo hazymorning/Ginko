@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Ginko</string>
 
-    <!-- Widget -->
     <string name="widget_description">A widget made from your own HTML template</string>
     <string name="widget_preview_time" translatable="false">09:41</string>
     <string name="widget_preview_date">Friday, December 4</string>
@@ -26,7 +25,6 @@
         <item quantity="other">%d other widgets show this template and will change too when you edit it. Editing a copy changes only this widget.</item>
     </plurals>
 
-    <!-- Tap hints -->
     <string name="hint_invalid_action">Invalid action: %1$s</string>
     <string name="hint_app_not_installed">App not installed: %1$s</string>
     <string name="hint_no_default_app">No default app found for %1$s.</string>
@@ -38,7 +36,6 @@
     <string name="hint_action_needs_confirmation">This action needs confirmation on every tap. Tap again.</string>
     <string name="hint_action_not_allowed">This action is no longer allowed for this template. The app will ask on your next tap.</string>
 
-    <!-- Render errors -->
     <string name="render_error_timeout">Timed out: the template didn’t finish within %1$d s.</string>
     <string name="render_error_draw">The template loaded but wasn’t drawn in time.</string>
     <string name="render_error_capture">The template loaded, but no image could be made from it.</string>
@@ -47,7 +44,6 @@
     <string name="render_error_script">JavaScript error: %1$s (line %2$d)</string>
     <string name="render_error_too_large">The widget image is larger than the system allows for widgets.</string>
 
-    <!-- Templates -->
     <string name="template_copy_name">Copy of %1$s</string>
     <string name="template_clock">Clock &amp; Apps</string>
     <string name="template_weather">Weather</string>
@@ -55,7 +51,6 @@
     <string name="template_home">Smart Home</string>
     <string name="template_tiles">Tiles</string>
 
-    <!-- Common actions -->
     <string name="action_import">Import</string>
     <string name="action_rename">Rename</string>
     <string name="action_duplicate">Duplicate</string>
@@ -109,7 +104,6 @@
     <string name="weather_snow_showers">Snow showers</string>
     <string name="weather_thunderstorm">Thunderstorm</string>
 
-    <!-- Template list -->
     <string name="templates_empty">Tap + to create a template or import an HTML file.</string>
     <string name="templates_empty_title">No templates yet</string>
     <string name="template_actions">Show template actions</string>
@@ -144,7 +138,6 @@
     <string name="thumbnail_needs_permission">Permission needed</string>
     <string name="thumbnail_sample">Sample</string>
 
-    <!-- Sample data for previews -->
     <string name="sample_place">Your place</string>
     <string name="sample_calendar">Personal</string>
     <string name="sample_event_birthday">Mia’s birthday</string>
@@ -160,7 +153,6 @@
     <string name="sample_room_office">Office</string>
     <string name="sample_music">Favorite songs</string>
 
-    <!-- Import -->
     <string name="import_choice_text">Choose an HTML file on your device or load a template from a URL. Templates run JavaScript, so only import templates from sources you trust.</string>
     <string name="import_from_file">File</string>
     <string name="import_from_url">URL</string>
@@ -173,7 +165,6 @@
     <string name="import_error_network">Couldn’t load the template: %1$s</string>
     <string name="import_error_file">Couldn’t read the file.</string>
 
-    <!-- Editor -->
     <string name="editor_unsaved">The template has unsaved changes.</string>
     <string name="editor_unsaved_short">Unsaved changes</string>
     <string name="editor_saved_short">Saved</string>
@@ -280,7 +271,6 @@
     <string name="problem_ha_target">targets such as entity_id or area_id must be IDs (light.kitchen), given as a string or a list of strings; “all” must stand alone</string>
     <string name="problem_too_large">the action’s attributes are too long (limit in bytes: %1$d)</string>
 
-    <!-- Permissions of templates -->
     <string name="permission_title">Permission needed</string>
     <string name="permission_item">• %1$s</string>
     <string name="permission_home_assistant">Read data and images from Home Assistant</string>
@@ -313,7 +303,6 @@
     <string name="ha_target_all">all</string>
     <string name="ha_confirm_run">Run</string>
 
-    <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_weather">Weather</string>
     <string name="settings_section_updates">Widgets</string>
@@ -330,7 +319,6 @@
     <string name="settings_battery_optimized">On, may delay updates</string>
     <string name="settings_battery_exempt">Off</string>
 
-    <!-- Privacy -->
     <string name="privacy_title">Privacy</string>
     <string name="privacy_no_tracking">Ginko has no ads and no analytics, tracking or crash reporting services.</string>
     <string name="privacy_no_account">The app doesn’t need an account and doesn’t send any data to the developer.</string>
@@ -343,11 +331,9 @@
     <string name="privacy_local_http">The app connects to Home Assistant over unencrypted http only on your local network.</string>
     <string name="privacy_backup">Only your templates and widget assignments go into Android’s cloud backup, and only when it’s end-to-end encrypted.</string>
 
-    <!-- Live updates -->
     <string name="live_updates_channel">Live updates</string>
     <string name="live_updates_notification">Updating widgets</string>
 
-    <!-- Home Assistant -->
     <string name="ha_error_unreachable">Can’t reach Home Assistant: %1$s</string>
     <string name="ha_error_local_network">No access to the local network. In Ginko’s app permissions, allow “Nearby devices”.</string>
     <string name="ha_error_unauthorized">The Home Assistant token is invalid or has expired.</string>

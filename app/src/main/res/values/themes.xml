@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shows the wallpaper for previews; each screen draws its own background. -->
     <style name="Theme.Ginko" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
@@ -11,12 +10,10 @@
 
     <style name="Theme.Ginko.Translucent">
         <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowShowWallpaper">false</item>
     </style>
 
-    <!-- The parent's isLightTheme sets the page's prefers-color-scheme. -->
     <style name="Theme.Ginko.Render.Light" parent="android:Theme.DeviceDefault.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>

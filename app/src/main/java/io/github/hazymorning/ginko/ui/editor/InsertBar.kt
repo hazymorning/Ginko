@@ -21,131 +21,88 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaEntity
-import io.github.hazymorning.ginko.ha.HaResult
-import io.github.hazymorning.ginko.template.SourceElements
+import io.github.hazymorning.ginko.template.SourceElements.escape
 
 @Composable
-fun InsertBar(
-    onInsert: (String) -> Unit,
-    homeAssistantEntities: (suspend () -> HaResult<List<HaEntity>>)?,
-    modifier: Modifier = Modifier,
-) {
-    var dialog by remember { mutableStateOf<InsertDialog?>(null) }
+internal fun InsertBar(onInsert: (String) -> Unit, entities: EntitySource?, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf<Insertion?>(null) }
     Row(
         modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        InsertChip(R.string.insert_app, R.drawable.ic_apps) { dialog = InsertDialog.APP }
-        InsertChip(R.string.insert_link, R.drawable.ic_link) { dialog = InsertDialog.LINK }
-        InsertChip(R.string.insert_intent, R.drawable.ic_code) { dialog = InsertDialog.INTENT }
-        if (homeAssistantEntities != null) {
-            InsertChip(R.string.insert_ha_value, R.drawable.ic_home) { dialog = InsertDialog.HOME_ASSISTANT_VALUE }
-            InsertChip(R.string.insert_ha, R.drawable.ic_touch_app) { dialog = InsertDialog.HOME_ASSISTANT }
+        for (insertion in Insertion.entries) {
+            if (entities == null && insertion.needsHomeAssistant) continue
+            AssistChip(
+                onClick = { open = insertion },
+                label = { Text(stringResource(insertion.label)) },
+                leadingIcon = {
+                    Icon(
+                        painterResource(insertion.icon),
+                        contentDescription = null,
+                        Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+            )
         }
     }
-    val close = { dialog = null }
-    val insert = { snippet: String ->
-        dialog = null
-        onInsert(snippet)
-    }
-    when (dialog) {
-        null -> {}
-
-        InsertDialog.APP -> {
-            AppPickerDialog(
-                title = stringResource(R.string.insert_app),
-                onPick = { insert(Snippets.app(it.packageName, it.label)) },
-                onDismiss = close,
-            )
-        }
-
-        InsertDialog.LINK -> {
-            LinkDialog(
-                title = stringResource(R.string.insert_link),
-                confirmLabel = stringResource(R.string.action_insert),
-                askLabel = true,
-                onConfirm = { uri, label -> insert(Snippets.link(uri, label.ifBlank { uri })) },
-                onDismiss = close,
-            )
-        }
-
-        InsertDialog.INTENT -> {
-            IntentDialog(
-                title = stringResource(R.string.insert_intent),
-                confirmLabel = stringResource(R.string.action_insert),
-                onConfirm = { label, values -> insert(Snippets.intent(label, values)) },
-                onDismiss = close,
-            )
-        }
-
-        InsertDialog.HOME_ASSISTANT -> {
-            homeAssistantEntities?.let { load ->
-                EntityPickerDialog(
-                    title = stringResource(R.string.insert_ha),
-                    load = load,
-                    onPick = { insert(Snippets.homeAssistant(it)) },
-                    onDismiss = close,
-                    describe = entityWithEffect(),
-                )
-            }
-        }
-
-        InsertDialog.HOME_ASSISTANT_VALUE -> {
-            homeAssistantEntities?.let { load ->
-                EntityPickerDialog(
-                    title = stringResource(R.string.insert_ha_value),
-                    load = load,
-                    onPick = { insert(Snippets.homeAssistantValue(it)) },
-                    onDismiss = close,
-                )
-            }
-        }
+    val insertion = open ?: return
+    val title = stringResource(insertion.label)
+    val close = { open = null }
+    if (insertion.action != null) {
+        ActionDialog(
+            kind = insertion.action,
+            title = title,
+            confirmLabel = stringResource(R.string.action_insert),
+            askLinkLabel = true,
+            entities = entities,
+            onChoose = {
+                close()
+                onInsert(Snippets.element(it))
+            },
+            onDismiss = close,
+        )
+    } else if (entities != null) {
+        EntityPickerDialog(
+            title,
+            entities,
+            onPick = {
+                close()
+                onInsert(Snippets.value(it))
+            },
+            onDismiss = close,
+        )
     }
 }
 
-private enum class InsertDialog { APP, LINK, INTENT, HOME_ASSISTANT, HOME_ASSISTANT_VALUE }
+private enum class Insertion(val label: Int, val icon: Int, val action: ActionKind?) {
+    APP(R.string.insert_app, R.drawable.ic_apps, ActionKind.APP),
+    LINK(R.string.insert_link, R.drawable.ic_link, ActionKind.LINK),
+    INTENT(R.string.insert_intent, R.drawable.ic_code, ActionKind.INTENT),
+    HOME_ASSISTANT_VALUE(R.string.insert_ha_value, R.drawable.ic_home, action = null),
+    HOME_ASSISTANT(R.string.insert_ha, R.drawable.ic_touch_app, ActionKind.HOME_ASSISTANT),
+    ;
 
-@Composable
-private fun InsertChip(label: Int, icon: Int, onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(stringResource(label)) },
-        leadingIcon = {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                Modifier.size(AssistChipDefaults.IconSize),
-            )
-        },
-    )
+    val needsHomeAssistant: Boolean get() = this == HOME_ASSISTANT || this == HOME_ASSISTANT_VALUE
 }
 
 object Snippets {
-    fun app(packageName: String, label: String): String =
-        """<div data-action="app:${escape(packageName)}" aria-label="${escape(label)}">""" +
-            """<img src="/app-icon/${escape(packageName)}" alt="" width="48" height="48"></div>"""
+    fun element(choice: ActionChoice): String {
+        val attributes =
+            (choice.attributes + ("aria-label" to choice.label))
+                .joinToString("") { (name, value) -> """ $name="${escape(value)}"""" }
+        val label = escape(choice.label)
+        val content =
+            when (choice) {
+                is ActionChoice.App ->
+                    """<img src="/app-icon/${escape(choice.packageName)}" alt="" width="48" height="48">"""
 
-    fun link(uri: String, label: String): String =
-        """<div data-action="url:${escape(uri)}" aria-label="${escape(label)}">${escape(label)}</div>"""
+                is ActionChoice.HomeAssistant -> "$label: {{ states('${escape(choice.entity.entityId)}') }}"
 
-    fun intent(label: String, attributes: List<Pair<String, String>>): String {
-        val data =
-            attributes
-                .filter {
-                    it.second.isNotBlank()
-                }.joinToString("") { (name, value) -> """ $name="${escape(value)}"""" }
-        return """<div data-action="intent"$data aria-label="${escape(label)}">${escape(label)}</div>"""
+                is ActionChoice.Link, is ActionChoice.Intent, is ActionChoice.Refresh -> label
+            }
+        return "<div$attributes>$content</div>"
     }
 
-    fun homeAssistant(entity: HaEntity): String {
-        val choice = ActionChoice.HomeAssistant(entity)
-        val attributes = choice.attributes.joinToString("") { (name, value) -> """ $name="${escape(value)}"""" }
-        val name = escape(entity.name)
-        return """<div$attributes aria-label="$name">$name: {{ states('${escape(entity.entityId)}') }}</div>"""
-    }
-
-    fun homeAssistantValue(entity: HaEntity): String =
+    fun value(entity: HaEntity): String =
         "<div>${escape(entity.name)}: {{ states('${escape(entity.entityId)}', with_unit=True) }}</div>"
-
-    fun escape(value: String): String = SourceElements.escape(value)
 }

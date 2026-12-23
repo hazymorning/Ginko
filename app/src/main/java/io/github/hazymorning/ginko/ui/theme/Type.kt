@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import io.github.hazymorning.ginko.R
 
-/** The font's weight axis spans 400 to 700. */
 private val weights = listOf(400, 450, 500, 600, 650, 700)
 
 private fun googleSansFlex(size: TextUnit): FontFamily = FontFamily(

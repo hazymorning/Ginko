@@ -38,7 +38,6 @@ class WidgetProvider : AppWidgetProvider() {
         val graph = context.graph
         launchAsync(graph.scope) {
             graph.widgets.remove(appWidgetIds.toList())
-            graph.snapshots.delete(appWidgetIds.toList())
             graph.scheduler.reconcile()
         }
     }

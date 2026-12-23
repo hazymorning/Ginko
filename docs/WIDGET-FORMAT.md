@@ -211,7 +211,7 @@ Because of autoescape, the JSON arrives HTML-escaped; inside `<template>` the HT
 
 ## Built-in templates
 
-The app comes with five templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each picks a layout from `widget.width` and `widget.height`: below 110, 220 or 300 dp wide counts as 1, 2 or 3 columns, below 100, 230 or 300 dp high as 1, 2 or 3 rows. They use the system's corner radius, 16 dp margins around text and 12 dp around tiles and buttons, the Material 3 type scale and Material Symbols, and come in English and German.
+The app comes with five templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each picks a layout from `widget.width` and `widget.height`: below 110, 220 or 300 dp wide counts as 1, 2 or 3 columns, below 100 (Next up: 120), 230 or 300 dp high as 1, 2 or 3 rows. They use the system's corner radius, 16 dp margins around text and 12 dp around tiles and buttons, the Material 3 type scale and Material Symbols, and come in English and German.
 
 - **Clock & Apps** (`clock.html`): time, date, next alarm, battery and up to four app buttons (`app:@phone`, `@messages`, `@camera`, `@browser`). The time opens the clock app, the date the calendar. With Home Assistant, a room temperature.
 - **Weather** (`weather.html`): temperature, sky and high and low, the next hours at 2 × 2, a chart of the next 12 to 24 hours from 4 × 1, and the next days in tall sizes. A tap opens the forecast.

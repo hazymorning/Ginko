@@ -98,7 +98,7 @@ youtrack.jetbrains.com         # link in a library's error message
 EOF
 )"
 
-# name|scope|regex; "code" skips strings, as OkHttp probes for a gms class.
+# Google Play services counts only in code: OkHttp names one of its classes in a string.
 trackers="$(cat <<'EOF'
 Firebase|all|com\.google\.firebase|firebase[a-z-]*\.googleapis\.com|firebaseio\.com|app-measurement\.com
 Google Analytics|all|com\.google\.android\.gms\.(analytics|measurement)|google-analytics\.com|analytics\.google\.com
@@ -128,7 +128,6 @@ ok() { printf '  ok    %s\n' "$1"; }
 note() { printf '        %s\n' "$1"; }
 section() { printf '\n== %s\n' "$1"; }
 
-# aapt2 xmltree as one "tag key=value ..." line per element.
 read -r -d '' xml_awk <<'AWK' || true
 function value_of(text) {
   if (text ~ /^"/) { text = substr(text, 2); sub(/" \(Raw: .*$/, "", text); sub(/"$/, "", text) }
@@ -332,7 +331,6 @@ for dex in "$work"/dex/classes*.dex; do
   sed -n "s/^  Class descriptor  : 'L\(.*\);'$/\1/p" "$work/dexdump.txt" | tr '/' '.' >> "$work/classes.txt"
   sed -n -e "/^  string\[[0-9]*\] - 'skipped (not printable)'$/d" \
     -e "s/^  string\[[0-9]*\] - '\(.*\)'$/\1/p" "$work/dexdump.txt" >> "$work/strings.txt"
-  # Printable runs catch strings dexdump skips as non-ASCII.
   LC_ALL=C grep -aoE '[[:print:]]{6,}' "$dex" >> "$work/runs.txt" || true
 done
 unzip -Z1 "$apk" > "$work/entries.txt"
@@ -352,7 +350,6 @@ done <<< "$trackers"
 
 section "URLs compiled into the app"
 url_pattern="https?://[A-Za-z0-9._~:/?#@!\$&'()*+,;=%-]+"
-# Namespaces and decoded elements, so attribute names don't read as URLs.
 xml_text() {
   "$aapt2" dump xmltree --file "$1" "$apk" > "$work/entry.txt" 2> /dev/null || return 1
   grep '^ *N: ' "$work/entry.txt" || true

@@ -16,7 +16,6 @@ github_api() {
 github_pages() {
   local path=$1 page=1 items
   while :; do
-    # Returns on errors itself: errexit doesn't stop it in a pipeline.
     items=$(github_api GET "$path?per_page=100&page=$page") || return
     jq -c '.[]' <<< "$items" || return
     [[ $(jq 'length' <<< "$items") -lt 100 ]] && return

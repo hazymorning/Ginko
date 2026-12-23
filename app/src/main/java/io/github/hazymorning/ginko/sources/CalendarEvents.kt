@@ -9,17 +9,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class CalendarEvents(private val context: Context) {
-    fun accessGranted(): Boolean =
+    private fun accessGranted(): Boolean =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     suspend fun upcoming(now: ZonedDateTime): JsonArray? = withContext(Dispatchers.IO) {
@@ -63,19 +61,19 @@ class CalendarEvents(private val context: Context) {
                 .sortedWith(compareBy({ it.day(now) }, { !it.allDay }, { it.begin }))
                 .take(MAX_EVENTS)
                 .forEach { event ->
-                    add(
-                        buildJsonObject {
-                            put("id", event.id)
-                            put("title", event.title ?: untitled)
-                            // All-day events are UTC dates with an exclusive end.
-                            put("start", if (event.allDay) utcDate(event.begin).toString() else local(event.begin, now))
-                            put("end", if (event.allDay) utcDate(event.end).toString() else local(event.end, now))
-                            put("allDay", event.allDay)
-                            put("color", "#%06x".format(event.color and RGB_MASK))
-                            put("location", event.location)
-                            put("calendar", event.calendar)
-                        },
-                    )
+                    // All-day events are UTC dates with an exclusive end.
+                    fun time(millis: Long) =
+                        if (event.allDay) utcDate(millis).toString() else isoTime(localTime(millis, now))
+                    addJsonObject {
+                        put("id", event.id)
+                        put("title", event.title ?: untitled)
+                        put("start", time(event.begin))
+                        put("end", time(event.end))
+                        put("allDay", event.allDay)
+                        put("color", cssColor(event.color))
+                        put("location", event.location)
+                        put("calendar", event.calendar)
+                    }
                 }
         }
     }
@@ -90,14 +88,12 @@ class CalendarEvents(private val context: Context) {
         val location: String?,
         val calendar: String?,
     ) {
-        fun day(now: ZonedDateTime): LocalDate =
-            if (allDay) utcDate(begin) else Instant.ofEpochMilli(begin).atZone(now.zone).toLocalDate()
+        fun day(now: ZonedDateTime): LocalDate = if (allDay) utcDate(begin) else localTime(begin, now).toLocalDate()
     }
 
     private companion object {
         const val DAYS = 7L
         const val MAX_EVENTS = 30
-        const val RGB_MASK = 0xFFFFFF
 
         val PROJECTION =
             arrayOf(
@@ -125,12 +121,6 @@ class CalendarEvents(private val context: Context) {
 
         fun utcDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC).toLocalDate()
 
-        fun local(millis: Long, now: ZonedDateTime): String = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
-            Instant
-                .ofEpochMilli(millis)
-                .atZone(now.zone)
-                .toOffsetDateTime()
-                .truncatedTo(ChronoUnit.SECONDS),
-        )
+        fun localTime(millis: Long, now: ZonedDateTime): ZonedDateTime = Instant.ofEpochMilli(millis).atZone(now.zone)
     }
 }

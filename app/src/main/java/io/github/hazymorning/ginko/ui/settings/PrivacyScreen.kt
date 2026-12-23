@@ -5,37 +5,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ui.common.BackButton
+import io.github.hazymorning.ginko.ui.common.CollapsingBarScreen
 import io.github.hazymorning.ginko.ui.common.Group
 import io.github.hazymorning.ginko.ui.common.GroupItem
-import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.common.withoutBottom
 
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val background = MaterialTheme.colorScheme.background
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.privacy_title)) },
-                navigationIcon = { BackButton(onBack) },
-                colors = screenBarColors(background),
-                scrollBehavior = scrollBehavior,
-            )
-        },
+    CollapsingBarScreen(
+        title = stringResource(R.string.privacy_title),
+        navigationIcon = { BackButton(onBack) },
     ) { padding ->
         Column(
             Modifier

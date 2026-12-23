@@ -1,6 +1,9 @@
 package io.github.hazymorning.ginko.sources
 
 import android.content.Context
+import android.util.AtomicFile
+import androidx.core.util.writeText
+import io.github.hazymorning.ginko.data.ForwardCompatibleJson
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -8,7 +11,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -34,14 +36,13 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
 
     private suspend fun download(place: Place, now: Long): Forecast? = withContext(Dispatchers.IO) {
         try {
-            http.newCall(Request.Builder().url(OpenMeteo.forecastUrl(place)).build()).execute().use { response ->
+            http.newCall(Request(OpenMeteo.forecastUrl(place))).execute().use { response ->
                 if (!response.isSuccessful) return@use null
                 OpenMeteo.parseForecast(response.body.string(), place, now)
             }
         } catch (_: IOException) {
             null
         } catch (_: IllegalArgumentException) {
-            // Unexpected answer shape, including bad JSON.
             null
         }
     }
@@ -56,7 +57,9 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
 
     private suspend fun read(): Forecast? = withContext(Dispatchers.IO) {
         try {
-            file.takeIf(File::isFile)?.readText()?.let { JSON.decodeFromString(Forecast.serializer(), it) }
+            file.takeIf(File::isFile)?.readText()?.let {
+                ForwardCompatibleJson.decodeFromString(Forecast.serializer(), it)
+            }
         } catch (_: IOException) {
             null
         } catch (_: SerializationException) {
@@ -65,20 +68,16 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
     }
 
     private suspend fun write(forecast: Forecast) = withContext(Dispatchers.IO) {
-        val temporary = File(file.parentFile, "${file.name}.tmp")
         try {
-            temporary.writeText(JSON.encodeToString(Forecast.serializer(), forecast))
-            temporary.renameTo(file)
+            AtomicFile(file).writeText(ForwardCompatibleJson.encodeToString(Forecast.serializer(), forecast))
         } catch (_: IOException) {
-            temporary.delete()
+            // Only the next start misses it.
         }
     }
 
     private companion object {
-        val JSON = Json { ignoreUnknownKeys = true }
         const val FRESH_MILLIS = 30 * 60 * 1000L
         const val RETRY_MILLIS = 5 * 60 * 1000L
-
         const val MAX_AGE_MILLIS = 24 * 60 * 60 * 1000L
     }
 }

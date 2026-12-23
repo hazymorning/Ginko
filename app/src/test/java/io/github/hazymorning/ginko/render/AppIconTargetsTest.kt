@@ -1,6 +1,7 @@
 package io.github.hazymorning.ginko.render
 
 import com.google.common.truth.Truth.assertThat
+import io.github.hazymorning.ginko.ha.HaDocument
 import org.junit.Test
 
 class AppIconTargetsTest {
@@ -57,7 +58,8 @@ class AppIconTargetsTest {
                 charging = false,
                 nextAlarm = null,
             )
-        val document = PageDocument.compose(clock, device, WidgetSize(250f, 110f), false, false, emptyMap(), 1)
+        val request = RenderRequest(HaDocument(clock), WidgetSize(250f, 110f), dark = false, async = false)
+        val document = PageDocument.compose(request, device, emptyMap(), 1)
         assertThat(AppIconTargets.of(document)).containsExactly("@phone", "@messages", "@camera", "@browser")
     }
 }

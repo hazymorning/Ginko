@@ -9,8 +9,13 @@ import io.github.hazymorning.ginko.ha.HaImage
 import io.github.hazymorning.ginko.ha.HaImages
 import io.github.hazymorning.ginko.template.TemplatePermissions
 import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection.HTTP_BAD_METHOD
+import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
+import java.net.HttpURLConnection.HTTP_NO_CONTENT
+import java.net.HttpURLConnection.HTTP_OK
 
-/** [intercept] runs on a WebView background thread. */
 internal class PageRequests(
     private val appIcons: AppIcons,
     assets: WebViewAssetLoader.AssetsPathHandler,
@@ -18,21 +23,18 @@ internal class PageRequests(
     private val page: () -> Page,
     private val onBlocked: (permission: String) -> Unit,
 ) {
-    /** [deadline] is the [SystemClock.uptimeMillis] by which the page must be ready. */
     class Page(
-        val document: String,
-        val permissions: RenderPermissions,
-        val appIconTargets: Set<String>,
-        val deadline: Long,
+        val document: String = "",
+        val permissions: RenderPermissions = RenderPermissions(),
+        val appIconTargets: Set<String> = emptySet(),
+        val readyByUptimeMillis: Long = 0,
     )
 
     private val loader =
         WebViewAssetLoader
             .Builder()
-            .addPathHandler(DOCUMENT_PREFIX) {
-                val current = page()
-                documentResponse(current.document, current.permissions)
-            }.addPathHandler(ASSETS_PREFIX, assets)
+            .addPathHandler(DOCUMENT_PREFIX) { document(page()) }
+            .addPathHandler(ASSETS_PREFIX, assets)
             .build()
 
     fun intercept(request: WebResourceRequest): WebResourceResponse? {
@@ -41,28 +43,26 @@ internal class PageRequests(
             val host = TemplatePermissions.hostOf(url)
             if (host != null && host in page().permissions.internetHosts) return null
             host?.let { onBlocked(TemplatePermissions.internet(it)) }
-            return status(FORBIDDEN, "Forbidden")
+            return status(HTTP_FORBIDDEN, "Forbidden")
         }
         val path = url.encodedPath.orEmpty()
         if (path.startsWith(HOME_ASSISTANT_PREFIX)) {
             val current = page()
             if (!current.permissions.homeAssistant) {
                 onBlocked(TemplatePermissions.HOME_ASSISTANT)
-                return status(FORBIDDEN, "Forbidden")
+                return status(HTTP_FORBIDDEN, "Forbidden")
             }
-            if (request.method != "GET") return status(METHOD_NOT_ALLOWED, "Method Not Allowed")
+            if (request.method != "GET") return status(HTTP_BAD_METHOD, "Method Not Allowed")
             val query = url.encodedQuery?.let { "?$it" }.orEmpty()
-            val timeoutMillis = current.deadline - SystemClock.uptimeMillis() - SHOW_IMAGE_MILLIS
+            val timeoutMillis = current.readyByUptimeMillis - SystemClock.uptimeMillis() - DECODE_AND_REPORT_MILLIS
             val image = homeAssistantImages.fetch(path.removePrefix(HOME_ASSISTANT_PREFIX) + query, timeoutMillis)
             return when (image) {
                 is HaImage.Image -> response(image.mimeType, image.bytes)
                 is HaImage.Unavailable -> status(image.code, image.reason)
             }
         }
-        // Asset loader path handlers don't get the query string.
         if (path.startsWith(APP_ICON_PREFIX)) return appIcon(url)
-        // WebView requests a favicon itself; a 404 would show as a page error.
-        if (path == FAVICON_PATH) return status(NO_CONTENT, "No Content")
+        if (path == FAVICON_PATH) return status(HTTP_NO_CONTENT, "No Content")
         return loader.shouldInterceptRequest(url) ?: notFound()
     }
 
@@ -70,7 +70,7 @@ internal class PageRequests(
         val target = url.path.orEmpty().removePrefix(APP_ICON_PREFIX)
         val tint =
             url.getQueryParameter(TINT_PARAMETER)?.let { value ->
-                IconTint.parse(value) ?: return status(BAD_REQUEST, "Bad Request")
+                IconTint.parse(value) ?: return status(HTTP_BAD_REQUEST, "Bad Request")
             }
         if (target !in page().appIconTargets) return notFound()
         return appIcons.png(target, tint)?.let { response("image/png", it) } ?: notFound()
@@ -86,15 +86,10 @@ internal class PageRequests(
 
         private const val HOME_ASSISTANT_PREFIX = "/ha/"
         private const val FAVICON_PATH = "/favicon.ico"
-        private const val NO_CONTENT = 204
-        private const val BAD_REQUEST = 400
-        private const val FORBIDDEN = 403
-        private const val METHOD_NOT_ALLOWED = 405
 
-        /** What a page needs after its last image to decode it and report ready. */
-        private const val SHOW_IMAGE_MILLIS = 1_000L
+        private const val DECODE_AND_REPORT_MILLIS = 1_000L
 
-        /** Covers fetch, WebSocket and beacons, which interception can't see. */
+        /** Keeps fetch, WebSocket and beacons to the permitted hosts, too, which [intercept] never sees. */
         fun contentSecurityPolicy(permissions: RenderPermissions): String {
             val hosts = permissions.internetHosts.joinToString("") { " https://$it" }
             val sockets = permissions.internetHosts.joinToString("") { " wss://$it" }
@@ -108,38 +103,35 @@ internal class PageRequests(
                 "connect-src 'self'$hosts$sockets",
                 "form-action 'none'",
                 "base-uri 'none'",
-                // Inserted HTML must pass page-guard.js's default policy.
+                // HTML that scripts insert must pass page-guard.js.
                 "require-trusted-types-for 'script'",
                 "trusted-types default",
             ).joinToString("; ")
         }
 
-        private fun documentResponse(document: String, permissions: RenderPermissions) = WebResourceResponse(
+        private fun document(page: Page) = response(
             "text/html",
-            "utf-8",
-            200,
-            "OK",
+            page.document.toByteArray(),
             mapOf(
-                "Cache-Control" to "no-store",
-                "Content-Security-Policy" to contentSecurityPolicy(permissions),
+                "Content-Security-Policy" to contentSecurityPolicy(page.permissions),
                 "X-DNS-Prefetch-Control" to "off",
                 "Referrer-Policy" to "no-referrer",
             ),
-            ByteArrayInputStream(document.toByteArray()),
         )
 
-        fun response(mimeType: String, body: ByteArray) = WebResourceResponse(
-            mimeType,
-            "utf-8",
-            200,
-            "OK",
-            mapOf("Cache-Control" to "no-store"),
-            ByteArrayInputStream(body),
-        )
+        private fun response(mimeType: String, body: ByteArray, headers: Map<String, String> = emptyMap()) =
+            WebResourceResponse(
+                mimeType,
+                "utf-8",
+                HTTP_OK,
+                "OK",
+                headers + ("Cache-Control" to "no-store"),
+                ByteArrayInputStream(body),
+            )
 
-        fun notFound() = status(404, "Not Found")
+        private fun notFound() = status(HTTP_NOT_FOUND, "Not Found")
 
-        fun status(code: Int, reason: String) =
+        private fun status(code: Int, reason: String) =
             WebResourceResponse("text/plain", "utf-8", code, reason, emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 }

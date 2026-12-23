@@ -20,11 +20,9 @@ import kotlin.math.floor
  * there is room. Measures the layouts as home screens draw them.
  */
 internal class MessageFit(context: Context, private val text: String) {
-    /** The message in [layout], its text at [textSp] in at most [lines] lines. */
     data class Form(@LayoutRes val layout: Int, val textSp: Float, val lines: Int)
 
-    // Home screens inflate widget layouts with a DeviceDefault theme, which picks the font.
-    private val themed = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_DayNight)
+    private val homeScreenContext = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_DayNight)
     private val density = context.resources.displayMetrics.density
     private val breaks =
         BreakIterator.getLineInstance(ULocale.forLocale(context.resources.configuration.locales[0])).also {
@@ -53,23 +51,28 @@ internal class MessageFit(context: Context, private val text: String) {
         val width = fewestPixels(key.width)
         val height = fewestPixels(key.height)
         return FORMS.firstNotNullOfOrNull { (layout, textSp) ->
-            val probe = probe(layout, textSp)
-            probe.lines(width)?.takeIf { it <= MAX_LINES && probe.height <= height }?.let { Form(layout, textSp, it) }
+            probe(layout, textSp)
+                .wholeWordsIn(width)
+                ?.takeIf { it.lines <= MAX_LINES && it.height <= height }
+                ?.let { Form(layout, textSp, it.lines) }
         }
     }
 
     private fun steps(): Map<SizeF, Form> = buildMap {
         for (layout in LAYOUTS) {
             val probe = probe(layout, TEXT_SP)
-            var widest = probe.oneLine()
+            var widest = probe.widthOfOneLine()
             for (lines in 1..MAX_LINES) {
                 var low = 1
                 var high = widest
                 while (low < high) {
                     val middle = (low + high) / 2
-                    if ((probe.lines(middle) ?: Int.MAX_VALUE) <= lines) high = middle else low = middle + 1
+                    val needed = probe.wholeWordsIn(middle)?.lines ?: Int.MAX_VALUE
+                    if (needed <= lines) high = middle else low = middle + 1
                 }
-                if (probe.lines(high) == lines) put(SizeF(key(high), key(probe.height)), Form(layout, TEXT_SP, lines))
+                probe.wholeWordsIn(high)?.takeIf { it.lines == lines }?.let {
+                    put(SizeF(key(high), key(it.height)), Form(layout, TEXT_SP, lines))
+                }
                 widest = high
             }
         }
@@ -81,37 +84,33 @@ internal class MessageFit(context: Context, private val text: String) {
      */
     private fun fewestPixels(key: Float): Int = floor((ceil(key) - 1) * density).toInt() + 1
 
-    /** A size whose [fewestPixels] are at least [px]. */
     private fun key(px: Int): Float = ceil(px / density) + 1
 
     private fun probe(@LayoutRes layout: Int, textSp: Float): Probe =
         probes.getOrPut(layout to textSp) { Probe(layout, textSp) }
 
-    /** [layout] with the text at [textSp]. */
+    private class Measured(val lines: Int, val height: Int)
+
     private inner class Probe(@LayoutRes layout: Int, textSp: Float) {
-        private val root = LayoutInflater.from(themed).inflate(layout, FrameLayout(themed), false)
+        private val root = LayoutInflater.from(homeScreenContext).inflate(layout, FrameLayout(homeScreenContext), false)
         private val view =
             root.findViewById<TextView>(R.id.widget_message_text).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
                 text = this@MessageFit.text
             }
 
-        /** The layout's height, in px, as last measured. */
-        val height: Int get() = root.measuredHeight
-
-        /** The lines the text takes at [width] px; null if a word does not fit. */
-        fun lines(width: Int): Int? {
+        fun wholeWordsIn(width: Int): Measured? {
             root.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             )
             val layout = view.layout ?: return null
             val lines = layout.lineCount
-            return lines.takeIf { (0 until lines - 1).all { breaks.isBoundary(layout.getLineEnd(it)) } }
+            val splitsWord = (0 until lines - 1).any { !breaks.isBoundary(layout.getLineEnd(it)) }
+            return if (splitsWord) null else Measured(lines, root.measuredHeight)
         }
 
-        /** The width, in px, at which the text takes one line. */
-        fun oneLine(): Int {
+        fun widthOfOneLine(): Int {
             root.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
             return root.measuredWidth + 1
         }
@@ -121,8 +120,6 @@ internal class MessageFit(context: Context, private val text: String) {
         const val TEXT_SP = 14f
         const val SMALL_TEXT_SP = 11f
         const val MAX_LINES = 4
-
-        /** The most sizes one widget's views may come in. */
         const val MAX_FORMS = 16
 
         val LAYOUTS = listOf(R.layout.widget_message, R.layout.widget_message_text)

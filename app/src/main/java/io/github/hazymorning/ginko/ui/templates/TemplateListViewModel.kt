@@ -1,7 +1,6 @@
 package io.github.hazymorning.ginko.ui.templates
 
 import android.app.Application
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -18,20 +17,21 @@ import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.BuiltInTemplate
 import io.github.hazymorning.ginko.template.ImportError
 import io.github.hazymorning.ginko.template.ImportResult
+import io.github.hazymorning.ginko.template.ImportedTemplate
 import io.github.hazymorning.ginko.template.TemplateInfo
 import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.template.TemplateSharing
-import io.github.hazymorning.ginko.widget.WidgetProvider
+import io.github.hazymorning.ginko.ui.common.whileShown
 import io.github.hazymorning.ginko.widget.WidgetSizes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface TemplateListEvent {
     data class OpenEditor(val templateId: String) : TemplateListEvent
@@ -59,29 +59,26 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
 
     val state: StateFlow<TemplateListState?> =
         combine(graph.templates.templates, graph.widgets.all) { templates, records ->
-            val manager = AppWidgetManager.getInstance(application)
             val configuration = application.resources.configuration
-            val placed = WidgetProvider.placedWidgetIds(application).toSet()
+            val placed = WidgetSizes.placed(application)
             val widgetsByTemplate =
                 records.entries
                     .filter { it.key in placed }
                     .groupBy({ it.value.templateId }, { it.key })
-            val newWidget = WidgetSizes.newWidget(WidgetSizes.grid(application), configuration)
+            val newWidget = WidgetSizes.newWidget(WidgetSizes.grid(application, placed), configuration)
             val items =
                 templates.map { info ->
                     val widgetIds = widgetsByTemplate[info.id].orEmpty()
                     // As in the editor: the smallest of the template's widgets, where text is cut off first.
                     val size =
                         widgetIds
-                            .mapNotNull {
-                                WidgetSizes.shown(WidgetSizes.from(manager.getAppWidgetOptions(it)), configuration)
-                            }
-                            .minByOrNull { it.widthDp * it.heightDp }
+                            .mapNotNull { WidgetSizes.shown(placed.getValue(it), configuration) }
+                            .minByOrNull(WidgetSize::area)
                     TemplateItem(info, widgetIds.size, size ?: newWidget, graph.templates.newerBuiltIn(info))
                 }
             TemplateListState(items, hasWidgets = widgetsByTemplate.isNotEmpty())
         }.flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            .whileShown(viewModelScope, null)
 
     val canAddToHomeScreen: Boolean = graph.pinRequests.supported
 
@@ -106,47 +103,51 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
         }
     }
 
-    fun importDocument(uri: Uri) =
-        runImport { graph.importer.fromDocument(uri, application.getString(R.string.template_imported_name)) }
+    fun importDocument(uri: Uri) = load(::addToGallery) {
+        graph.importer.fromDocument(uri, application.getString(R.string.template_imported_name))
+    }
 
-    fun importUrl(url: String) = runImport { graph.importer.fromUrl(url) }
+    fun importUrl(url: String) = load(::addToGallery) { graph.importer.fromUrl(url) }
 
     fun reload(template: TemplateInfo) {
         val url = template.sourceUrl ?: return
+        load({ replaceSource(template, it.source) }) { graph.importer.fromUrl(url) }
+    }
+
+    private fun load(use: suspend (ImportedTemplate) -> TemplateListEvent, import: suspend () -> ImportResult) {
         viewModelScope.launch {
             importing = true
-            when (val result = graph.importer.fromUrl(url)) {
-                is ImportResult.Imported -> {
-                    // Permissions first: new code must never run with the old ones.
-                    graph.scope
-                        .launch {
-                            val permissions =
-                                graph.templates
-                                    .info(template.id)
-                                    ?.permissions
-                                    .orEmpty()
-                            graph.templates.setPermissions(template.id, TemplatePermissions.keptOnReload(permissions))
-                            graph.templates.save(template.id, result.template.source)
-                            graph.templateChanged(template.id, result.template.source)
-                        }.join()
-                    events.send(
-                        TemplateListEvent.Message(application.getString(R.string.template_reloaded, template.name)),
-                    )
+            val event =
+                when (val result = import()) {
+                    is ImportResult.Imported -> use(result.template)
+                    is ImportResult.Failed -> TemplateListEvent.Message(importErrorText(result.error))
                 }
-
-                is ImportResult.Failed -> events.send(TemplateListEvent.Message(importErrorText(result.error)))
-            }
+            events.send(event)
             importing = false
         }
     }
 
+    private suspend fun addToGallery(imported: ImportedTemplate): TemplateListEvent {
+        val template = graph.templates.create(imported.name, imported.source, imported.sourceUrl)
+        return TemplateListEvent.OpenEditor(template.id)
+    }
+
+    private suspend fun replaceSource(template: TemplateInfo, source: String): TemplateListEvent {
+        withContext(NonCancellable) {
+            // Permissions first: new code must never run with the old ones.
+            val permissions = graph.templates.info(template.id)?.permissions.orEmpty()
+            graph.templates.setPermissions(template.id, TemplatePermissions.keptOnReload(permissions))
+            graph.templates.save(template.id, source)
+            graph.templateChanged(template.id, source)
+        }
+        return TemplateListEvent.Message(application.getString(R.string.template_reloaded, template.name))
+    }
+
     fun update(template: TemplateInfo, builtIn: BuiltInTemplate) {
         viewModelScope.launch {
-            graph.scope
-                .launch {
-                    val source = graph.templates.updateToBuiltIn(template.id, builtIn)
-                    graph.templateChanged(template.id, source)
-                }.join()
+            withContext(NonCancellable) {
+                graph.templateChanged(template.id, graph.templates.updateToBuiltIn(template.id, builtIn))
+            }
             events.send(TemplateListEvent.Message(application.getString(R.string.template_updated, template.name)))
         }
     }
@@ -190,22 +191,6 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
         }
     }
 
-    private fun runImport(load: suspend () -> ImportResult) {
-        viewModelScope.launch {
-            importing = true
-            when (val result = load()) {
-                is ImportResult.Imported -> {
-                    val imported = result.template
-                    val template = graph.templates.create(imported.name, imported.source, imported.sourceUrl)
-                    events.send(TemplateListEvent.OpenEditor(template.id))
-                }
-
-                is ImportResult.Failed -> events.send(TemplateListEvent.Message(importErrorText(result.error)))
-            }
-            importing = false
-        }
-    }
-
     private fun importErrorText(error: ImportError): String = when (error) {
         ImportError.InvalidUrl -> application.getString(R.string.import_error_url)
         is ImportError.HttpStatus -> application.getString(R.string.import_error_http, error.code)
@@ -216,8 +201,6 @@ class TemplateListViewModel(private val application: Application) : ViewModel() 
     }
 
     companion object {
-        private const val STOP_TIMEOUT_MILLIS = 5_000L
-
         val Factory = viewModelFactory { initializer { TemplateListViewModel(checkNotNull(this[APPLICATION_KEY])) } }
     }
 }

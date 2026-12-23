@@ -21,7 +21,7 @@ html, body { margin: 0; height: 100%; }
 body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 .tile {
   position: relative; display: grid; place-items: center; place-self: center;
-  width: var(--size, 64px); height: var(--size, 64px); border-radius: var(--sys-widget-radius, 28px);
+  width: var(--size); height: var(--size); border-radius: var(--sys-widget-radius, 28px);
   background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); color: var(--symbol);
 }
 .tile > svg { width: 40%; height: 40%; fill: currentColor; }
@@ -61,22 +61,18 @@ const TEXTS = {
   de: { clock: 'Uhr', calendar: (day) => `Kalender, heute der ${day}.`, notes: 'Notizen', open: (n) => `Notizen, ${n} offen`,
     weather: (what) => `Wetter: ${what}`, setLocation: 'Ort für das Wetter wählen', search: 'wetter' },
 };
-const T = TEXTS[String(widget.locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-document.documentElement.lang = widget.locale || 'en';
+const T = TEXTS[widget.locale.split('-')[0]] || TEXTS.en;
+document.documentElement.lang = widget.locale;
 const $ = (id) => document.getElementById(id);
 const now = new Date(widget.now);
 
-const VW = widget.width, VH = widget.height;
-const grid = widget.grid || {
-  columns: Math.max(1, Math.round((VW + 30) / 95)), rows: Math.max(1, Math.round((VH + 30) / 95)), cellWidth: 65, cellHeight: 65,
-};
-const tiles = [...document.querySelectorAll('.tile')];
-tiles.slice(grid.columns * grid.rows).forEach((tile) => tile.remove());
-const cellWidth = Math.min(grid.cellWidth, VW / grid.columns), cellHeight = Math.min(grid.cellHeight, VH / grid.rows);
+const { columns, rows } = widget.grid;
+[...document.querySelectorAll('.tile')].slice(columns * rows).forEach((tile) => tile.remove());
+const cellWidth = Math.min(widget.grid.cellWidth, widget.width / columns), cellHeight = Math.min(widget.grid.cellHeight, widget.height / rows);
 document.documentElement.style.setProperty('--size', Math.floor(Math.min(cellWidth, cellHeight)) + 'px');
 Object.assign(document.body.style, {
-  gridTemplateColumns: `repeat(${grid.columns}, ${cellWidth}px)`, gridTemplateRows: `repeat(${grid.rows}, ${cellHeight}px)`,
-  justifyContent: grid.columns > 1 ? 'space-between' : 'center', alignContent: grid.rows > 1 ? 'space-between' : 'center',
+  gridTemplateColumns: `repeat(${columns}, ${cellWidth}px)`, gridTemplateRows: `repeat(${rows}, ${cellHeight}px)`,
+  justifyContent: columns > 1 ? 'space-between' : 'center', alignContent: rows > 1 ? 'space-between' : 'center',
 });
 
 $('clock').setAttribute('aria-label', T.clock);
@@ -118,19 +114,17 @@ const SKY_ICONS = {
 };
 const SKY = {
   clear: ['clear_day', 'bedtime'], 'mostly-clear': ['partly_cloudy_day', 'partly_cloudy_night'],
-  'partly-cloudy': ['partly_cloudy_day', 'partly_cloudy_night'], overcast: 'cloud', fog: 'foggy', drizzle: 'rainy_light',
-  rain: 'rainy', 'heavy-rain': 'rainy_heavy', 'freezing-rain': 'weather_mix', showers: 'rainy', snow: 'weather_snowy',
-  'heavy-snow': 'snowing_heavy', 'snow-showers': 'weather_snowy', thunderstorm: 'thunderstorm',
+  'partly-cloudy': ['partly_cloudy_day', 'partly_cloudy_night'], overcast: ['cloud'], fog: ['foggy'], drizzle: ['rainy_light'],
+  rain: ['rainy'], 'heavy-rain': ['rainy_heavy'], 'freezing-rain': ['weather_mix'], showers: ['rainy'], snow: ['weather_snowy'],
+  'heavy-snow': ['snowing_heavy'], 'snow-showers': ['weather_snowy'], thunderstorm: ['thunderstorm'],
 };
-const weather = widget.weather;
-if (!$('weather')) {
-} else if (weather) {
-  const current = weather.current;
-  const kind = SKY[current.condition] || 'cloud';
-  $('sky').setAttribute('d', SKY_ICONS[Array.isArray(kind) ? kind[current.isDay ? 0 : 1] : kind]);
-  $('weather').dataset.action = 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${weather.place}`);
+if (widget.weather && $('weather')) {
+  const { current, place } = widget.weather;
+  const [byDay, byNight = byDay] = SKY[current.condition] || ['cloud'];
+  $('sky').setAttribute('d', SKY_ICONS[current.isDay ? byDay : byNight]);
+  $('weather').dataset.action = 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${place}`);
   $('weather').setAttribute('aria-label', T.weather(current.label));
-} else {
+} else if ($('weather')) {
   $('weather').classList.add('none');
   $('weather').setAttribute('aria-label', T.setLocation);
 }

@@ -2,58 +2,80 @@ package io.github.hazymorning.ginko.ha
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import java.net.InetAddress
 import java.net.Proxy
-import java.net.ServerSocket
-import java.net.SocketException
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.OkHttpClient
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HaImagesTest {
-    @Test
-    fun `a slow image does not hold up its page, and its late answer serves the next page without a new request`() {
-        val server = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
-        val requests = AtomicInteger()
-        val answer = CountDownLatch(1)
-        val image = "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 3\r\n\r\npng".toByteArray()
-        thread {
-            try {
-                while (true) {
-                    val socket = server.accept()
-                    requests.incrementAndGet()
-                    thread {
-                        socket.use {
-                            it.getInputStream().bufferedReader().lineSequence().takeWhile(String::isNotEmpty).count()
-                            answer.await()
-                            it.getOutputStream().write(image)
-                        }
+    private val answer = CountDownLatch(1)
+    private var image = "png"
+    private val server =
+        MockWebServer().apply {
+            dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        answer.await()
+                        return MockResponse(headers = headersOf("Content-Type", "image/png"), body = image)
                     }
                 }
-            } catch (_: SocketException) {
-                // The test closed the server.
-            }
+            start()
         }
-        val http = HaHttp(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build())
-        val client = HaClient(http, LocalNetwork(enforced = false) { true })
-        val home = HaConnection("http://127.0.0.1:${server.localPort}/".toHttpUrl(), "token")
-        val images = HaImages(client) { home }
+    private val home = HaConnection(server.url("/"), "token")
+    private val images = HaImages(HaClient(HaHttp(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()))) { home }
 
+    @After
+    fun stop() {
+        answer.countDown()
+        server.close()
+    }
+
+    private fun fetch(timeoutMillis: Long, camera: String = "door") =
+        images.fetch("/api/camera_proxy/camera.$camera", timeoutMillis)
+
+    @Test
+    fun `a slow image does not hold up its page, and its late answer serves the next page without a new request`() {
         val started = System.nanoTime()
-        val first = images.fetch("/api/camera_proxy/camera.door", timeoutMillis = 200)
+        val first = fetch(timeoutMillis = 200)
         val waitedMillis = (System.nanoTime() - started) / 1_000_000
         answer.countDown()
-        val next = images.fetch("/api/camera_proxy/camera.door", timeoutMillis = 5_000)
-        server.close()
+        val next = fetch(timeoutMillis = 5_000)
 
         assertThat(first).isEqualTo(HaImage.Unavailable(504, "Home Assistant too slow"))
         assertThat(waitedMillis).isLessThan(2_000)
         assertThat((next as HaImage.Image).bytes.decodeToString()).isEqualTo("png")
-        assertThat(requests.get()).isEqualTo(1)
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `pages that ask for an image at the same time share one download`() = runBlocking {
+        val pages = List(20) { async(Dispatchers.IO) { fetch(timeoutMillis = 5_000) } }
+        server.takeRequest()
+        answer.countDown()
+        val shown = pages.awaitAll().map { (it as HaImage.Image).bytes.decodeToString() }
+        assertThat(shown.distinct()).containsExactly("png")
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `a widget's sizes and themes share their images, also when there are many large ones`() {
+        answer.countDown()
+        image = "x".repeat(2 * 1024 * 1024)
+        val cameras = List(8) { "large_$it" }
+        val fetched = List(3) { cameras.map { camera -> fetch(timeoutMillis = 5_000, camera) } }.flatten()
+        assertThat(fetched.count { it is HaImage.Image }).isEqualTo(24)
+        assertThat(server.requestCount).isEqualTo(8)
     }
 }

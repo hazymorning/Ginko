@@ -70,11 +70,7 @@ fun Loader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
 
 @Composable
 fun DelayedLoader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
-    val visible by produceState(false) {
-        delay(LOADING_DELAY_MILLIS)
-        value = true
-    }
-    if (visible) {
+    AfterDelay {
         Box(
             modifier
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BACKDROP_ALPHA), CircleShape)
@@ -83,6 +79,15 @@ fun DelayedLoader(modifier: Modifier = Modifier, size: Dp = LOADER_SIZE) {
             Loader(size = size)
         }
     }
+}
+
+@Composable
+fun AfterDelay(content: @Composable () -> Unit) {
+    val visible by produceState(false) {
+        delay(LOADING_DELAY_MILLIS)
+        value = true
+    }
+    if (visible) content()
 }
 
 @Composable
@@ -124,8 +129,8 @@ private const val MIN_SWEEP = 25f
 private const val MAX_SWEEP = 250f
 private const val BREATH_RANGE = MAX_SWEEP - MIN_SWEEP
 
-/** 8 breaths of 225° are 5 whole turns, so the wrap does not show. */
-private const val BREATHS_PER_WRAP = 8
+private const val WHOLE_TURNS_PER_WRAP = 5
+private const val BREATHS_PER_WRAP = (WHOLE_TURNS_PER_WRAP * FULL_TURN / BREATH_RANGE).toInt()
 
 private const val GLIDE_MILLIS = 1500
 private const val SEGMENT_FRACTION = 0.3f

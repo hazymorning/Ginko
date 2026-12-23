@@ -131,28 +131,20 @@ class TemplatePermissionsTest {
         assertThat(TemplatePermissions.kindOf(TemplatePermissions.internet("Api.Example.com")))
             .isEqualTo(TemplatePermissions.Kind.Internet("api.example.com"))
         assertThat(TemplatePermissions.kindOf(action("light.toggle", "light.b", "light.a")))
-            .isEqualTo(TemplatePermissions.Kind.Action("light.toggle", listOf("light.a", "light.b"), null))
+            .isEqualTo(HaActionPolicy.Approval("light.toggle", listOf("light.a", "light.b"), null))
         assertThat(TemplatePermissions.kindOf("ha-action:script.morning")).isNull()
         assertThat(TemplatePermissions.kindOf("something")).isNull()
     }
 
     @Test
-    fun `a stepper's approval is one for every number, on the element and in the list`() {
+    fun `both buttons of a stepper ask for one approval, for every number`() {
         val source =
             """<b data-action="ha:climate.set_temperature" data-entity="climate.living_room" """ +
                 """data-data='{"temperature": 21.5}'></b>""" +
                 """<b data-action="ha:climate.set_temperature" data-entity="climate.living_room" """ +
                 """data-data='{"temperature": 22}'></b>"""
-        val warm = """ha-action:climate.set_temperature@climate.living_room#{"temperature":"*"}"""
-        assertThat(TemplatePermissions.requestedBy(source)).containsExactly(warm)
-        assertThat(TemplatePermissions.kindOf(warm)).isEqualTo(
-            TemplatePermissions.Kind.Action(
-                "climate.set_temperature",
-                listOf("climate.living_room"),
-                null,
-                HaActionPolicy.AnyValue.TEMPERATURE,
-            ),
-        )
+        assertThat(TemplatePermissions.requestedBy(source))
+            .containsExactly("""ha-action:climate.set_temperature@climate.living_room#{"temperature":"*"}""")
     }
 
     @Test

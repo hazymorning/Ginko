@@ -79,11 +79,11 @@ class ActionChoiceTest {
 
     @Test
     fun `inserted elements follow the same rules`() {
-        assertThat(Snippets.homeAssistant(HaEntity("light.kitchen", "Kitchen"))).isEqualTo(
+        assertThat(Snippets.element(ActionChoice.HomeAssistant(HaEntity("light.kitchen", "Kitchen")))).isEqualTo(
             """<div data-action="ha:light.toggle" data-entity="light.kitchen" aria-label="Kitchen">""" +
                 "Kitchen: {{ states('light.kitchen') }}</div>",
         )
-        assertThat(Snippets.homeAssistant(HaEntity("lock.front_door", "Front door"))).isEqualTo(
+        assertThat(Snippets.element(ActionChoice.HomeAssistant(HaEntity("lock.front_door", "Front door")))).isEqualTo(
             """<div data-entity="lock.front_door" aria-label="Front door">""" +
                 "Front door: {{ states('lock.front_door') }}</div>",
         )

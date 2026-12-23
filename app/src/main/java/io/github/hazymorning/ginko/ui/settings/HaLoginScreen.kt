@@ -9,6 +9,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -38,14 +39,13 @@ fun HaLoginScreen(
     onBack: () -> Unit,
     viewModel: HaLoginViewModel = viewModel(factory = HaLoginViewModel.factory(url)),
 ) {
-    val background = MaterialTheme.colorScheme.background
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.ha_login_title)) },
                 subtitle = { Text(viewModel.server) },
                 navigationIcon = { BackButton(onBack) },
-                colors = screenBarColors(background),
+                colors = screenBarColors(),
             )
         },
     ) { padding ->
@@ -53,43 +53,36 @@ fun HaLoginScreen(
         when (val phase = viewModel.phase) {
             HaLoginPhase.Page -> LoginPage(viewModel, modifier)
 
-            HaLoginPhase.Working -> Working(modifier)
+            HaLoginPhase.Working ->
+                CenteredColumn(modifier) {
+                    Loader(size = 36.dp)
+                    Text(
+                        stringResource(R.string.ha_login_working),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
             HaLoginPhase.Done -> LaunchedEffect(Unit) { onDone() }
 
-            is HaLoginPhase.Failed -> {
-                Column(
-                    modifier.padding(horizontal = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+            is HaLoginPhase.Failed ->
+                CenteredColumn(modifier) {
                     IconCircle(R.drawable.ic_error_circle, size = 64.dp)
-                    Text(
-                        phase.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
+                    Text(phase.message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     Button(onClick = viewModel::retry) { Text(stringResource(R.string.ha_login_retry)) }
                 }
-            }
         }
     }
 }
 
 @Composable
-private fun Working(modifier: Modifier) {
+private fun CenteredColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier,
+        modifier.padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Loader(size = 36.dp)
-        Text(
-            stringResource(R.string.ha_login_working),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+        content = content,
+    )
 }
 
 @Composable
@@ -117,7 +110,6 @@ private fun loginWebView(context: Context, viewModel: HaLoginViewModel): WebView
                 if (request.isForMainFrame) viewModel.onPageFailed(error.description.toString())
             }
 
-            // Otherwise a dead renderer process kills the app.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 viewModel.onPageGone()
                 return true

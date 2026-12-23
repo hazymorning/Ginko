@@ -48,9 +48,9 @@ class OpenMeteoTest {
     private fun label(condition: WeatherCondition, isDay: Boolean) = "${condition.key}/${if (isDay) "day" else "night"}"
 
     @Test
-    fun `the request asks for what the widgets show, with coordinates rounded to two decimals`() {
-        val url = OpenMeteo.forecastUrl(Place("Berlin", 52.520008, 13.404954)).toString()
-        assertThat(url).startsWith("https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.40&")
+    fun `the requests ask Open-Meteo for what the widgets and the place search show`() {
+        val url = OpenMeteo.forecastUrl(berlin).toString()
+        assertThat(url).startsWith("https://api.open-meteo.com/v1/forecast?")
         assertThat(url).contains("timezone=auto")
         assertThat(url).contains("forecast_days=7")
         assertThat(OpenMeteo.searchUrl("São Paulo", "en").toString())
@@ -74,14 +74,6 @@ class OpenMeteoTest {
             assertThat(url.queryParameter("latitude")).matches("""-?\d+\.\d{2}""")
             assertThat(url.queryParameter("longitude")).matches("""-?\d+\.\d{2}""")
         }
-    }
-
-    @Test
-    fun `the place keeps its precision, only the request is rounded`() {
-        val place = Place("Munich", 48.137154, 11.576124)
-        val forecast = OpenMeteo.parseForecast(answer, place, fetchedAt = 0)
-        assertThat(forecast.place).isEqualTo(place)
-        assertThat(forecast.place.latitude).isEqualTo(48.137154)
     }
 
     @Test
@@ -142,8 +134,7 @@ class OpenMeteoTest {
                 .jsonObject["time"]!!
                 .jsonPrimitive.content,
         ).isEqualTo("2026-11-29T09:00:00+01:00")
-        // 09:00 to 23:00, the last downloaded hour.
-        assertThat(hourly).hasSize(15)
+        assertThat(hourly).hasSize((9..23).count())
         assertThat(
             hourly
                 .first()

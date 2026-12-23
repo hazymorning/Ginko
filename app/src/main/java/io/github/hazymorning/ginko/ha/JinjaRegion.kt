@@ -1,9 +1,17 @@
 package io.github.hazymorning.ginko.ha
 
 internal class JinjaRegion private constructor(val prefix: String, val region: String, val suffix: String) {
-    val request: String get() = FENCE + HomeAssistant.escaped(region) + FENCE
+    val request: String get() = "$FENCE{% autoescape true %}$region{% endautoescape %}$FENCE"
 
-    fun splice(rendered: String): String = prefix + rendered.removeSurrounding(FENCE) + suffix
+    fun splice(rendered: String): HaDocument {
+        val answer = rendered.removeSurrounding(FENCE)
+        return HaDocument(
+            html = prefix + answer + suffix,
+            homeAssistant = true,
+            answerEndLine = (prefix + answer).lines().size,
+            lineShift = region.lines().size - answer.lines().size,
+        )
+    }
 
     companion object {
         /** HA trims rendered output; the fences keep edge whitespace. */
@@ -14,7 +22,6 @@ internal class JinjaRegion private constructor(val prefix: String, val region: S
         private const val WHITESPACE_CONTROL = '-'
 
         fun of(source: String): JinjaRegion? {
-            // Jinja turns every line break into \n, even in plain text.
             val template = source.replace("\r\n", "\n").replace('\r', '\n')
             val start = OPENING.map { template.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: return null
             val lastClosing = CLOSING.maxOf { template.lastIndexOf(it) }
@@ -35,7 +42,6 @@ internal class JinjaRegion private constructor(val prefix: String, val region: S
             )
         }
 
-        /** Python's whitespace, which adds U+0085 to [Char.isWhitespace]. */
         private fun isJinjaWhitespace(char: Char): Boolean = char.isWhitespace() || char == '\u0085'
     }
 }

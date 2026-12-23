@@ -1,6 +1,7 @@
 package io.github.hazymorning.ginko.widget
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 
@@ -55,9 +56,8 @@ class ActionParserTest {
             .isEqualTo(ActionProblem.TooLarge(ActionParser.MAX_ACTION_BYTES))
         val atLimit = "x".repeat(ActionParser.MAX_ACTION_BYTES - "app:".length)
         assertThat(valid("action" to "app:$atLimit")).isEqualTo(WidgetAction.OpenApp(atLimit))
-        // Each control character serializes to six bytes.
-        val controls = "{\"t\":\"" + "\u0001".repeat(ActionParser.MAX_ACTION_BYTES / 4) + "\"}"
-        assertThat(problem("action" to "ha:light.turn_on", "data" to controls))
+        val sixBytesEachOnceEscaped = "{\"t\":\"" + "\u0001".repeat(ActionParser.MAX_ACTION_BYTES / 4) + "\"}"
+        assertThat(problem("action" to "ha:light.turn_on", "data" to sixBytesEachOnceEscaped))
             .isEqualTo(ActionProblem.TooLarge(ActionParser.MAX_ACTION_BYTES))
         assertThat(valid("action" to "refresh", "label" to "x".repeat(10_000))).isEqualTo(WidgetAction.Refresh)
     }
@@ -112,11 +112,11 @@ class ActionParserTest {
                     className = "com.example.MainActivity",
                     extras =
                         mapOf(
-                            "text" to IntentExtra.Text("hi"),
-                            "count" to IntentExtra.Whole(3),
-                            "big" to IntentExtra.Whole(4_000_000_000),
-                            "ratio" to IntentExtra.Decimal(0.5),
-                            "on" to IntentExtra.Flag(true),
+                            "text" to "hi",
+                            "count" to 3,
+                            "big" to 4_000_000_000,
+                            "ratio" to 0.5,
+                            "on" to true,
                         ),
                 ),
             )
@@ -125,7 +125,7 @@ class ActionParserTest {
     @Test
     fun `numeric strings stay strings`() {
         val action = valid("action" to "intent", "intentAction" to "a", "intentExtras" to """{"n":"42"}""")
-        assertThat((action as WidgetAction.SendIntent).extras).containsExactly("n", IntentExtra.Text("42"))
+        assertThat((action as WidgetAction.SendIntent).extras).containsExactly("n", "42")
     }
 
     @Test
@@ -151,7 +151,7 @@ class ActionParserTest {
                     domain = "light",
                     service = "turn_on",
                     entityId = "light.kitchen",
-                    data = kotlinx.serialization.json.JsonObject(mapOf("brightness" to JsonPrimitive(120))),
+                    data = JsonObject(mapOf("brightness" to JsonPrimitive(120))),
                 ),
             )
         assertThat(problem("action" to "ha:light")).isEqualTo(ActionProblem.InvalidHomeAssistantService)

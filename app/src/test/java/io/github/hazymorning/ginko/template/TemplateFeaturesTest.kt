@@ -86,11 +86,10 @@ class TemplateFeaturesTest {
             <i xdata-entity="sensor.other"></i>
             <i data-entity = " cover.blinds "></i>
             """.trimIndent()
-        assertThat(TemplateFeatures.of(source).entities)
+        assertThat(TemplateFeatures.entities(source))
             .containsExactly("sensor.living_room_temperature", "light.kitchen", "switch.pump_2", "cover.blinds")
             .inOrder()
-        assertThat(TemplateFeatures.entities(source)).isEqualTo(TemplateFeatures.of(source).entities)
-        assertThat(TemplateFeatures.of("<p>{{ states('sun.sun') }}</p>").entities).isEmpty()
+        assertThat(TemplateFeatures.entities("<p>{{ states('sun.sun') }}</p>")).isEmpty()
     }
 
     @Test

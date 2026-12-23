@@ -52,8 +52,7 @@ class AppIcons(private val packageManager: PackageManager, private val defaultAp
         val layer = monochrome ?: adaptive.foreground ?: return null
         val bitmap = createBitmap(ICON_SIZE_PX, ICON_SIZE_PX)
         val canvas = Canvas(bitmap)
-        // Layers are 108 units with the middle 72 visible.
-        val overhang = ICON_SIZE_PX / 4
+        val overhang = (ICON_SIZE_PX * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
         layer.setBounds(-overhang, -overhang, ICON_SIZE_PX + overhang, ICON_SIZE_PX + overhang)
         layer.draw(canvas)
         canvas.drawColor(tint, PorterDuff.Mode.SRC_IN)
@@ -61,7 +60,6 @@ class AppIcons(private val packageManager: PackageManager, private val defaultAp
     }
 
     private companion object {
-        /** 64 dp at xxhdpi. */
         const val ICON_SIZE_PX = 192
         const val CACHE_BYTES = 4 * 1024 * 1024
     }

@@ -1,12 +1,11 @@
 package io.github.hazymorning.ginko.widget
 
-/** Android 17 caps a widget update's bitmaps at 6 bytes per screen pixel. */
 object BitmapBudget {
-    private const val SCREENS_OF_ARGB_BYTES = 6L
+    private const val ANDROID_LIMIT_PER_SCREEN_PIXEL = 6L
     private const val BYTES_PER_PIXEL = 4L
 
     fun limitBytes(screenWidthPx: Int, screenHeightPx: Int): Long =
-        SCREENS_OF_ARGB_BYTES * screenWidthPx * screenHeightPx
+        ANDROID_LIMIT_PER_SCREEN_PIXEL * screenWidthPx * screenHeightPx
 
     fun imageBytes(widthPx: Int, heightPx: Int): Long = BYTES_PER_PIXEL * widthPx * heightPx
 

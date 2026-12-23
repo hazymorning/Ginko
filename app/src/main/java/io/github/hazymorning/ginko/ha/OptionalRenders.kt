@@ -1,75 +1,50 @@
 package io.github.hazymorning.ginko.ha
 
+import android.util.LruCache
+
+/** What templates that also work without Home Assistant show while it does not answer. */
 internal class OptionalRenders(private val now: () -> Long) {
-    private class Stored(val at: Long, val html: String)
+    private class Render(val at: Long, val document: HaDocument)
 
-    private val lock = Any()
+    private class Outage(val until: Long, val error: HaError)
 
-    /** Least recently used first. */
-    private val stored = LinkedHashMap<String, Stored>(INITIAL_CAPACITY, LOAD_FACTOR, true)
-    private var storedChars = 0L
-    private var pausedUntil = 0L
-    private var pausedBy: HaError? = null
+    private val renders =
+        object : LruCache<String, Render>(MAX_CHARS) {
+            override fun sizeOf(template: String, render: Render): Int = template.length + render.document.html.length
+        }
 
-    fun pause(): HaError? = synchronized(lock) { pausedBy?.takeIf { now() < pausedUntil } }
+    @Volatile
+    private var outage: Outage? = null
+
+    fun pause(): HaError? = outage?.takeIf { now() < it.until }?.error
 
     fun unreachable(error: HaError) {
-        synchronized(lock) {
-            pausedUntil = now() + PAUSE_MILLIS
-            pausedBy = error
-        }
+        outage = Outage(now() + PAUSE_MILLIS, error)
     }
 
     fun reachable() {
-        synchronized(lock) { pausedBy = null }
+        outage = null
     }
 
     fun clear() {
-        synchronized(lock) {
-            stored.clear()
-            storedChars = 0
-            pausedBy = null
-        }
+        renders.evictAll()
+        outage = null
     }
 
-    fun rendered(template: String, html: String) {
-        synchronized(lock) {
-            forget(template)
-            val chars = template.length.toLong() + html.length
-            if (chars > MAX_CHARS) return
-            stored[template] = Stored(now(), html)
-            storedChars += chars
-            val oldest = stored.entries.iterator()
-            while (storedChars > MAX_CHARS && oldest.hasNext()) {
-                val (key, value) = oldest.next()
-                storedChars -= key.length + value.html.length
-                oldest.remove()
-            }
-        }
+    fun rendered(template: String, document: HaDocument) {
+        renders.remove(template)
+        if (template.length + document.html.length <= MAX_CHARS) renders.put(template, Render(now(), document))
     }
 
     fun fallback(template: String, error: HaError): HaDocument {
-        synchronized(lock) {
-            val last = stored[template]
-            if (last != null && now() - last.at <= FALLBACK_MILLIS) {
-                return HaDocument(last.html, homeAssistant = true, problem = error)
-            }
-            forget(template)
-            return HaDocument(template, homeAssistant = false, problem = error)
-        }
-    }
-
-    private fun forget(template: String) {
-        stored.remove(template)?.let { storedChars -= template.length + it.html.length }
+        val last = renders.get(template)?.takeIf { now() - it.at <= FALLBACK_MILLIS }
+        return (last?.document ?: HaDocument(template)).copy(problem = error)
     }
 
     companion object {
         const val FALLBACK_MILLIS = 30 * 60 * 1000L
         const val PAUSE_MILLIS = 2 * 60 * 1000L
 
-        /** Templates plus renders, in UTF-16 chars. */
-        const val MAX_CHARS = 2_000_000L
-        private const val INITIAL_CAPACITY = 16
-        private const val LOAD_FACTOR = 0.75f
+        const val MAX_CHARS = 2_000_000
     }
 }

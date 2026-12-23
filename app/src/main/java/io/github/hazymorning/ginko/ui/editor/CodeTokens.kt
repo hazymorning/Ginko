@@ -22,7 +22,6 @@ object CodeTokens {
     private val js =
         Language(
             TokenKind.COMMENT to """//[^\n]*|/\*[\s\S]*?(?:\*/|$)""",
-            // Possessive: greedy groups overflow the JVM stack on long strings.
             TokenKind.STRING to """"(?:\\.|[^"\\\n])*+"?|'(?:\\.|[^'\\\n])*+'?|`(?:\\.|[^`\\])*+`?""",
             TokenKind.KEYWORD to
                 """\b(?:const|let|var|function|return|if|else|for|while|of|in|new|await|async|true|false|null|""" +
@@ -89,7 +88,6 @@ object CodeTokens {
             val strings = quoted.findAll(value).map { it.range }.toList()
             strings.forEach { tokens += Token(TokenKind.STRING, offset + it.first, offset + it.last + 1) }
             for (attribute in attributeName.findAll(value)) {
-                // The match starts with the whitespace before the name.
                 val first = attribute.range.first + 1
                 if (strings.none { first in it }) {
                     tokens += Token(TokenKind.ATTRIBUTE, offset + first, offset + attribute.range.last + 1)
@@ -98,7 +96,6 @@ object CodeTokens {
         }
     }
 
-    /** One pass, so the token that starts first wins, as in the language: a comment marker in a string is text. */
     private fun code(language: Language, text: CharSequence, body: IntRange, tokens: MutableList<Token>) {
         if (body.isEmpty()) return
         val region = text.subSequence(body.first, body.last + 1)

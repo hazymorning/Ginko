@@ -12,78 +12,54 @@ import io.github.hazymorning.ginko.update.RenderWorker
 
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val widgetId = intent.getIntExtra(EXTRA_WIDGET_ID, INVALID_WIDGET_ID)
+        val widgetId = intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         when (intent.action) {
-            ACTION_REFRESH -> RenderWorker.enqueue(context, intArrayOf(widgetId), force = true)
+            ACTION_REFRESH -> refreshNow(context, widgetId)
 
             ACTION_HOME_ASSISTANT -> {
-                val action =
-                    WidgetAction.CallHomeAssistant.of(
-                        intent.getStringExtra(EXTRA_DOMAIN) ?: return,
-                        intent.getStringExtra(EXTRA_SERVICE) ?: return,
-                        intent.getStringExtra(EXTRA_ENTITY),
-                        intent.getStringExtra(EXTRA_DATA) ?: return,
-                    ) ?: return
-                val graph = context.graph
-                launchAsync(graph.scope) {
-                    // The approval may have been withdrawn since the widget was drawn.
-                    val templateId = graph.widgets.record(widgetId)?.templateId
-                    val permissions = templateId?.let { graph.templates.info(it) }?.permissions.orEmpty()
-                    val taps = TapContext(templateId.orEmpty(), homeAssistantReady = true, permissions)
-                    if (templateId != null &&
-                        ActionIntents.homeAssistantRoute(action, taps) == ActionIntents.HaRoute.DIRECT
-                    ) {
-                        HomeAssistantActionWorker.enqueue(context, widgetId, templateId, action, confirmed = false)
-                    } else {
-                        Toast.makeText(context, R.string.hint_action_not_allowed, Toast.LENGTH_SHORT).show()
-                        RenderWorker.enqueue(context, intArrayOf(widgetId), force = true)
-                    }
-                }
+                val action = WidgetAction.CallHomeAssistant.of(intent::getStringExtra) ?: return
+                launchAsync(context.graph.scope) { runIfStillAllowed(context, widgetId, action) }
             }
 
             ACTION_PINNED -> {
                 val placedId =
-                    intent.getIntExtra(
-                        AppWidgetManager.EXTRA_APPWIDGET_ID,
-                        AppWidgetManager.INVALID_APPWIDGET_ID,
-                    )
+                    intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                 val templateId = intent.getStringExtra(EXTRA_TEMPLATE_ID) ?: return
                 val graph = context.graph
                 launchAsync(graph.scope) {
                     if (graph.pinRequests.bindPinned(placedId, templateId)) {
-                        Toast.makeText(context, R.string.pin_done, Toast.LENGTH_SHORT).show()
+                        toast(context, context.getString(R.string.pin_done))
                     }
                 }
             }
 
             ACTION_HINT -> {
                 val hint = intent.getStringExtra(EXTRA_HINT)?.let(Hint::valueOf) ?: return
-                Toast
-                    .makeText(
-                        context,
-                        message(context, hint, intent.getStringExtra(EXTRA_DETAIL)),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                val detail = intent.getStringExtra(EXTRA_DETAIL)
+                val role = detail?.takeIf { hint == Hint.NO_DEFAULT_APP }?.let(AppRole::of)
+                toast(context, context.getString(hint.message, role?.let { context.getString(it.label) } ?: detail))
                 // Taps resolve at render time; the missing app may be installed now.
-                if (hint != Hint.INVALID_ACTION && hint != Hint.APP_INTERNAL) {
-                    RenderWorker.enqueue(context, intArrayOf(widgetId), force = true)
-                }
+                if (hint != Hint.INVALID_ACTION && hint != Hint.APP_INTERNAL) refreshNow(context, widgetId)
             }
         }
     }
 
-    private fun message(context: Context, hint: Hint, detail: String?): String = when (hint) {
-        Hint.INVALID_ACTION -> context.getString(R.string.hint_invalid_action, detail)
-        Hint.APP_NOT_INSTALLED -> context.getString(R.string.hint_app_not_installed, detail)
-        Hint.NO_DEFAULT_APP -> context.getString(R.string.hint_no_default_app, roleName(context, detail))
-        Hint.NO_APP_FOR_LINK -> context.getString(R.string.hint_no_app_for_link, detail)
-        Hint.NO_APP_FOR_INTENT -> context.getString(R.string.hint_no_app_for_intent, detail)
-        Hint.HOME_ASSISTANT_MISSING -> context.getString(R.string.hint_home_assistant_missing)
-        Hint.APP_INTERNAL -> context.getString(R.string.hint_app_internal, detail)
+    /** The approval may have been withdrawn since the widget was drawn. */
+    private suspend fun runIfStillAllowed(context: Context, widgetId: Int, action: WidgetAction.CallHomeAssistant) {
+        val graph = context.graph
+        val template = graph.widgets.record(widgetId)?.let { graph.templates.info(it.templateId) }
+        if (template != null && action.isAllowedBy(template.permissions)) {
+            HomeAssistantActionWorker.enqueue(context, widgetId, template.id, action, confirmed = false)
+        } else {
+            toast(context, context.getString(R.string.hint_action_not_allowed))
+            refreshNow(context, widgetId)
+        }
     }
 
-    private fun roleName(context: Context, key: String?): String? =
-        key?.let(AppRole::of)?.let { context.getString(it.label) } ?: key
+    private fun refreshNow(context: Context, widgetId: Int) =
+        RenderWorker.enqueue(context, intArrayOf(widgetId), force = true)
+
+    private fun toast(context: Context, message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     companion object {
         private const val ACTION_REFRESH = "io.github.hazymorning.ginko.action.REFRESH"
@@ -91,26 +67,14 @@ class ActionReceiver : BroadcastReceiver() {
         private const val ACTION_HOME_ASSISTANT = "io.github.hazymorning.ginko.action.HOME_ASSISTANT"
         private const val ACTION_PINNED = "io.github.hazymorning.ginko.action.PINNED"
         private const val EXTRA_TEMPLATE_ID = "templateId"
-        private const val EXTRA_DOMAIN = "domain"
-        private const val EXTRA_SERVICE = "service"
-        private const val EXTRA_ENTITY = "entity"
-        private const val EXTRA_DATA = "data"
         private const val EXTRA_WIDGET_ID = "widgetId"
         private const val EXTRA_HINT = "hint"
         private const val EXTRA_DETAIL = "detail"
-        private const val INVALID_WIDGET_ID = 0
 
-        fun refresh(context: Context, widgetId: Int): Intent =
-            Intent(context, ActionReceiver::class.java).setAction(ACTION_REFRESH).putExtra(EXTRA_WIDGET_ID, widgetId)
+        fun refresh(context: Context, widgetId: Int): Intent = intent(context, ACTION_REFRESH, widgetId)
 
         fun homeAssistant(context: Context, widgetId: Int, action: WidgetAction.CallHomeAssistant): Intent =
-            Intent(context, ActionReceiver::class.java)
-                .setAction(ACTION_HOME_ASSISTANT)
-                .putExtra(EXTRA_WIDGET_ID, widgetId)
-                .putExtra(EXTRA_DOMAIN, action.domain)
-                .putExtra(EXTRA_SERVICE, action.service)
-                .putExtra(EXTRA_ENTITY, action.entityId)
-                .putExtra(EXTRA_DATA, action.data.toString())
+            intent(context, ACTION_HOME_ASSISTANT, widgetId).putExtras(action.fields)
 
         fun pinned(context: Context, templateId: String): Intent = Intent(context, ActionReceiver::class.java)
             .setAction(ACTION_PINNED)
@@ -118,10 +82,9 @@ class ActionReceiver : BroadcastReceiver() {
             .putExtra(EXTRA_TEMPLATE_ID, templateId)
 
         fun hint(context: Context, widgetId: Int, hint: Hint, detail: String?): Intent =
-            Intent(context, ActionReceiver::class.java)
-                .setAction(ACTION_HINT)
-                .putExtra(EXTRA_WIDGET_ID, widgetId)
-                .putExtra(EXTRA_HINT, hint.name)
-                .putExtra(EXTRA_DETAIL, detail)
+            intent(context, ACTION_HINT, widgetId).putExtra(EXTRA_HINT, hint.name).putExtra(EXTRA_DETAIL, detail)
+
+        private fun intent(context: Context, action: String, widgetId: Int): Intent =
+            Intent(context, ActionReceiver::class.java).setAction(action).putExtra(EXTRA_WIDGET_ID, widgetId)
     }
 }

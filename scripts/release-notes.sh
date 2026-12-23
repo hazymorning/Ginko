@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Usage: scripts/release-notes.sh VERSION
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-notes=$(awk -v version="$1" '
+version=$1
+notes=$(awk -v version="$version" '
   $0 ~ "^## \\[" version "\\]" { found = 1; next }
   found && /^## \[/ { exit }
   found { print }
 ' "$root/CHANGELOG.md")
 if [[ -z "${notes//[[:space:]]/}" ]]; then
-  echo "CHANGELOG.md has no section for $1" >&2
+  echo "CHANGELOG.md has no section for $version" >&2
   exit 1
 fi
 printf '%s\n' "$notes"

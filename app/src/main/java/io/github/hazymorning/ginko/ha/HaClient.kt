@@ -1,14 +1,21 @@
 package io.github.hazymorning.ginko.ha
 
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
+import io.github.hazymorning.ginko.data.text
+import io.github.hazymorning.ginko.template.HA_NAME
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
+import java.net.HttpURLConnection.HTTP_OK
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -45,27 +52,33 @@ sealed interface HaResult<out T> {
     data class Failed(val error: HaError) : HaResult<Nothing>
 }
 
-class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork) {
+inline fun <T, R> HaResult<T>.then(next: (T) -> HaResult<R>): HaResult<R> = when (this) {
+    is HaResult.Ok -> next(value)
+    is HaResult.Failed -> this
+}
+
+class HaClient(private val http: HaHttp) {
     private val once = http.once()
 
     private val imageHttp = http.withTimeouts(IMAGE_CONNECT_TIMEOUT, IMAGE_CALL_TIMEOUT)
 
     suspend fun check(connection: HaConnection): HaResult<Unit> =
-        when (val rendered = renderTemplate(connection, "{{ 1 }}")) {
-            is HaResult.Ok -> HaResult.Ok(Unit)
-            is HaResult.Failed -> rendered
-        }
+        renderTemplate(connection, "{{ 1 }}").then { HaResult.Ok(Unit) }
 
     suspend fun renderTemplate(
         connection: HaConnection,
         template: String,
         variables: JsonObject? = null,
     ): HaResult<String> {
-        val body = templateBody(template, variables).toString().toRequestBody(JSON_MEDIA_TYPE)
-        return send(connection, request(connection, "api/template").post(body).build()) { response ->
+        val data =
+            buildJsonObject {
+                put("template", template)
+                variables?.let { put("variables", it) }
+            }
+        return send(request(connection, "api/template", data)) { response ->
             when (response.code) {
                 HTTP_OK -> HaResult.Ok(response.body.string())
-                HTTP_BAD_REQUEST -> HaResult.Failed(HaError.Template(errorMessage(response)))
+                HTTP_BAD_REQUEST -> HaResult.Failed(HaError.Template(errorMessage(response.body.string())))
                 else -> HaResult.Failed(statusError(response.code))
             }
         }
@@ -76,77 +89,53 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         domain: String,
         service: String,
         data: JsonObject,
-    ): HaResult<Unit> {
-        val request =
-            request(
-                connection,
-                "api/services/$domain/$service",
-            ).post(data.toString().toRequestBody(JSON_MEDIA_TYPE)).build()
-        return send(connection, request, once) { response ->
-            if (response.code == HTTP_OK) HaResult.Ok(Unit) else HaResult.Failed(statusError(response.code))
-        }
+    ): HaResult<Unit> = send(request(connection, "api/services/$domain/$service", data), once) { response ->
+        if (response.code == HTTP_OK) HaResult.Ok(Unit) else HaResult.Failed(statusError(response.code))
     }
 
     suspend fun state(connection: HaConnection, entityId: String): HaResult<JsonObject> {
-        if (!ENTITY_ID.matches(entityId)) return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
-        return send(connection, request(connection, "api/states/$entityId").get().build()) { response ->
+        if (!HA_NAME.matches(entityId)) return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
+        return send(request(connection, "api/states/$entityId")) { response ->
             if (response.code != HTTP_OK) return@send HaResult.Failed(statusError(response.code))
-            val state =
-                try {
-                    Json.parseToJsonElement(response.body.string()) as? JsonObject
-                } catch (_: SerializationException) {
-                    null
-                }
-            state?.let { HaResult.Ok(it) } ?: HaResult.Failed(HaError.UnexpectedAnswer)
+            jsonObjectOrNull(response.body.string())?.let { HaResult.Ok(it) }
+                ?: HaResult.Failed(HaError.UnexpectedAnswer)
         }
     }
 
     fun fetchBlocking(connection: HaConnection, pathAndQuery: String): HaResult<Response> {
-        if (localNetwork.isBlocked(connection.baseUrl.host)) return HaResult.Failed(HaError.LocalNetworkDenied)
-        val url =
-            connection.baseUrl.resolve(pathAndQuery.removePrefix("/"))
-                ?: return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
         val base = connection.baseUrl
-        if (url.scheme != base.scheme || url.host != base.host || url.port != base.port) {
-            // "../" or a full URL must not send the token to another origin.
-            return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
-        }
+        // "../" or a full URL must not send the token to another origin.
+        val url =
+            base.resolve(pathAndQuery.removePrefix("/"))
+                ?.takeIf { it.scheme == base.scheme && it.host == base.host && it.port == base.port }
+                ?: return HaResult.Failed(HaError.Http(HTTP_NOT_FOUND))
         return try {
-            HaResult.Ok(imageHttp.forUrl(url).newCall(authorized(connection, url).get().build()).execute())
+            HaResult.Ok(imageHttp.forUrl(url).newCall(authorized(connection, url)).execute())
         } catch (error: IOException) {
             HaResult.Failed(HaHttp.errorOf(error, url.host))
         }
     }
 
     private suspend fun <T> send(
-        connection: HaConnection,
         request: Request,
         client: HaHttp = http,
         handle: (Response) -> HaResult<T>,
     ): HaResult<T> = withContext(Dispatchers.IO) {
-        val blocked = localNetwork.isBlocked(connection.baseUrl.host)
-        if (blocked) return@withContext HaResult.Failed(HaError.LocalNetworkDenied)
         try {
-            client
-                .forUrl(request.url)
-                .newCall(request)
-                .execute()
-                .use(handle)
+            client.forUrl(request.url).newCall(request).execute().use(handle)
         } catch (error: IOException) {
             HaResult.Failed(HaHttp.errorOf(error, request.url.host))
         }
     }
 
-    private fun request(connection: HaConnection, path: String): Request.Builder = authorized(
-        connection,
-        connection.baseUrl
-            .newBuilder()
-            .addPathSegments(path)
-            .build(),
-    )
+    private fun request(connection: HaConnection, path: String, data: JsonObject? = null): Request =
+        authorized(connection, connection.baseUrl.newBuilder().addPathSegments(path).build(), data)
 
-    private fun authorized(connection: HaConnection, url: HttpUrl) =
-        Request.Builder().url(url).header("Authorization", "Bearer ${connection.token}")
+    private fun authorized(connection: HaConnection, url: HttpUrl, data: JsonObject? = null) = Request(
+        url,
+        headersOf("Authorization", "Bearer ${connection.token}"),
+        body = data?.toString()?.toRequestBody(JSON_MEDIA_TYPE),
+    )
 
     private fun statusError(code: Int): HaError = when (code) {
         HTTP_UNAUTHORIZED -> HaError.Unauthorized
@@ -154,32 +143,11 @@ class HaClient(private val http: HaHttp, private val localNetwork: LocalNetwork)
         else -> HaError.Http(code)
     }
 
-    /** Template errors come as JSON {"message": ...} or plain text. */
-    private fun errorMessage(response: Response): String {
-        val text = response.body.string()
-        val json =
-            try {
-                Json.parseToJsonElement(text) as? JsonObject
-            } catch (_: SerializationException) {
-                null
-            }
-        return json?.text("message") ?: text
-    }
+    private fun errorMessage(answer: String): String = jsonObjectOrNull(answer)?.text("message") ?: answer
 
-    companion object {
-        private val IMAGE_CONNECT_TIMEOUT: Duration = Duration.ofSeconds(4)
-        private val IMAGE_CALL_TIMEOUT: Duration = Duration.ofSeconds(8)
-        private val JSON_MEDIA_TYPE = "application/json".toMediaType()
-        private val ENTITY_ID = Regex("""^[a-z0-9_]+\.[a-z0-9_]+$""")
-        private const val HTTP_OK = 200
-        private const val HTTP_BAD_REQUEST = 400
-        private const val HTTP_UNAUTHORIZED = 401
-        private const val HTTP_FORBIDDEN = 403
-        private const val HTTP_NOT_FOUND = 404
-
-        internal fun templateBody(template: String, variables: JsonObject?): JsonObject = buildJsonObject {
-            put("template", template)
-            variables?.let { put("variables", it) }
-        }
+    private companion object {
+        val IMAGE_CONNECT_TIMEOUT: Duration = Duration.ofSeconds(4)
+        val IMAGE_CALL_TIMEOUT: Duration = Duration.ofSeconds(8)
+        val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }

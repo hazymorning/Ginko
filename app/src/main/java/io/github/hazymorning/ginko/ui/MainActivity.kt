@@ -10,14 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.ui.editor.EditorScreen
+import io.github.hazymorning.ginko.ui.editor.EditorViewModel
 import io.github.hazymorning.ginko.ui.settings.HaLoginScreen
 import io.github.hazymorning.ginko.ui.settings.PrivacyScreen
 import io.github.hazymorning.ginko.ui.settings.SettingsScreen
@@ -35,12 +37,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val graph = graph
-        graph.trackScreen(lifecycle)
         if (savedInstanceState == null) {
             graph.scope.launch {
                 graph.templates.installBuiltIns()
-                // May start the live service, allowed only in the foreground.
                 graph.scheduler.reconcile()
             }
             RenderWorker.enqueue(this, widgetIds = null, force = false)
@@ -83,7 +82,6 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_WIDGET_ID = "widgetId"
         private const val EXTRA_SETTINGS = "settings"
 
-        /** Opens the editor showing [message], with the preview at the size of the widget [widgetId]. */
         fun editorIntent(context: Context, templateId: String, message: String, widgetId: Int): Intent =
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_TEMPLATE_ID, templateId)
@@ -110,9 +108,6 @@ private data class EditorRoute(
     val widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
 ) : Route
 
-private const val LATER_WIDGET_ERROR = "laterWidgetError"
-private const val LATER_WIDGET_ID = "laterWidgetId"
-
 @Serializable
 private data class SettingsRoute(val place: Boolean = false) : Route
 
@@ -125,14 +120,7 @@ private data object PrivacyRoute
 @Composable
 private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
     val navController = rememberNavController()
-    NavHost(
-        navController,
-        startDestination = TemplateListRoute,
-        enterTransition = ScreenTransitions.enter,
-        exitTransition = ScreenTransitions.exit,
-        popEnterTransition = ScreenTransitions.popEnter,
-        popExitTransition = ScreenTransitions.popExit,
-    ) {
+    SlidingNavHost(navController, startDestination = TemplateListRoute) {
         composable<TemplateListRoute> {
             TemplateListScreen(
                 onOpenEditor = { navController.navigate(EditorRoute(it)) },
@@ -140,23 +128,8 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
             )
         }
         composable<EditorRoute> { entry ->
-            val route = entry.toRoute<EditorRoute>()
-            val laterError by entry.savedStateHandle
-                .getStateFlow<String?>(LATER_WIDGET_ERROR, null)
-                .collectAsStateWithLifecycle()
-            val laterWidget by entry.savedStateHandle
-                .getStateFlow(LATER_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                .collectAsStateWithLifecycle()
             EditorScreen(
-                templateId = route.templateId,
-                widgetError = route.widgetError,
-                widgetId = route.widgetId,
-                laterWidgetError = laterError,
-                laterWidgetId = laterWidget,
-                onLaterWidgetShown = {
-                    entry.savedStateHandle[LATER_WIDGET_ERROR] = null
-                    entry.savedStateHandle[LATER_WIDGET_ID] = AppWidgetManager.INVALID_APPWIDGET_ID
-                },
+                viewModel = editorOf(entry),
                 onBack = { navController.popBackStack() },
                 canAddToHomeScreen = true,
             )
@@ -175,7 +148,6 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
         composable<HaLoginRoute> { entry ->
             HaLoginScreen(
                 url = entry.toRoute<HaLoginRoute>().url,
-                // No-op if the user already went back.
                 onDone = { navController.popBackStack<HaLoginRoute>(inclusive = true) },
                 onBack = { navController.popBackStack() },
             )
@@ -183,20 +155,19 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
     }
     LaunchedEffect(requested) {
         if (requested == null) return@LaunchedEffect
-        val editorRoute = requested as? EditorRoute
-        val openEditor =
-            navController.currentBackStackEntry?.takeIf { entry ->
-                editorRoute != null &&
-                    entry.destination.hasRoute<EditorRoute>() &&
-                    entry.toRoute<EditorRoute>().templateId == editorRoute.templateId
-            }
-        if (editorRoute != null && openEditor != null) {
-            // A second editor on top could overwrite unsaved changes.
-            openEditor.savedStateHandle[LATER_WIDGET_ERROR] = editorRoute.widgetError
-            openEditor.savedStateHandle[LATER_WIDGET_ID] = editorRoute.widgetId
+        val open = navController.currentBackStackEntry?.takeIf { it.destination.hasRoute<EditorRoute>() }
+        if (requested is EditorRoute && open?.toRoute<EditorRoute>()?.templateId == requested.templateId) {
+            // A second editor of the same template could overwrite unsaved changes.
+            editorOf(open).openFor(requested.widgetId, requested.widgetError)
         } else {
             navController.navigate(requested) { launchSingleTop = requested is SettingsRoute }
         }
         onConsumed()
     }
+}
+
+private fun editorOf(entry: NavBackStackEntry): EditorViewModel {
+    val route = entry.toRoute<EditorRoute>()
+    val factory = EditorViewModel.factory(route.templateId, route.widgetError, route.widgetId)
+    return ViewModelProvider.create(entry, factory)[EditorViewModel::class]
 }

@@ -62,15 +62,16 @@ class UpdateControllerTest {
     }
 
     @Test
-    fun `a download from anywhere but Ginko's releases is never fetched`() {
+    fun `a download that cannot be one of Ginko's releases is never fetched`() {
         val elsewhere =
             listOf(
                 "https://example.com/ginko.apk",
                 "http://github.com/hazymorning/Ginko/releases/download/v0.2.0/ginko-0.2.0.apk",
                 "$RELEASES../../../../evil/r/releases/download/v1/x.apk",
             )
-        for (url in elsewhere) {
-            updating(release(url)) {
+        val tooLarge = release(size = 65 * 1024 * 1024)
+        for (release in elsewhere.map { release(it) } + tooLarge) {
+            updating(release) {
                 updates.install(find())
                 assertThat(updates.messages.first { it.isNotEmpty() }.single().text)
                     .isEqualTo(R.string.update_not_downloaded)
@@ -81,16 +82,20 @@ class UpdateControllerTest {
     }
 
     @Test
-    fun `a download cut short offers another try and leaves no file`() = updating(file = apk.copyOf(1_000)) {
-        updates.install(find())
-        val said = updates.messages.first { it.isNotEmpty() }.single()
-        assertThat(said.text).isEqualTo(R.string.update_not_downloaded)
-        assertThat(folder.walk().filter(File::isFile).toList()).isEmpty()
-        updates.seen(said)
-        checkNotNull(said.action).run()
-        updates.messages.first { it.isNotEmpty() }
-        assertThat(asked.count { it == ASSET }).isEqualTo(2)
-        assertThat(installed.tryReceive().isFailure).isTrue()
+    fun `a download of another size than GitHub names offers another try and leaves no file`() {
+        for (size in listOf(1_000, apk.size + 1)) {
+            updating(file = apk.copyOf(size)) {
+                updates.install(find())
+                val said = updates.messages.first { it.isNotEmpty() }.single()
+                assertThat(said.text).isEqualTo(R.string.update_not_downloaded)
+                assertThat(folder.walk().filter(File::isFile).toList()).isEmpty()
+                updates.seen(said)
+                checkNotNull(said.action).run()
+                updates.messages.first { it.isNotEmpty() }
+                assertThat(asked.count { it == ASSET }).isEqualTo(2)
+                assertThat(installed.tryReceive().isFailure).isTrue()
+            }
+        }
     }
 
     @Test
@@ -166,9 +171,9 @@ class UpdateControllerTest {
             }.build()
         }.build()
 
-    private fun release(url: String = ASSET) =
+    private fun release(url: String = ASSET, size: Int = apk.size) =
         """{"tag_name":"v0.2.0","assets":[{"name":"ginko-0.2.0.apk","browser_download_url":"$url",""" +
-            """"size":${apk.size}}]}"""
+            """"size":$size}]}"""
 
     private companion object {
         const val LATEST = "https://api.github.com/repos/hazymorning/Ginko/releases/latest"

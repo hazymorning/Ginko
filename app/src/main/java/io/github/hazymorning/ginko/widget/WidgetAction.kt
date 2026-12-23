@@ -1,15 +1,17 @@
 package io.github.hazymorning.ginko.widget
 
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
+import io.github.hazymorning.ginko.template.HA_NAME
 import io.github.hazymorning.ginko.template.HaActionPolicy
 import io.github.hazymorning.ginko.template.HaTargets
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
+import java.io.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 
 sealed interface WidgetAction {
@@ -24,7 +26,7 @@ sealed interface WidgetAction {
         val data: String?,
         val packageName: String?,
         val className: String?,
-        val extras: Map<String, IntentExtra>,
+        val extras: Map<String, Serializable>,
     ) : WidgetAction
 
     data object Refresh : WidgetAction
@@ -41,26 +43,26 @@ sealed interface WidgetAction {
 
         val approvalKey: String? get() = HaActionPolicy.approvalKey(domain, service, callData)
 
+        fun isAllowedBy(permissions: Set<String>): Boolean = approvalKey?.let(permissions::contains) == true
+
+        /** The form in intents and work requests, also of widgets placed by older versions; see [of]. */
+        val fields: Map<String, String?>
+            get() = mapOf(DOMAIN to domain, SERVICE to service, ENTITY to entityId, DATA to data.toString())
+
         companion object {
-            fun of(domain: String, service: String, entityId: String?, data: String): CallHomeAssistant? = try {
-                (Json.parseToJsonElement(data) as? JsonObject)
-                    ?.let { CallHomeAssistant(domain, service, entityId, it) }
-                    ?.takeIf { it.targets != null }
-            } catch (_: SerializationException) {
-                null
+            private const val DOMAIN = "domain"
+            private const val SERVICE = "service"
+            private const val ENTITY = "entity"
+            private const val DATA = "data"
+
+            fun of(field: (String) -> String?): CallHomeAssistant? {
+                val domain = field(DOMAIN) ?: return null
+                val service = field(SERVICE) ?: return null
+                val data = field(DATA)?.let(::jsonObjectOrNull) ?: return null
+                return CallHomeAssistant(domain, service, field(ENTITY), data).takeIf { it.targets != null }
             }
         }
     }
-}
-
-sealed interface IntentExtra {
-    data class Text(val value: String) : IntentExtra
-
-    data class Whole(val value: Long) : IntentExtra
-
-    data class Decimal(val value: Double) : IntentExtra
-
-    data class Flag(val value: Boolean) : IntentExtra
 }
 
 sealed interface ParsedAction {
@@ -93,12 +95,9 @@ sealed interface ActionProblem {
     data class TooLarge(val limitBytes: Int) : ActionProblem
 }
 
-/** Parses an element's `data-*` attributes, keyed as in `element.dataset`. */
 object ActionParser {
     private val uriWithScheme = Regex("""^[A-Za-z][A-Za-z0-9+.\-]*:.*""")
-    private val haService = Regex("""^([a-z0-9_]+)\.([a-z0-9_]+)$""")
 
-    /** WorkManager Data holds 10 KiB, and a character can take 6 bytes. */
     const val MAX_ACTION_BYTES = 4096
 
     private const val MAX_SHOWN_CHARS = 80
@@ -168,49 +167,30 @@ object ActionParser {
         )
     }
 
-    private fun extra(value: JsonElement): IntentExtra {
-        val primitive = value as? JsonPrimitive
-        return when {
-            primitive == null || primitive is JsonNull -> null
-
-            primitive.isString -> IntentExtra.Text(primitive.content)
-
-            else -> {
-                primitive.booleanOrNull?.let(IntentExtra::Flag)
-                    ?: primitive.longOrNull?.let(IntentExtra::Whole)
-                    ?: primitive.doubleOrNull?.let(IntentExtra::Decimal)
-            }
-        } ?: throw Rejected(ActionProblem.InvalidJson("data-intent-extras"))
-    }
+    private fun extra(value: JsonElement): Serializable = when {
+        value !is JsonPrimitive || value is JsonNull -> null
+        value.isString -> value.content
+        else -> value.booleanOrNull ?: value.intOrNull ?: value.longOrNull ?: value.doubleOrNull
+    } ?: throw Rejected(ActionProblem.InvalidJson("data-intent-extras"))
 
     private fun homeAssistant(target: String, data: Map<String, String>): WidgetAction.CallHomeAssistant {
-        val match = haService.matchEntire(target) ?: throw Rejected(ActionProblem.InvalidHomeAssistantService)
+        val (domain, service) =
+            HA_NAME.matchEntire(target)?.destructured ?: throw Rejected(ActionProblem.InvalidHomeAssistantService)
         val action =
             WidgetAction.CallHomeAssistant(
-                domain = match.groupValues[1],
-                service = match.groupValues[2],
+                domain,
+                service,
                 entityId = data.value("entity"),
                 data = jsonObject(data["data"], "data-data"),
             )
         if (action.targets == null) throw Rejected(ActionProblem.InvalidHomeAssistantTarget)
-        // Re-serialized for WorkManager, control characters take six bytes.
-        val transported =
-            listOf(action.domain, action.service, action.entityId.orEmpty(), action.data.toString())
-                .sumOf { it.encodeToByteArray().size }
+        val transported = action.fields.values.sumOf { it?.encodeToByteArray()?.size ?: 0 }
         if (transported > MAX_ACTION_BYTES) throw Rejected(ActionProblem.TooLarge(MAX_ACTION_BYTES))
         return action
     }
 
-    private fun jsonObject(source: String?, attribute: String): JsonObject {
-        if (source.isNullOrBlank()) return JsonObject(emptyMap())
-        val element =
-            try {
-                Json.parseToJsonElement(source)
-            } catch (_: SerializationException) {
-                throw Rejected(ActionProblem.InvalidJson(attribute))
-            }
-        return element as? JsonObject ?: throw Rejected(ActionProblem.InvalidJson(attribute))
-    }
+    private fun jsonObject(source: String?, attribute: String): JsonObject =
+        jsonObjectOrNull(source.orEmpty().ifBlank { "{}" }) ?: throw Rejected(ActionProblem.InvalidJson(attribute))
 
     private fun Map<String, String>.value(key: String): String? = get(key)?.trim()?.takeIf(String::isNotEmpty)
 

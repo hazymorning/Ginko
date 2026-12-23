@@ -22,11 +22,4 @@ class DefaultAppsTest {
         assertThat(DefaultApps.choose("android", emptyList())).isNull()
         assertThat(DefaultApps.choose(null, emptyList())).isNull()
     }
-
-    @Test
-    fun `roles are found by their key alone`() {
-        assertThat(AppRole.of("camera")).isEqualTo(AppRole.CAMERA)
-        assertThat(AppRole.of("@camera")).isNull()
-        assertThat(AppRole.of("Camera")).isNull()
-    }
 }

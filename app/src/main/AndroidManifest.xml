@@ -86,7 +86,6 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Ginko.Translucent" />
 
-        <!-- No noHistory: the permission result must arrive here. -->
         <activity
             android:name=".widget.CalendarAccessActivity"
             android:excludeFromRecents="true"

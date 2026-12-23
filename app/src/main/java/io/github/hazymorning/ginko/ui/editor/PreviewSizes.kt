@@ -4,7 +4,6 @@ import io.github.hazymorning.ginko.render.LauncherGrid
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.widget.WidgetSizes
 
-/** A size the editor shows the template at, [columns] × [rows] cells of the home screen. */
 data class PreviewSize(val size: WidgetSize, val columns: Int, val rows: Int, val kind: Kind) {
     enum class Kind {
         /** The widget the editor was opened for: the one being set up, or the one tapped. */
@@ -13,20 +12,18 @@ data class PreviewSize(val size: WidgetSize, val columns: Int, val rows: Int, va
         /** A widget that shows this template. */
         YOUR_WIDGET,
 
-        /** The size of a new widget. */
         NEW_WIDGET,
         OTHER,
     }
 
-    fun sameCells(other: PreviewSize): Boolean = columns == other.columns && rows == other.rows
+    val cells: Pair<Int, Int> get() = columns to rows
 }
 
-/** A widget on the home screen, with its template if it has one. */
 data class PlacedWidget(val id: Int, val templateId: String?, val size: WidgetSize)
 
 object PreviewSizes {
-    /** Cells of the sizes always offered. */
-    private val COMMON = listOf(1 to 1, 2 to 1, 2 to 2, 4 to 1, 4 to 2, 4 to 4)
+    private val ALWAYS_OFFERED = listOf(1 to 1, 2 to 1, 2 to 2, 4 to 1, 4 to 2, 4 to 4)
+    private val NEW_WIDGET = WidgetSizes.NEW_COLUMNS to WidgetSizes.NEW_ROWS
 
     /**
      * Sizes for the template [templateId], opened for the widget [widgetId]: the widgets on the home screen and common
@@ -48,17 +45,13 @@ object PreviewSizes {
             PreviewSize(grid.size(cells.first, cells.second, turned), cells.first, cells.second, kind)
 
         val others = widgets.filter { it.id != widgetId }
-        // Of sizes with the same cells, the first one stays.
-        val all =
+        val byPriority =
             widgets.filter { it.id == widgetId }.map { placed(it, PreviewSize.Kind.THIS_WIDGET) } +
                 others.filter { it.templateId == templateId }.map { placed(it, PreviewSize.Kind.YOUR_WIDGET) } +
-                common(WidgetSizes.NEW_COLUMNS to WidgetSizes.NEW_ROWS, PreviewSize.Kind.NEW_WIDGET) +
+                common(NEW_WIDGET, PreviewSize.Kind.NEW_WIDGET) +
                 others.filter { it.templateId != templateId }.map { placed(it, PreviewSize.Kind.OTHER) } +
-                COMMON.map { common(it, PreviewSize.Kind.OTHER) }
-        return all
-            .fold(mutableListOf<PreviewSize>()) { kept, size ->
-                kept.apply { if (none(size::sameCells)) add(size) }
-            }.sortedWith(compareBy(PreviewSize::columns, PreviewSize::rows))
+                ALWAYS_OFFERED.map { common(it, PreviewSize.Kind.OTHER) }
+        return byPriority.distinctBy { it.cells }.sortedWith(compareBy(PreviewSize::columns, PreviewSize::rows))
     }
 
     /**
@@ -67,12 +60,10 @@ object PreviewSizes {
      */
     fun default(sizes: List<PreviewSize>, openedForWidget: Boolean): PreviewSize {
         // A widget with the cells of a new one stands in for it.
-        val newWidget = sizes.firstOrNull { it.columns == WidgetSizes.NEW_COLUMNS && it.rows == WidgetSizes.NEW_ROWS }
+        val newWidget = sizes.firstOrNull { it.cells == NEW_WIDGET }
         return sizes.firstOrNull { it.kind == PreviewSize.Kind.THIS_WIDGET }
             ?: newWidget?.takeIf { openedForWidget }
-            ?: sizes.filter {
-                it.kind == PreviewSize.Kind.YOUR_WIDGET
-            }.minByOrNull { it.size.widthDp * it.size.heightDp }
+            ?: sizes.filter { it.kind == PreviewSize.Kind.YOUR_WIDGET }.minByOrNull { it.size.area }
             ?: newWidget
             ?: sizes.first()
     }

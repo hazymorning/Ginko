@@ -32,10 +32,6 @@ class WidgetViews(private val context: Context, private val intents: ActionInten
         return bySize.values.singleOrNull() ?: RemoteViews(bySize)
     }
 
-    /**
-     * The message, centered: in the largest text that fits whole, with its icon where there is room, else the icon
-     * alone. Fitted to each size the launcher reports, and to the sizes between, as while the widget is resized.
-     */
     fun message(text: String, @DrawableRes icon: Int, tap: PendingIntent, sizes: List<WidgetSize>): RemoteViews =
         RemoteViews(
             MessageFit(context, text)
@@ -108,10 +104,8 @@ class WidgetViews(private val context: Context, private val intents: ActionInten
     companion object {
         private const val PX = TypedValue.COMPLEX_UNIT_PX
 
-        /** Until the first render, and for the moment after a template is chosen. */
         fun loading(context: Context): RemoteViews =
             RemoteViews(context.packageName, R.layout.widget_message_icon).apply {
-                // Home screens may reuse the views of a message in the same layout, with its icon, text and tap.
                 setImageViewResource(R.id.widget_message_icon, R.drawable.ic_widgets_rounded)
                 setContentDescription(R.id.widget_message, context.getString(R.string.widget_loading))
                 setOnClickPendingIntent(R.id.widget_message, null)

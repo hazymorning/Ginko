@@ -31,31 +31,23 @@ import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -73,18 +65,20 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.appupdate.UpdateMessages
 import io.github.hazymorning.ginko.template.BuiltInTemplate
 import io.github.hazymorning.ginko.template.TemplateInfo
+import io.github.hazymorning.ginko.ui.common.AfterDelay
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
+import io.github.hazymorning.ginko.ui.common.CancelButton
+import io.github.hazymorning.ginko.ui.common.CollapsingBarScreen
 import io.github.hazymorning.ginko.ui.common.ConfirmDialog
-import io.github.hazymorning.ginko.ui.common.FieldShape
 import io.github.hazymorning.ginko.ui.common.IconCircle
+import io.github.hazymorning.ginko.ui.common.LineField
 import io.github.hazymorning.ginko.ui.common.LoaderLine
 import io.github.hazymorning.ginko.ui.common.PermissionsSheet
 import io.github.hazymorning.ginko.ui.common.TemplateCard
 import io.github.hazymorning.ginko.ui.common.TemplateGrid
 import io.github.hazymorning.ginko.ui.common.WallpaperScreen
-import io.github.hazymorning.ginko.ui.common.screenBarColors
+import io.github.hazymorning.ginko.ui.common.offer
 import io.github.hazymorning.ginko.ui.theme.AppColors
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,75 +110,51 @@ fun TemplateListScreen(
 
                 is TemplateListEvent.Message -> launch { snackbar.showSnackbar(event.text) }
 
-                is TemplateListEvent.Deleted -> {
+                is TemplateListEvent.Deleted ->
                     launch {
-                        val result =
-                            snackbar.showSnackbar(
-                                message = resources.getString(R.string.template_deleted, event.info.name),
-                                actionLabel = resources.getString(R.string.action_undo),
-                                duration = SnackbarDuration.Long,
-                            )
-                        if (result == SnackbarResult.ActionPerformed) viewModel.restore(event.info, event.source)
+                        snackbar.offer(
+                            resources.getString(R.string.template_deleted, event.info.name),
+                            resources.getString(R.string.action_undo),
+                        ) { viewModel.restore(event.info, event.source) }
                     }
-                }
             }
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val background = MaterialTheme.colorScheme.background
-    WallpaperScreen(Modifier.fillMaxSize(), color = background) {
-        Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = Color.Transparent,
-            topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.template_list_title)) },
-                    actions = {
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
-                        }
-                    },
-                    colors = screenBarColors(background),
-                    scrollBehavior = scrollBehavior,
-                )
+    WallpaperScreen {
+        CollapsingBarScreen(
+            title = stringResource(R.string.template_list_title),
+            actions = {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
+                }
             },
+            containerColor = Color.Transparent,
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                val current = state
-                when {
-                    current == null -> {}
-
-                    current.items.isEmpty() -> EmptyGallery(Modifier.padding(padding).align(Alignment.Center))
-
-                    else -> {
-                        Gallery(
-                            state = current,
-                            canAddToHomeScreen = viewModel.canAddToHomeScreen,
-                            padding = padding,
-                            onOpen = onOpenEditor,
-                            onAction = { item, action ->
-                                val template = item.info
-                                when (action) {
-                                    CardAction.ADD_TO_HOME -> viewModel.addToHomeScreen(template)
-                                    CardAction.RENAME -> dialog = ListDialog.Rename(template)
-                                    CardAction.DUPLICATE -> viewModel.duplicate(template)
-                                    CardAction.SHARE -> viewModel.share(template)
-                                    CardAction.PERMISSIONS -> dialog = ListDialog.Permissions(template.id)
-                                    CardAction.RELOAD -> dialog = ListDialog.Reload(template)
-                                    CardAction.UPDATE -> item.newer?.let { dialog = ListDialog.Update(template, it) }
-                                    CardAction.DELETE -> viewModel.delete(template)
-                                }
-                            },
+                state?.let { current ->
+                    if (current.items.isEmpty()) {
+                        EmptyGallery(Modifier.padding(padding).align(Alignment.Center))
+                    } else {
+                        Gallery(current, viewModel, padding, onOpen = onOpenEditor, onOpenDialog = { dialog = it })
+                    }
+                }
+                if (viewModel.importing) {
+                    AfterDelay {
+                        LoaderLine(
+                            Modifier
+                                .padding(padding)
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                         )
                     }
                 }
-                ImportProgress(viewModel.importing, Modifier.padding(padding).align(Alignment.TopCenter))
                 AnimatedVisibility(newMenu, enter = fadeIn(), exit = fadeOut()) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(background.copy(alpha = SCRIM_ALPHA))
+                            .background(MaterialTheme.colorScheme.background.copy(alpha = SCRIM_ALPHA))
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                 newMenu = false
                             },
@@ -214,84 +184,13 @@ fun TemplateListScreen(
         }
     }
 
-    when (val current = dialog) {
-        null -> {}
-
-        ListDialog.ImportChoice -> {
-            ImportChoiceDialog(
-                onFile = {
-                    dialog = null
-                    openDocument.launch(arrayOf("text/html", "application/xhtml+xml", "text/plain"))
-                },
-                onUrl = { dialog = ListDialog.ImportUrl },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        ListDialog.ImportUrl -> {
-            TextInputDialog(
-                title = stringResource(R.string.import_url_title),
-                label = stringResource(R.string.import_url_label),
-                initial = "https://",
-                confirm = stringResource(R.string.action_import),
-                onConfirm = {
-                    dialog = null
-                    viewModel.importUrl(it)
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        is ListDialog.Rename -> {
-            TextInputDialog(
-                title = stringResource(R.string.action_rename),
-                label = stringResource(R.string.template_name_label),
-                initial = current.template.name,
-                confirm = stringResource(R.string.action_rename),
-                onConfirm = {
-                    dialog = null
-                    viewModel.rename(current.template, it)
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        is ListDialog.Reload -> {
-            ConfirmDialog(
-                text = stringResource(R.string.template_reload_confirm, current.template.name),
-                confirm = stringResource(R.string.action_reload),
-                onConfirm = {
-                    dialog = null
-                    viewModel.reload(current.template)
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        is ListDialog.Update -> {
-            ConfirmDialog(
-                text = stringResource(R.string.template_update_confirm, current.template.name),
-                confirm = stringResource(R.string.action_update),
-                onConfirm = {
-                    dialog = null
-                    viewModel.update(current.template, current.builtIn)
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        is ListDialog.Permissions -> {
-            val template = state?.items?.firstOrNull { it.info.id == current.templateId }?.info
-            LaunchedEffect(template == null) { if (template == null) dialog = null }
-            if (template != null) {
-                PermissionsSheet(
-                    templateName = template.name,
-                    granted = template.permissions,
-                    onRevoke = { viewModel.revoke(template, it) },
-                    onDismiss = { dialog = null },
-                )
-            }
-        }
+    dialog?.let { open ->
+        CurrentDialog(
+            open,
+            viewModel,
+            onPickFile = { openDocument.launch(arrayOf("text/html", "application/xhtml+xml", "text/plain")) },
+            onChange = { dialog = it },
+        )
     }
 }
 
@@ -309,19 +208,111 @@ private sealed interface ListDialog {
     data class Permissions(val templateId: String) : ListDialog
 }
 
-private enum class CardAction { ADD_TO_HOME, RENAME, DUPLICATE, SHARE, PERMISSIONS, RELOAD, UPDATE, DELETE }
+@Composable
+private fun CurrentDialog(
+    dialog: ListDialog,
+    viewModel: TemplateListViewModel,
+    onPickFile: () -> Unit,
+    onChange: (ListDialog?) -> Unit,
+) {
+    val close = { onChange(null) }
+    when (dialog) {
+        ListDialog.ImportChoice ->
+            ImportChoiceDialog(
+                onFile = {
+                    close()
+                    onPickFile()
+                },
+                onUrl = { onChange(ListDialog.ImportUrl) },
+                onDismiss = close,
+            )
+
+        ListDialog.ImportUrl ->
+            TextInputDialog(
+                title = stringResource(R.string.import_url_title),
+                label = stringResource(R.string.import_url_label),
+                initial = "https://",
+                confirm = stringResource(R.string.action_import),
+                onConfirm = {
+                    close()
+                    viewModel.importUrl(it)
+                },
+                onDismiss = close,
+            )
+
+        is ListDialog.Rename ->
+            TextInputDialog(
+                title = stringResource(R.string.action_rename),
+                label = stringResource(R.string.template_name_label),
+                initial = dialog.template.name,
+                confirm = stringResource(R.string.action_rename),
+                onConfirm = {
+                    close()
+                    viewModel.rename(dialog.template, it)
+                },
+                onDismiss = close,
+            )
+
+        is ListDialog.Reload ->
+            ConfirmDialog(
+                text = stringResource(R.string.template_reload_confirm, dialog.template.name),
+                confirm = stringResource(R.string.action_reload),
+                onConfirm = {
+                    close()
+                    viewModel.reload(dialog.template)
+                },
+                onDismiss = close,
+            )
+
+        is ListDialog.Update ->
+            ConfirmDialog(
+                text = stringResource(R.string.template_update_confirm, dialog.template.name),
+                confirm = stringResource(R.string.action_update),
+                onConfirm = {
+                    close()
+                    viewModel.update(dialog.template, dialog.builtIn)
+                },
+                onDismiss = close,
+            )
+
+        is ListDialog.Permissions -> {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val template = state?.items?.firstOrNull { it.info.id == dialog.templateId }?.info
+            LaunchedEffect(template == null) { if (template == null) close() }
+            if (template != null) {
+                PermissionsSheet(
+                    templateName = template.name,
+                    granted = template.permissions,
+                    onRevoke = { viewModel.revoke(template, it) },
+                    onDismiss = close,
+                )
+            }
+        }
+    }
+}
+
+private enum class CardAction(val label: Int, val icon: Int) {
+    ADD_TO_HOME(R.string.template_add_to_home, R.drawable.ic_add_to_home_screen),
+    RENAME(R.string.action_rename, R.drawable.ic_rename),
+    DUPLICATE(R.string.action_duplicate, R.drawable.ic_content_copy),
+    SHARE(R.string.action_share, R.drawable.ic_share),
+    PERMISSIONS(R.string.permissions_title, R.drawable.ic_shield),
+    RELOAD(R.string.action_reload, R.drawable.ic_refresh),
+    UPDATE(R.string.action_update, R.drawable.ic_refresh),
+    DELETE(R.string.action_delete, R.drawable.ic_delete),
+}
 
 @Composable
 private fun Gallery(
     state: TemplateListState,
-    canAddToHomeScreen: Boolean,
+    viewModel: TemplateListViewModel,
     padding: PaddingValues,
     onOpen: (String) -> Unit,
-    onAction: (TemplateItem, CardAction) -> Unit,
+    onOpenDialog: (ListDialog) -> Unit,
 ) {
     TemplateGrid(padding, bottom = GALLERY_BOTTOM) {
         if (!state.hasWidgets) {
-            item(span = { GridItemSpan(maxLineSpan) }) { FirstWidgetHint(canAddToHomeScreen) }
+            item(span = { GridItemSpan(maxLineSpan) }) { FirstWidgetHint(viewModel.canAddToHomeScreen) }
         }
         items(state.items, key = { it.info.id }) { item ->
             var menu by remember { mutableStateOf(false) }
@@ -340,12 +331,29 @@ private fun Gallery(
                 modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                 trailing = {
                     CardMenu(
-                        template = template,
-                        updatable = item.newer != null,
-                        canAddToHomeScreen = canAddToHomeScreen,
+                        actions =
+                            CardAction.entries.filter { action ->
+                                when (action) {
+                                    CardAction.ADD_TO_HOME -> viewModel.canAddToHomeScreen
+                                    CardAction.RELOAD -> template.sourceUrl != null
+                                    CardAction.UPDATE -> item.newer != null
+                                    else -> true
+                                }
+                            },
                         expanded = menu,
                         onExpandedChange = { menu = it },
-                        onAction = { onAction(item, it) },
+                        onAction = { action ->
+                            when (action) {
+                                CardAction.ADD_TO_HOME -> viewModel.addToHomeScreen(template)
+                                CardAction.RENAME -> onOpenDialog(ListDialog.Rename(template))
+                                CardAction.DUPLICATE -> viewModel.duplicate(template)
+                                CardAction.SHARE -> viewModel.share(template)
+                                CardAction.PERMISSIONS -> onOpenDialog(ListDialog.Permissions(template.id))
+                                CardAction.RELOAD -> onOpenDialog(ListDialog.Reload(template))
+                                CardAction.UPDATE -> item.newer?.let { onOpenDialog(ListDialog.Update(template, it)) }
+                                CardAction.DELETE -> viewModel.delete(template)
+                            }
+                        },
                     )
                 },
             )
@@ -362,9 +370,7 @@ private fun usageText(widgetCount: Int): String = if (widgetCount == 0) {
 
 @Composable
 private fun CardMenu(
-    template: TemplateInfo,
-    updatable: Boolean,
-    canAddToHomeScreen: Boolean,
+    actions: List<CardAction>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onAction: (CardAction) -> Unit,
@@ -379,23 +385,10 @@ private fun CardMenu(
             shape = RoundedCornerShape(20.dp),
             containerColor = AppColors.raised,
         ) {
-            val entries =
-                listOfNotNull(
-                    Triple(CardAction.ADD_TO_HOME, R.string.template_add_to_home, R.drawable.ic_add_to_home_screen)
-                        .takeIf { canAddToHomeScreen },
-                    Triple(CardAction.RENAME, R.string.action_rename, R.drawable.ic_rename),
-                    Triple(CardAction.DUPLICATE, R.string.action_duplicate, R.drawable.ic_content_copy),
-                    Triple(CardAction.SHARE, R.string.action_share, R.drawable.ic_share),
-                    Triple(CardAction.PERMISSIONS, R.string.permissions_title, R.drawable.ic_shield),
-                    Triple(CardAction.RELOAD, R.string.action_reload, R.drawable.ic_refresh)
-                        .takeIf { template.sourceUrl != null },
-                    Triple(CardAction.UPDATE, R.string.action_update, R.drawable.ic_refresh).takeIf { updatable },
-                    Triple(CardAction.DELETE, R.string.action_delete, R.drawable.ic_delete),
-                )
-            for ((action, label, icon) in entries) {
+            for (action in actions) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+                    text = { Text(stringResource(action.label)) },
+                    leadingIcon = { Icon(painterResource(action.icon), contentDescription = null) },
                     onClick = {
                         onExpandedChange(false)
                         onAction(action)
@@ -452,15 +445,6 @@ private fun EmptyGallery(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ImportProgress(importing: Boolean, modifier: Modifier = Modifier) {
-    val visible by produceState(false, importing) {
-        if (importing) delay(PROGRESS_DELAY_MILLIS)
-        value = importing
-    }
-    if (visible) LoaderLine(modifier.fillMaxWidth().padding(horizontal = 16.dp))
-}
-
-@Composable
 private fun NewTemplateMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -484,7 +468,7 @@ private fun NewTemplateMenu(
                         stateDescription = openState
                     },
             ) {
-                val icon = if (checkedProgress > HALF) R.drawable.ic_close else R.drawable.ic_add
+                val icon = if (checkedProgress > 0.5f) R.drawable.ic_close else R.drawable.ic_add
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
@@ -534,7 +518,7 @@ private fun ImportChoiceDialog(onFile: () -> Unit, onUrl: () -> Unit, onDismiss:
 }
 
 @Composable
-fun TextInputDialog(
+private fun TextInputDialog(
     title: String,
     label: String,
     initial: String,
@@ -547,24 +531,15 @@ fun TextInputDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = { Text(label) },
-                singleLine = true,
-                shape = FieldShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            LineField(value, { value = it }, label, Modifier.fillMaxWidth())
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(value) }, enabled = value.isNotBlank()) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { CancelButton(onDismiss) },
     )
 }
 
 private val GALLERY_BOTTOM = 104.dp
 private val SNACKBAR_ABOVE_FAB = 88.dp
 private const val SCRIM_ALPHA = 0.8f
-private const val HALF = 0.5f
-private const val PROGRESS_DELAY_MILLIS = 200L

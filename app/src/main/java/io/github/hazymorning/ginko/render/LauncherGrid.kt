@@ -4,7 +4,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** One grid direction, in dp. */
 data class GridAxis(val cell: Float, val gap: Float) {
     fun cells(length: Float): Int = max(1, ((length + gap) / (cell + gap)).roundToInt())
 
@@ -38,7 +37,6 @@ data class LauncherGrid(
 
     private val typical = typical(screenWidthDp)
 
-    /** Whether the widgets showed the grid of the home screen turned sideways. */
     val knowsLandscape: Boolean get() = landscape.x != null && landscape.y != null
 
     fun cells(size: WidgetSize): GridCells {
@@ -48,7 +46,6 @@ data class LauncherGrid(
         return GridCells(x.cells(size.widthDp), y.cells(size.heightDp), x.cell, y.cell, x.gap, y.gap)
     }
 
-    /** Size of a widget [columns] × [rows] cells big. */
     fun size(columns: Int, rows: Int, landscape: Boolean = false): WidgetSize {
         val orientation = if (landscape) this.landscape else portrait
         val x = orientation.x ?: typical.x
@@ -61,8 +58,7 @@ data class LauncherGrid(
 
         private const val MIN_CELL = 48f
 
-        /** dp sizes come from whole pixels, so equal lengths can differ. */
-        private const val TOLERANCE = 1.5f
+        private const val PIXEL_ROUNDING = 1.5f
         private const val UNMEASURED = 1_000f
 
         /** Pixel Launcher: four columns of 66 × 64 dp cells, 29 and 31 dp apart, 95 dp from one to the next. */
@@ -86,7 +82,6 @@ data class LauncherGrid(
         }
 
         fun measure(widgets: List<List<WidgetSize>>, screenWidthDp: Float = PHONE_WIDTH): LauncherGrid {
-            // Narrowest size is portrait, widest is landscape.
             val aspect = { size: WidgetSize -> size.widthDp / size.heightDp }
             val typical = typical(screenWidthDp)
             val portrait = orientation(widgets.mapNotNull { sizes -> sizes.minByOrNull(aspect) }, typical)
@@ -124,10 +119,10 @@ data class LauncherGrid(
                 for (long in short + 1..MAX_CELLS) {
                     val pitch = (longest - shortest) / (long - short)
                     val gap = short * pitch - shortest
-                    if (gap < -TOLERANCE) continue
+                    if (gap < -PIXEL_ROUNDING) continue
                     val axis = GridAxis(pitch - max(gap, 0f), max(gap, 0f))
                     val plausible = axis.cell >= MIN_CELL && axis.gap <= axis.cell
-                    val fits = lengths.all { abs(axis.length(axis.cells(it)) - it) <= TOLERANCE }
+                    val fits = lengths.all { abs(axis.length(axis.cells(it)) - it) <= PIXEL_ROUNDING }
                     val typicalPitch = typical.cell + typical.gap
                     val closer = best == null || abs(pitch - typicalPitch) < abs(best.cell + best.gap - typicalPitch)
                     if (plausible && fits && closer) best = axis
@@ -149,7 +144,7 @@ data class LauncherGrid(
                     val gap = max(fewest * pitch - short, 0f)
                     GridAxis(pitch - gap, gap)
                 }
-            val fits = spans.all { (cells, length) -> abs(axis.length(cells) - length) <= TOLERANCE }
+            val fits = spans.all { (cells, length) -> abs(axis.length(cells) - length) <= PIXEL_ROUNDING }
             return axis.takeIf { fits && it.cell > 0 }
         }
 
@@ -165,7 +160,6 @@ data class LauncherGrid(
             return estimate(length, typical)
         }
 
-        /** As many cells as [typical] would give [length], with its share of cell and gap. */
         private fun estimate(length: Float, typical: GridAxis): GridAxis {
             val cells = typical.cells(length)
             val ratio = typical.gap / typical.cell
@@ -173,12 +167,12 @@ data class LauncherGrid(
             return GridAxis(cell, cell * ratio)
         }
 
-        private fun distinct(lengths: List<Float>): List<Float> = lengths.sorted().fold(mutableListOf()) {
-                kept,
-                length,
-            ->
-            if (kept.isEmpty() || length - kept.last() > TOLERANCE) kept += length
-            kept
+        private fun distinct(lengths: List<Float>): List<Float> {
+            val kept = mutableListOf<Float>()
+            for (length in lengths.sorted()) {
+                if (kept.isEmpty() || length - kept.last() > PIXEL_ROUNDING) kept += length
+            }
+            return kept
         }
     }
 }

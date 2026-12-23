@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Forecast(
     val place: Place,
-    /** Epoch milliseconds. */
     val fetchedAt: Long,
     val utcOffsetSeconds: Int,
     val current: Current,

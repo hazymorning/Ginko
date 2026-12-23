@@ -1,10 +1,7 @@
 package io.github.hazymorning.ginko.ui.editor
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ClipData
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,9 +35,7 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,7 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
@@ -78,6 +71,8 @@ import io.github.hazymorning.ginko.ui.common.BackButton
 import io.github.hazymorning.ginko.ui.common.ConfirmDialog
 import io.github.hazymorning.ginko.ui.common.PermissionsSheet
 import io.github.hazymorning.ginko.ui.common.WallpaperScreen
+import io.github.hazymorning.ginko.ui.common.copy
+import io.github.hazymorning.ginko.ui.common.offer
 import io.github.hazymorning.ginko.ui.common.permissionText
 import io.github.hazymorning.ginko.ui.common.screenBarColors
 import io.github.hazymorning.ginko.ui.common.withoutBottom
@@ -85,24 +80,10 @@ import io.github.hazymorning.ginko.ui.theme.AppColors
 import kotlinx.coroutines.launch
 
 @Composable
-fun EditorScreen(
-    templateId: String,
-    widgetError: String?,
-    widgetId: Int,
-    laterWidgetError: String?,
-    onLaterWidgetShown: () -> Unit,
-    onBack: () -> Unit,
-    laterWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
-    canAddToHomeScreen: Boolean = false,
-    viewModel: EditorViewModel =
-        viewModel(key = templateId, factory = EditorViewModel.factory(templateId, widgetError, widgetId)),
-) {
-    // Opened again from a widget while this editor is open.
-    LaunchedEffect(laterWidgetError, laterWidgetId) {
-        if (laterWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) viewModel.openFor(laterWidgetId)
-        if (laterWidgetError != null) viewModel.showWidgetError(laterWidgetError)
-        if (laterWidgetError != null || laterWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) onLaterWidgetShown()
-    }
+fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScreen: Boolean = false) {
+    val snackbar = remember { SnackbarHostState() }
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    var permissionsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel.closeRequested) {
         if (viewModel.closeRequested) onBack()
     }
@@ -110,109 +91,19 @@ fun EditorScreen(
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
-    LaunchedEffect(viewModel) {
-        viewModel.eventFlow.collect { event ->
-            launch {
-                when (event) {
-                    is EditorEvent.Saved -> {
-                        snackbar.showSnackbar(
-                            if (event.widgetCount == 0) {
-                                resources.getString(R.string.editor_saved)
-                            } else {
-                                resources.getQuantityString(
-                                    R.plurals.editor_saved_widgets,
-                                    event.widgetCount,
-                                    event.widgetCount,
-                                )
-                            },
-                        )
-                    }
-
-                    EditorEvent.PinUnsupported -> snackbar.showSnackbar(resources.getString(R.string.pin_unsupported))
-
-                    EditorEvent.PreviewOutdated -> snackbar.showSnackbar(resources.getString(R.string.tap_outdated))
-
-                    EditorEvent.ActionAssigned -> {
-                        val result =
-                            snackbar.showSnackbar(
-                                resources.getString(R.string.tap_assigned),
-                                actionLabel = resources.getString(R.string.action_save),
-                                duration = SnackbarDuration.Long,
-                            )
-                        if (result == SnackbarResult.ActionPerformed) viewModel.save()
-                    }
-
-                    is EditorEvent.EntityAssigned -> {
-                        val result =
-                            snackbar.showSnackbar(
-                                resources.getString(R.string.tap_assigned_entity, event.name),
-                                actionLabel = resources.getString(R.string.action_save),
-                                duration = SnackbarDuration.Long,
-                            )
-                        if (result == SnackbarResult.ActionPerformed) viewModel.save()
-                    }
-                }
-            }
-        }
-    }
-    var target by remember { mutableStateOf<PreviewTarget?>(null) }
-    val showTarget = { found: PreviewTarget? ->
-        val problem =
-            when {
-                found == null -> R.string.tap_nothing
-                viewModel.statusOf(found) == TargetStatus.OUTDATED -> R.string.tap_outdated
-                else -> null
-            }
-        if (problem == null) {
-            target = found
-        } else {
-            scope.launch { snackbar.showSnackbar(resources.getString(problem)) }
-        }
-    }
-    val homeAssistantReady by viewModel.homeAssistantReady.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val askCalendar =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.allowRequested() }
-    var confirmLeave by rememberSaveable { mutableStateOf(false) }
-    var permissionsOpen by rememberSaveable { mutableStateOf(false) }
-    var largePreview by rememberSaveable { mutableStateOf(false) }
+    EditorMessages(viewModel, snackbar)
     BackHandler(enabled = viewModel.hasChanges) { confirmLeave = true }
-    val leave = { if (viewModel.hasChanges) confirmLeave = true else onBack() }
 
-    val background = MaterialTheme.colorScheme.background
-    WallpaperScreen(Modifier.fillMaxSize(), color = background) {
+    WallpaperScreen {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    title = { Text(viewModel.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    subtitle = {
-                        val changed = viewModel.hasChanges
-                        Text(
-                            stringResource(if (changed) R.string.editor_unsaved_short else R.string.editor_saved_short),
-                        )
-                    },
-                    navigationIcon = { BackButton(leave) },
-                    actions = {
-                        if (!viewModel.missing) {
-                            ClipboardActions(viewModel, snackbar)
-                            IconButton(onClick = { permissionsOpen = true }) {
-                                Icon(painterResource(R.drawable.ic_shield), stringResource(R.string.permissions_title))
-                            }
-                        }
-                        if (canAddToHomeScreen && !viewModel.missing) {
-                            IconButton(onClick = viewModel::addToHomeScreen) {
-                                Icon(
-                                    painterResource(R.drawable.ic_add_to_home_screen),
-                                    stringResource(R.string.template_add_to_home),
-                                )
-                            }
-                        }
-                    },
-                    colors = screenBarColors(background),
+                EditorBar(
+                    viewModel = viewModel,
+                    snackbar = snackbar,
+                    canAddToHomeScreen = canAddToHomeScreen,
+                    onBack = { if (viewModel.hasChanges) confirmLeave = true else onBack() },
+                    onOpenPermissions = { permissionsOpen = true },
                 )
             },
         ) { padding ->
@@ -224,77 +115,10 @@ fun EditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                return@Scaffold
-            }
-            Box(Modifier.fillMaxSize().padding(padding.withoutBottom()).imePadding()) {
-                val ime = WindowInsets.ime
-                val density = LocalDensity.current
-                val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-                val previewWeight = if (typing) TYPING_PREVIEW_WEIGHT else PREVIEW_WEIGHT
-                Column(Modifier.fillMaxSize()) {
-                    Banners(viewModel, onAllow = {
-                        // The template is allowed even if READ_CALENDAR is denied.
-                        val calendar = Manifest.permission.READ_CALENDAR
-                        if (TemplatePermissions.CALENDAR in viewModel.missingPermissions &&
-                            context.checkSelfPermission(calendar) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            askCalendar.launch(calendar)
-                        } else {
-                            viewModel.allowRequested()
-                        }
-                    })
-                    PreviewPane(
-                        state = viewModel.preview,
-                        rendering = viewModel.rendering,
-                        sizes = viewModel.sizes,
-                        selected = viewModel.size,
-                        onSelect = viewModel::selectSize,
-                        landscape = viewModel.landscape,
-                        onLandscapeChange = viewModel::selectLandscape,
-                        dark = viewModel.previewDark.takeIf { viewModel.themed },
-                        onDarkChange = { viewModel.togglePreviewDark() },
-                        onTap = { x, y -> showTarget(viewModel.targetAt(x, y)) },
-                        onEditHotspot = { index -> showTarget(viewModel.targetOfHotspot(index)) },
-                        highlight = target?.bounds,
-                        typing = typing,
-                        reachesBottom = largePreview,
-                        modifier =
-                            Modifier
-                                .weight(if (largePreview) 1f else previewWeight)
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                    )
-                    if (!largePreview) {
-                        CodeSheet(viewModel, homeAssistantReady, Modifier.weight(1f - previewWeight).fillMaxWidth())
-                    }
-                }
-                EditorToolbar(
-                    viewModel = viewModel,
-                    largePreview = largePreview,
-                    onLargePreviewChange = { largePreview = it },
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
-                )
-                AppSnackbarHost(
-                    snackbar,
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = TOOLBAR_SPACE),
-                )
+            } else {
+                Workspace(viewModel, snackbar, Modifier.fillMaxSize().padding(padding.withoutBottom()).imePadding())
             }
         }
-    }
-
-    target?.let { current ->
-        TapActionDialog(
-            target = current,
-            editable = viewModel.statusOf(current) == TargetStatus.EDITABLE,
-            shownEntity = viewModel.shownEntityOf(current),
-            homeAssistantEntities = if (homeAssistantReady) viewModel::entities else null,
-            onChoose = { choice ->
-                target = null
-                viewModel.assignAction(current, choice)
-            },
-            onLarger = { target = it },
-            onDismiss = { target = null },
-        )
     }
 
     if (permissionsOpen) {
@@ -305,26 +129,19 @@ fun EditorScreen(
             onDismiss = { permissionsOpen = false },
         )
     }
-
     if (confirmLeave) {
-        AlertDialog(
-            onDismissRequest = { confirmLeave = false },
-            text = { Text(stringResource(R.string.editor_unsaved)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmLeave = false
-                    viewModel.save(close = true)
-                }) { Text(stringResource(R.string.action_save)) }
+        LeaveDialog(
+            onSave = {
+                confirmLeave = false
+                viewModel.save(close = true)
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    confirmLeave = false
-                    onBack()
-                }) { Text(stringResource(R.string.action_discard)) }
+            onDiscard = {
+                confirmLeave = false
+                onBack()
             },
+            onDismiss = { confirmLeave = false },
         )
     }
-
     if (viewModel.conflict != null) {
         ConfirmDialog(
             text = stringResource(R.string.editor_conflict),
@@ -336,7 +153,159 @@ fun EditorScreen(
 }
 
 @Composable
-private fun Banners(viewModel: EditorViewModel, onAllow: () -> Unit) {
+private fun EditorMessages(viewModel: EditorViewModel, snackbar: SnackbarHostState) {
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.eventFlow.collect { event ->
+            launch {
+                when (event) {
+                    is EditorEvent.Saved -> {
+                        val count = event.widgetCount
+                        snackbar.showSnackbar(
+                            if (count == 0) {
+                                resources.getString(R.string.editor_saved)
+                            } else {
+                                resources.getQuantityString(R.plurals.editor_saved_widgets, count, count)
+                            },
+                        )
+                    }
+
+                    is EditorEvent.Assigned ->
+                        snackbar.offer(
+                            event.shownEntity?.let { resources.getString(R.string.tap_assigned_entity, it) }
+                                ?: resources.getString(R.string.tap_assigned),
+                            resources.getString(R.string.action_save),
+                        ) { viewModel.save() }
+
+                    EditorEvent.PinUnsupported -> snackbar.showSnackbar(resources.getString(R.string.pin_unsupported))
+
+                    EditorEvent.PreviewOutdated -> snackbar.showSnackbar(resources.getString(R.string.tap_outdated))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorBar(
+    viewModel: EditorViewModel,
+    snackbar: SnackbarHostState,
+    canAddToHomeScreen: Boolean,
+    onBack: () -> Unit,
+    onOpenPermissions: () -> Unit,
+) {
+    TopAppBar(
+        title = { Text(viewModel.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        subtitle = {
+            val changed = viewModel.hasChanges
+            Text(stringResource(if (changed) R.string.editor_unsaved_short else R.string.editor_saved_short))
+        },
+        navigationIcon = { BackButton(onBack) },
+        actions = {
+            if (viewModel.missing) return@TopAppBar
+            ClipboardActions(viewModel, snackbar)
+            IconButton(onClick = onOpenPermissions) {
+                Icon(painterResource(R.drawable.ic_shield), stringResource(R.string.permissions_title))
+            }
+            if (canAddToHomeScreen) {
+                IconButton(onClick = viewModel::addToHomeScreen) {
+                    Icon(
+                        painterResource(R.drawable.ic_add_to_home_screen),
+                        stringResource(R.string.template_add_to_home),
+                    )
+                }
+            }
+        },
+        colors = screenBarColors(),
+    )
+}
+
+@Composable
+private fun Workspace(viewModel: EditorViewModel, snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val homeAssistantReady by viewModel.homeAssistantReady.collectAsStateWithLifecycle()
+    val entities: EntitySource? = if (homeAssistantReady) viewModel::entities else null
+    var largePreview by rememberSaveable { mutableStateOf(false) }
+    var target by remember { mutableStateOf<PreviewTarget?>(null) }
+    Box(modifier) {
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
+        val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+        val previewWeight = if (typing) TYPING_PREVIEW_WEIGHT else PREVIEW_WEIGHT
+        Column(Modifier.fillMaxSize()) {
+            Banners(viewModel)
+            PreviewPane(
+                viewModel = viewModel,
+                onTarget = { found ->
+                    val problem =
+                        when {
+                            found == null -> R.string.tap_nothing
+                            viewModel.statusOf(found) == TargetStatus.OUTDATED -> R.string.tap_outdated
+                            else -> null
+                        }
+                    if (problem == null) {
+                        target = found
+                    } else {
+                        scope.launch { snackbar.showSnackbar(resources.getString(problem)) }
+                    }
+                },
+                highlight = target?.bounds,
+                typing = typing,
+                reachesBottom = largePreview,
+                modifier =
+                    Modifier
+                        .weight(if (largePreview) 1f else previewWeight)
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+            )
+            if (!largePreview) CodeSheet(viewModel, entities, Modifier.weight(1f - previewWeight).fillMaxWidth())
+        }
+        EditorToolbar(
+            viewModel = viewModel,
+            largePreview = largePreview,
+            onLargePreviewChange = { largePreview = it },
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+        )
+        AppSnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = TOOLBAR_SPACE),
+        )
+    }
+    target?.let { current ->
+        TapActionDialog(
+            target = current,
+            editable = viewModel.statusOf(current) == TargetStatus.EDITABLE,
+            shownEntity = viewModel.shownEntityOf(current),
+            entities = entities,
+            onChoose = { choice ->
+                target = null
+                viewModel.assignAction(current, choice)
+            },
+            onLarger = { target = it },
+            onDismiss = { target = null },
+        )
+    }
+}
+
+@Composable
+private fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.editor_unsaved)) },
+        confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.action_discard)) } },
+    )
+}
+
+@Composable
+private fun Banners(viewModel: EditorViewModel) {
+    val context = LocalContext.current
+    val askCalendar =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // The template is allowed even if Android's own permission is denied.
+            viewModel.allowRequested()
+        }
     val missing = viewModel.missingPermissions
     if (missing.isNotEmpty()) {
         Banner(
@@ -354,7 +323,18 @@ private fun Banners(viewModel: EditorViewModel, onAllow: () -> Unit) {
                 )
             },
             action = {
-                Button(onClick = onAllow) { Text(stringResource(R.string.permission_allow)) }
+                Button(
+                    onClick = {
+                        val calendar = Manifest.permission.READ_CALENDAR
+                        if (TemplatePermissions.CALENDAR in missing &&
+                            context.checkSelfPermission(calendar) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            askCalendar.launch(calendar)
+                        } else {
+                            viewModel.allowRequested()
+                        }
+                    },
+                ) { Text(stringResource(R.string.permission_allow)) }
             },
         )
     }
@@ -401,7 +381,7 @@ private fun Banner(
 }
 
 @Composable
-private fun CodeSheet(viewModel: EditorViewModel, homeAssistantReady: Boolean, modifier: Modifier = Modifier) {
+private fun CodeSheet(viewModel: EditorViewModel, entities: EntitySource?, modifier: Modifier = Modifier) {
     Surface(
         modifier,
         shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
@@ -410,7 +390,7 @@ private fun CodeSheet(viewModel: EditorViewModel, homeAssistantReady: Boolean, m
         Column {
             InsertBar(
                 onInsert = viewModel::insert,
-                homeAssistantEntities = if (homeAssistantReady) viewModel::entities else null,
+                entities = entities,
                 modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
             )
             SymbolKeys(onInsert = viewModel::insert)
@@ -428,11 +408,8 @@ private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostS
     val scope = rememberCoroutineScope()
     IconButton(onClick = {
         scope.launch {
-            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(viewModel.name, viewModel.text.text)))
-            // From Android 13 on, the system confirms a copy itself.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                snackbar.showSnackbar(resources.getString(R.string.editor_copied))
-            }
+            val code = viewModel.text.text.toString()
+            clipboard.copy(viewModel.name, code, snackbar, resources.getString(R.string.editor_copied))
         }
     }) {
         Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.editor_copy))
@@ -446,13 +423,9 @@ private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostS
                 return@launch
             }
             viewModel.replaceAll(code)
-            val result =
-                snackbar.showSnackbar(
-                    resources.getString(R.string.editor_pasted),
-                    actionLabel = resources.getString(R.string.action_undo),
-                    duration = SnackbarDuration.Long,
-                )
-            if (result == SnackbarResult.ActionPerformed) viewModel.text.undoState.undo()
+            snackbar.offer(resources.getString(R.string.editor_pasted), resources.getString(R.string.action_undo)) {
+                viewModel.text.undoState.undo()
+            }
         }
     }) {
         Icon(painterResource(R.drawable.ic_content_paste), stringResource(R.string.editor_paste))

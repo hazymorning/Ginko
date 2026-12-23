@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import io.github.hazymorning.ginko.data.ForwardCompatibleJson
 import io.github.hazymorning.ginko.render.ActionElement
 import io.github.hazymorning.ginko.render.PxRect
 import io.github.hazymorning.ginko.render.WidgetSize
@@ -11,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 class SnapshotStore(context: Context) {
     private val root = File(context.noBackupFilesDir, "snapshots")
@@ -22,8 +22,8 @@ class SnapshotStore(context: Context) {
         staging.mkdirs()
         val stored =
             frames.mapIndexed { index, frame ->
-                frame.light?.let { write(it, File(staging, "$index-light.png")) }
-                frame.dark?.let { write(it, File(staging, "$index-dark.png")) }
+                frame.light?.let { write(it, lightImage(staging, index)) }
+                frame.dark?.let { write(it, darkImage(staging, index)) }
                 StoredFrame(
                     widthDp = frame.size.widthDp,
                     heightDp = frame.size.heightDp,
@@ -32,7 +32,7 @@ class SnapshotStore(context: Context) {
                     elements = frame.elements.map(StoredElement::of),
                 )
             }
-        File(staging, INDEX).writeText(JSON.encodeToString(StoredSnapshot.serializer(), StoredSnapshot(stored)))
+        File(staging, INDEX).writeText(ForwardCompatibleJson.encodeToString(StoredSnapshot(stored)))
         target.deleteRecursively()
         check(staging.renameTo(target)) { "Could not store snapshot of widget $widgetId" }
     }
@@ -42,31 +42,15 @@ class SnapshotStore(context: Context) {
         val index = File(directory, INDEX).takeIf(File::isFile) ?: return@withContext null
         val snapshot =
             try {
-                JSON.decodeFromString(StoredSnapshot.serializer(), index.readText())
+                ForwardCompatibleJson.decodeFromString<StoredSnapshot>(index.readText())
             } catch (_: SerializationException) {
                 return@withContext null
             }
         snapshot.frames.mapIndexed { position, frame ->
-            val light =
-                if (frame.light) {
-                    read(
-                        File(directory, "$position-light.png"),
-                    ) ?: return@withContext null
-                } else {
-                    null
-                }
-            val dark =
-                if (frame.dark) {
-                    read(
-                        File(directory, "$position-dark.png"),
-                    ) ?: return@withContext null
-                } else {
-                    null
-                }
             WidgetFrame(
                 size = WidgetSize(frame.widthDp, frame.heightDp),
-                light = light,
-                dark = dark,
+                light = if (frame.light) read(lightImage(directory, position)) ?: return@withContext null else null,
+                dark = if (frame.dark) read(darkImage(directory, position)) ?: return@withContext null else null,
                 elements = frame.elements.map(StoredElement::toElement),
             )
         }
@@ -77,6 +61,10 @@ class SnapshotStore(context: Context) {
     }
 
     private fun directory(widgetId: Int) = File(root, widgetId.toString())
+
+    private fun lightImage(directory: File, frame: Int) = File(directory, "$frame-light.png")
+
+    private fun darkImage(directory: File, frame: Int) = File(directory, "$frame-dark.png")
 
     private fun write(bitmap: Bitmap, file: File) {
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -121,6 +109,5 @@ class SnapshotStore(context: Context) {
 
     private companion object {
         const val INDEX = "snapshot.json"
-        val JSON = Json { ignoreUnknownKeys = true }
     }
 }

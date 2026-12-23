@@ -18,7 +18,6 @@
   const ownerOf = call(WeakMap.prototype.get);
   const setOwner = call(WeakMap.prototype.set);
   const getter = (prototype, name) => call(getOwnPropertyDescriptor(prototype, name).get);
-  // Native getters check the real type, whatever the prototype chain says.
   const read = (get, value) => {
     try {
       return get(value);
@@ -33,10 +32,8 @@
   const attrNamespace = getter(Attr.prototype, 'namespaceURI');
   const attrOwner = getter(Attr.prototype, 'ownerElement');
 
-  // As WebIDL converts arguments: ToString, and null for null or undefined where null is allowed.
   const text = (value) => `${value}`;
   const nullableText = (value) => (value === null || value === undefined ? null : text(value));
-  // textContent and nodeValue treat null as the empty string.
   const textOrEmpty = (value) => (value === null || value === undefined ? '' : text(value));
   const texts = (count) => (value, index) => (index < count ? text(value) : value);
   const asIs = (value) => value;
@@ -79,7 +76,6 @@
       while (index < end && (isSpace(html[index]) || html[index] === '/')) index++;
       if (index >= end) return true;
       if (html[index] === '>') return false;
-      // A leading "=" is part of the name, as in the HTML tokenizer.
       const nameStart = index++;
       while (index < end && !isSpace(html[index]) && html[index] !== '/' && html[index] !== '>' && html[index] !== '=') index++;
       const name = toLowerCase(slice(html, nameStart, index));
@@ -126,7 +122,6 @@
     let open = indexOf(html, '<');
     while (open >= 0) {
       const next = indexOf(html, '<', open + 1);
-      // Every scan stops at the next "<", so each character is read about once.
       const end = next < 0 ? html.length : next;
       const closing = html[open + 1] === '/';
       const nameStart = open + (closing ? 2 : 1);
@@ -167,7 +162,6 @@
       (attribute === 'type' && isScript(element) && isRules(value));
   };
   const unnamespaced = (namespace) => namespace === null || namespace === '';
-  // Read through the native getters: an Attr's own properties could say anything.
   const attrRefused = (element, attr, value) => unnamespaced(attrNamespace(attr)) && refused(element, attrName(attr), value);
   const nodeRefused = (element, args) => args.length > 0 && isAttr(args[0]) && attrRefused(element, args[0], attrValue(args[0]));
   const valueRefused = (node, value) => isAttr(node) && attrRefused(attrOwner(node), node, value);
@@ -198,7 +192,6 @@
       enumerable,
     });
   };
-  // Remembers the element behind a NamedNodeMap or DOMTokenList, which nothing else reveals.
   const owners = new WeakMap();
   const track = (target, name, refuse) => {
     const { get, set, enumerable } = getOwnPropertyDescriptor(target, name);
@@ -240,12 +233,12 @@
     return false;
   };
   guardMethod(DOMTokenList.prototype, 'add', text, (list, args) => ofLink(list) && anyHint(args));
-  // Without force, or with a true one, toggle may add the token.
+  const mayAdd = (force) => force === undefined || !!force;
   guardMethod(
     DOMTokenList.prototype,
     'toggle',
     texts(1),
-    (list, args) => args.length > 0 && ofLink(list) && (args.length < 2 || args[1] === undefined || !!args[1]) && isHint(args[0]),
+    (list, args) => args.length > 0 && ofLink(list) && mayAdd(args.length > 1 ? args[1] : undefined) && isHint(args[0]),
   );
   guardMethod(DOMTokenList.prototype, 'replace', texts(2), (list, args) => args.length > 1 && ofLink(list) && isHint(args[1]));
   guardSetter(DOMTokenList.prototype, 'value', text, (list, value) => ofLink(list) && isHint(value));
@@ -271,7 +264,6 @@
   // A customized built-in that extends a frame is created by its constructor, past createElement.
   const definitionOptions = (options) => {
     if (options === null || (typeof options !== 'object' && typeof options !== 'function')) return options;
-    // Read once, like the native, prototype chain included.
     const extended = options.extends;
     return extended === undefined ? { __proto__: null } : { __proto__: null, extends: text(extended) };
   };

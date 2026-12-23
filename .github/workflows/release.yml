@@ -110,7 +110,6 @@ jobs:
       - name: Align and sign
         run: |
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          # -P 16: 16 KB page alignment for native libraries.
           "$build_tools/zipalign" -P 16 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
           "$build_tools/apksigner" sign --key "$RUNNER_TEMP/signing/key.pk8" --cert "$RUNNER_TEMP/signing/cert.pem" \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \

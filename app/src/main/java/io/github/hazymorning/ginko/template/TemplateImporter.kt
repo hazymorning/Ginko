@@ -3,14 +3,15 @@ package io.github.hazymorning.ginko.template
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okio.BufferedSource
+import okio.buffer
+import okio.source
 
 data class ImportedTemplate(val name: String, val source: String, val sourceUrl: String?)
 
@@ -38,12 +39,14 @@ sealed interface ImportError {
 class TemplateImporter(private val contentResolver: ContentResolver, private val http: OkHttpClient) {
     suspend fun fromDocument(uri: Uri, fallbackName: String): ImportResult = withContext(Dispatchers.IO) {
         try {
-            val bytes =
-                contentResolver.openInputStream(uri)?.use(::readLimited)
+            val document =
+                contentResolver.openInputStream(uri)
                     ?: return@withContext ImportResult.Failed(ImportError.Unreadable)
-            if (bytes.size > MAX_BYTES) return@withContext ImportResult.Failed(ImportError.TooLarge)
+            val source =
+                document.source().buffer().use(::readLimited)
+                    ?: return@withContext ImportResult.Failed(ImportError.TooLarge)
             val name = displayName(uri)?.substringBeforeLast('.')?.takeIf(String::isNotBlank) ?: fallbackName
-            ImportResult.Imported(ImportedTemplate(name, bytes.decodeToString(), sourceUrl = null))
+            ImportResult.Imported(ImportedTemplate(name, source, sourceUrl = null))
         } catch (_: IOException) {
             ImportResult.Failed(ImportError.Unreadable)
         } catch (_: SecurityException) {
@@ -58,19 +61,18 @@ class TemplateImporter(private val contentResolver: ContentResolver, private val
             try {
                 http.newCall(Request.Builder().url(httpUrl).build()).execute().use { response ->
                     if (!response.isSuccessful) {
-                        return@withContext ImportResult.Failed(
-                            ImportError.HttpStatus(response.code),
-                        )
+                        return@withContext ImportResult.Failed(ImportError.HttpStatus(response.code))
                     }
                     val type = response.body.contentType()
                     if (type != null && type.type != "text" && type.subtype != "xhtml+xml") {
                         return@withContext ImportResult.Failed(ImportError.NotText)
                     }
-                    val bytes = response.body.byteStream().use(::readLimited)
-                    if (bytes.size > MAX_BYTES) return@withContext ImportResult.Failed(ImportError.TooLarge)
+                    val source =
+                        readLimited(response.body.source())
+                            ?: return@withContext ImportResult.Failed(ImportError.TooLarge)
                     val name =
                         httpUrl.pathSegments.lastOrNull { it.isNotBlank() }?.substringBeforeLast('.') ?: httpUrl.host
-                    ImportResult.Imported(ImportedTemplate(name, bytes.decodeToString(), httpUrl.toString()))
+                    ImportResult.Imported(ImportedTemplate(name, source, httpUrl.toString()))
                 }
             } catch (error: IOException) {
                 ImportResult.Failed(ImportError.Network(error.message ?: error.javaClass.simpleName))
@@ -83,19 +85,10 @@ class TemplateImporter(private val contentResolver: ContentResolver, private val
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
 
-    private fun readLimited(input: InputStream): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        while (output.size() <= MAX_BYTES) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            output.write(buffer, 0, read)
-        }
-        return output.toByteArray()
-    }
+    private fun readLimited(source: BufferedSource): String? =
+        if (source.request(MAX_BYTES + 1)) null else source.readUtf8()
 
     private companion object {
-        const val MAX_BYTES = 1024 * 1024
-        const val BUFFER_BYTES = 8 * 1024
+        const val MAX_BYTES = 1024 * 1024L
     }
 }

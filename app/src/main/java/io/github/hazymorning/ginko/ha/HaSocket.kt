@@ -1,23 +1,27 @@
 package io.github.hazymorning.ginko.ha
 
+import io.github.hazymorning.ginko.data.int
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
+import io.github.hazymorning.ginko.data.obj
+import io.github.hazymorning.ginko.data.text
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.channels.getOrElse
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -32,30 +36,27 @@ class HaSocket private constructor(
     private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
     private val subscriptions = ConcurrentHashMap<Int, (JsonObject) -> Unit>()
 
-    val closed = CompletableDeferred<Unit>()
-
-    init {
+    val connected: Job =
         scope.launch {
             try {
                 while (true) dispatch(incoming.receiveCatching().getOrNull() ?: break)
             } finally {
-                socket.cancel()
                 pending.values.forEach { it.completeExceptionally(HaSocketException("connection closed")) }
-                closed.complete(Unit)
             }
         }
-    }
 
     suspend fun request(type: String, fields: Map<String, JsonElement> = emptyMap()): JsonObject =
-        send(type, fields, onEvent = null)
+        send(nextId.getAndIncrement(), type, fields)
 
-    suspend fun subscribe(type: String, fields: Map<String, JsonElement>, onEvent: (JsonObject) -> Unit): JsonObject =
-        send(type, fields, onEvent)
-
-    suspend fun requestOrNull(type: String, fields: Map<String, JsonElement> = emptyMap()): JsonObject? = try {
-        request(type, fields)
-    } catch (_: HaSocketException) {
-        null
+    suspend fun subscribe(type: String, fields: Map<String, JsonElement>, onEvent: (JsonObject) -> Unit) {
+        val id = nextId.getAndIncrement()
+        subscriptions[id] = onEvent
+        try {
+            send(id, type, fields)
+        } catch (error: HaSocketException) {
+            subscriptions.remove(id)
+            throw error
+        }
     }
 
     suspend fun ping(): Boolean = try {
@@ -65,30 +66,18 @@ class HaSocket private constructor(
         false
     }
 
-    /** Callers have their answers; a graceful close would wait up to a minute for a server that may be gone. */
-    fun close() = socket.cancel()
-
-    private suspend fun send(
-        type: String,
-        fields: Map<String, JsonElement>,
-        onEvent: ((JsonObject) -> Unit)?,
-    ): JsonObject {
-        val id = nextId.getAndIncrement()
+    private suspend fun send(id: Int, type: String, fields: Map<String, JsonElement>): JsonObject {
         val answer = CompletableDeferred<JsonObject>()
         pending[id] = answer
-        onEvent?.let { subscriptions[id] = it }
         val message = JsonObject(fields + mapOf("id" to JsonPrimitive(id), "type" to JsonPrimitive(type)))
-        if (!socket.send(message.toString())) throw HaSocketException("connection closed")
         val result =
             try {
-                withTimeout(REQUEST_TIMEOUT) { answer.await() }
-            } catch (_: TimeoutCancellationException) {
-                throw HaSocketException("no answer to $type")
+                if (!socket.send(message.toString())) throw HaSocketException("connection closed")
+                withTimeoutOrNull(REQUEST_TIMEOUT) { answer.await() } ?: throw HaSocketException("no answer to $type")
             } finally {
                 pending.remove(id)
             }
         if (result.text("success") == "false") {
-            subscriptions.remove(id)
             throw HaCommandException(result.obj("error")?.text("message") ?: type)
         }
         return result
@@ -110,77 +99,58 @@ class HaSocket private constructor(
         private const val NORMAL_CLOSURE = 1000
         private val HANDSHAKE_TIMEOUT = 15.seconds
         private val REQUEST_TIMEOUT = 15.seconds
-        private val JSON = Json { ignoreUnknownKeys = true }
 
-        suspend fun open(
+        suspend fun <T> use(
             http: HaHttp,
-            localNetwork: LocalNetwork,
             connection: HaConnection,
-            scope: CoroutineScope,
-        ): HaResult<HaSocket> {
-            val blocked = withContext(Dispatchers.IO) { localNetwork.isBlocked(connection.baseUrl.host) }
-            if (blocked) return HaResult.Failed(HaError.LocalNetworkDenied)
+            block: suspend (HaSocket) -> HaResult<T>,
+        ): HaResult<T> = coroutineScope {
             val incoming = Channel<JsonObject>(Channel.UNLIMITED)
-            val request =
-                Request
-                    .Builder()
-                    .url(
-                        connection.baseUrl
-                            .newBuilder()
-                            .addPathSegments("api/websocket")
-                            .build(),
-                    ).build()
+            val request = Request(connection.baseUrl.newBuilder().addPathSegments("api/websocket").build())
             val socket = http.forUrl(request.url).newWebSocket(request, Listener(incoming))
-            var handedOver = false
-            return try {
-                withTimeout(HANDSHAKE_TIMEOUT) {
-                    if (incoming.next().type() != "auth_required") throw HaSocketException("unexpected greeting")
-                    val auth =
-                        JsonObject(
-                            mapOf(
-                                "type" to JsonPrimitive("auth"),
-                                "access_token" to JsonPrimitive(connection.token),
-                            ),
-                        )
-                    socket.send(auth.toString())
-                    when (incoming.next().type()) {
-                        "auth_ok" -> HaResult.Ok(HaSocket(socket, incoming, scope)).also { handedOver = true }
-                        "auth_invalid" -> HaResult.Failed(HaError.Unauthorized)
-                        else -> throw HaSocketException("unexpected authentication answer")
-                    }
+            try {
+                if (authenticated(socket, incoming, connection.token)) {
+                    block(HaSocket(socket, incoming, this))
+                } else {
+                    HaResult.Failed(HaError.Unauthorized)
                 }
-            } catch (refused: PlainHttpRefusedException) {
-                HaResult.Failed(HaError.PlainHttpRefused(connection.baseUrl.host, refused.address))
-            } catch (error: HaSocketException) {
-                HaResult.Failed(HaError.Unreachable(error.message.orEmpty()))
-            } catch (_: TimeoutCancellationException) {
-                HaResult.Failed(HaError.Unreachable("timeout"))
+            } catch (refused: HaCommandException) {
+                HaResult.Failed(HaError.Rejected(refused.message.orEmpty()))
+            } catch (error: IOException) {
+                HaResult.Failed(HaHttp.errorOf(error, request.url.host))
             } finally {
-                if (!handedOver) socket.cancel()
+                socket.cancel()
+                incoming.cancel()
             }
         }
 
-        private suspend fun ReceiveChannel<JsonObject>.next(): JsonObject {
-            val result = receiveCatching()
-            val failure = result.exceptionOrNull()
-            return result.getOrNull()
-                ?: throw failure?.plainHttpRefusal() ?: HaSocketException(failure?.message ?: "connection closed")
-        }
+        private suspend fun authenticated(
+            socket: WebSocket,
+            incoming: ReceiveChannel<JsonObject>,
+            token: String,
+        ): Boolean = withTimeoutOrNull(HANDSHAKE_TIMEOUT) {
+            if (incoming.nextType() != "auth_required") throw HaSocketException("unexpected greeting")
+            val auth =
+                buildJsonObject {
+                    put("type", "auth")
+                    put("access_token", token)
+                }
+            socket.send(auth.toString())
+            when (incoming.nextType()) {
+                "auth_ok" -> true
+                "auth_invalid" -> false
+                else -> throw HaSocketException("unexpected authentication answer")
+            }
+        } ?: throw HaSocketException("timeout")
 
-        private fun JsonObject.type() = text("type")
+        private suspend fun ReceiveChannel<JsonObject>.nextType(): String? =
+            receiveCatching().getOrElse { throw it ?: HaSocketException("connection closed") }.text("type")
 
         private class Listener(private val incoming: Channel<JsonObject>) : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
-                val message =
-                    try {
-                        JSON.parseToJsonElement(text) as? JsonObject
-                    } catch (_: SerializationException) {
-                        null
-                    }
-                message?.let { incoming.trySend(it) }
+                jsonObjectOrNull(text)?.let(incoming::trySend)
             }
 
-            // OkHttp does not answer a server's close on its own.
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(NORMAL_CLOSURE, null)
             }
@@ -190,7 +160,7 @@ class HaSocket private constructor(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                incoming.close(t.plainHttpRefusal() ?: HaSocketException(t.message ?: t.javaClass.simpleName))
+                incoming.close(t as? IOException ?: IOException(t))
             }
         }
     }

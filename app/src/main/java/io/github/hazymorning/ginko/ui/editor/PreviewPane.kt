@@ -33,11 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
@@ -82,17 +80,8 @@ import kotlin.math.roundToInt
 
 @Composable
 fun PreviewPane(
-    state: PreviewState,
-    rendering: Boolean,
-    sizes: List<PreviewSize>,
-    selected: PreviewSize?,
-    onSelect: (PreviewSize) -> Unit,
-    landscape: Boolean?,
-    onLandscapeChange: (Boolean) -> Unit,
-    dark: Boolean?,
-    onDarkChange: (Boolean) -> Unit,
-    onTap: (x: Int, y: Int) -> Unit,
-    onEditHotspot: (Int) -> Unit,
+    viewModel: EditorViewModel,
+    onTarget: (PreviewTarget?) -> Unit,
     highlight: PxRect?,
     typing: Boolean,
     reachesBottom: Boolean,
@@ -110,22 +99,12 @@ fun PreviewPane(
                 else -> (maxHeight - (SPACING + controlsHeight + SPACING + noteLine)).coerceAtLeast(WINDOW_MIN_LIMIT)
             }
         Column(
-            // Overscroll stretch would hide the wallpaper window.
             Modifier.fillMaxSize().verticalScroll(rememberScrollState(), overscrollEffect = null),
             verticalArrangement = Arrangement.spacedBy(SPACING),
         ) {
-            PreviewWindow(state, rendering, highlight, onTap, windowLimit, Modifier.padding(horizontal = 16.dp))
-            Controls(
-                sizes,
-                selected,
-                onSelect,
-                landscape,
-                onLandscapeChange,
-                dark,
-                onDarkChange,
-                Modifier.onSizeChanged { controlsHeight = with(density) { it.height.toDp() } },
-            )
-            when (state) {
+            PreviewWindow(viewModel, highlight, onTarget, windowLimit, Modifier.padding(horizontal = 16.dp))
+            Controls(viewModel, Modifier.onSizeChanged { controlsHeight = with(density) { it.height.toDp() } })
+            when (val state = viewModel.preview) {
                 PreviewState.Waiting, PreviewState.NeedsHomeAssistant, PreviewState.NeedsPermission -> {}
 
                 is PreviewState.Failed -> {
@@ -141,7 +120,7 @@ fun PreviewPane(
                         Note(R.drawable.ic_touch_app, stringResource(R.string.preview_tap_hint))
                         Messages(state.messages)
                     }
-                    Hotspots(state.hotspots, onEditHotspot)
+                    Hotspots(state.hotspots, onEdit = { onTarget(PreviewTargets.of(it)) })
                 }
             }
             Spacer(if (reachesBottom) Modifier.navigationBarsPadding().height(TOOLBAR_SPACE) else Modifier.height(8.dp))
@@ -151,13 +130,13 @@ fun PreviewPane(
 
 @Composable
 private fun PreviewWindow(
-    state: PreviewState,
-    rendering: Boolean,
+    viewModel: EditorViewModel,
     highlight: PxRect?,
-    onTap: (x: Int, y: Int) -> Unit,
+    onTarget: (PreviewTarget?) -> Unit,
     maxHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val state = viewModel.preview
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier
@@ -185,9 +164,10 @@ private fun PreviewWindow(
                 stringResource(R.string.thumbnail_failed),
             )
 
-            is PreviewState.Rendered -> Rendered(state, highlight, onTap)
+            is PreviewState.Rendered ->
+                Rendered(state, highlight, onTap = { x, y -> onTarget(viewModel.targetAt(x, y)) })
         }
-        if (rendering && state !is PreviewState.Waiting) {
+        if (viewModel.rendering && state !is PreviewState.Waiting) {
             DelayedLoader(Modifier.align(Alignment.TopEnd), size = CORNER_LOADER_SIZE)
         }
     }
@@ -238,64 +218,64 @@ private fun Rendered(state: PreviewState.Rendered, highlight: PxRect?, onTap: (x
 }
 
 @Composable
-private fun Controls(
-    sizes: List<PreviewSize>,
-    selected: PreviewSize?,
-    onSelect: (PreviewSize) -> Unit,
-    landscape: Boolean?,
-    onLandscapeChange: (Boolean) -> Unit,
-    dark: Boolean?,
-    onDarkChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // The theme buttons stay at the end, below the size where both don't fit, as with large text.
+private fun Controls(viewModel: EditorViewModel, modifier: Modifier = Modifier) {
+    // Where the size and the theme buttons don't fit side by side, as with large text, the buttons go below it.
     FlowRow(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected != null) SizeMenu(sizes, selected, onSelect, landscape, onLandscapeChange)
-        if (dark != null) {
-            val themes = listOf(false to R.drawable.ic_light_mode, true to R.drawable.ic_dark_mode)
+        viewModel.size?.let { SizeMenu(viewModel, it) }
+        if (viewModel.themed) {
             Row(
                 Modifier.weight(1f),
                 horizontalArrangement =
                     Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween, Alignment.End),
             ) {
-                themes.forEachIndexed { index, (value, icon) ->
-                    val label = stringResource(if (value) R.string.preview_dark else R.string.preview_light)
-                    ToggleButton(
-                        checked = dark == value,
-                        onCheckedChange = { if (dark != value) onDarkChange(value) },
-                        shapes = connectedShapes(index, themes.size),
-                        colors = connectedColors(),
-                        modifier =
-                            Modifier.semantics {
-                                role = Role.RadioButton
-                                contentDescription = label
-                            },
-                    ) {
-                        Icon(
-                            painterResource(icon),
-                            contentDescription = null,
-                            Modifier.size(ToggleButtonDefaults.IconSize),
-                        )
-                    }
-                }
+                ThemeButton(viewModel, dark = false)
+                ThemeButton(viewModel, dark = true)
             }
         }
     }
 }
 
 @Composable
-private fun SizeMenu(
-    sizes: List<PreviewSize>,
-    selected: PreviewSize,
-    onSelect: (PreviewSize) -> Unit,
-    landscape: Boolean?,
-    onLandscapeChange: (Boolean) -> Unit,
-) {
+private fun ThemeButton(viewModel: EditorViewModel, dark: Boolean) {
+    val label = stringResource(if (dark) R.string.preview_dark else R.string.preview_light)
+    val shape =
+        if (dark) {
+            ButtonGroupDefaults.connectedTrailingButtonShape
+        } else {
+            ButtonGroupDefaults.connectedLeadingButtonShape
+        }
+    ToggleButton(
+        checked = viewModel.previewDark == dark,
+        onCheckedChange = { viewModel.previewDark = dark },
+        shapes = ToggleButtonShapes(shape, pressedShape = shape, checkedShape = shape),
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = AppColors.raised,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        modifier =
+            Modifier.semantics {
+                role = Role.RadioButton
+                contentDescription = label
+            },
+    ) {
+        Icon(
+            painterResource(if (dark) R.drawable.ic_dark_mode else R.drawable.ic_light_mode),
+            contentDescription = null,
+            Modifier.size(ToggleButtonDefaults.IconSize),
+        )
+    }
+}
+
+@Composable
+private fun SizeMenu(viewModel: EditorViewModel, selected: PreviewSize) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         Button(
@@ -308,7 +288,7 @@ private fun SizeMenu(
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasEndIcon = true),
             modifier = Modifier.semantics { role = Role.DropdownList },
         ) {
-            val cells = if (landscape == true) R.string.preview_cells_landscape else R.string.preview_cells
+            val cells = if (viewModel.landscape == true) R.string.preview_cells_landscape else R.string.preview_cells
             Text(
                 listOfNotNull(stringResource(cells, selected.columns, selected.rows), caption(selected))
                     .joinToString(" · "),
@@ -323,62 +303,67 @@ private fun SizeMenu(
             )
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            // Only the chosen size stands out, in the color of the chosen theme button.
-            val itemColors =
-                MenuDefaults.selectableItemColors(
-                    containerColor = Color.Transparent,
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            SizeChoices(viewModel, selected, onChosen = { expanded = false })
+        }
+    }
+}
+
+@Composable
+private fun SizeChoices(viewModel: EditorViewModel, selected: PreviewSize, onChosen: () -> Unit) {
+    val sizes = viewModel.sizes
+    val landscape = viewModel.landscape
+    val itemColors =
+        MenuDefaults.selectableItemColors(
+            containerColor = Color.Transparent,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    val check: @Composable () -> Unit = {
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+    }
+    val groups = if (landscape == null) 1 else 2
+    Column(
+        Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(MenuDefaults.GroupSpacing),
+    ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groups), containerColor = AppColors.raised) {
+            sizes.forEachIndexed { index, size ->
+                SelectableDropdownMenuItem(
+                    selected = size == selected,
+                    onClick = {
+                        onChosen()
+                        viewModel.selectSize(size)
+                    },
+                    text = { Text(stringResource(R.string.preview_cells, size.columns, size.rows)) },
+                    shapes = MenuDefaults.itemShape(index, sizes.size),
+                    colors = itemColors,
+                    selectedLeadingIcon = check,
+                    supportingText = {
+                        val dp =
+                            stringResource(
+                                R.string.preview_size_dp,
+                                size.size.widthDp.roundToInt(),
+                                size.size.heightDp.roundToInt(),
+                            )
+                        Text(listOfNotNull(caption(size), dp).joinToString(" · "))
+                    },
                 )
-            val check: @Composable () -> Unit = {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = null)
             }
-            val groups = if (landscape == null) 1 else 2
-            // Scrolls where the sizes don't fit the screen, as in landscape or with large text.
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MenuDefaults.GroupSpacing),
-            ) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groups), containerColor = AppColors.raised) {
-                    sizes.forEachIndexed { index, size ->
-                        SelectableDropdownMenuItem(
-                            selected = size == selected,
-                            onClick = {
-                                expanded = false
-                                onSelect(size)
-                            },
-                            text = { Text(stringResource(R.string.preview_cells, size.columns, size.rows)) },
-                            shapes = MenuDefaults.itemShape(index, sizes.size),
-                            colors = itemColors,
-                            selectedLeadingIcon = check,
-                            supportingText = {
-                                val dp =
-                                    stringResource(
-                                        R.string.preview_size_dp,
-                                        size.size.widthDp.roundToInt(),
-                                        size.size.heightDp.roundToInt(),
-                                    )
-                                Text(listOfNotNull(caption(size), dp).joinToString(" · "))
-                            },
-                        )
-                    }
-                }
-                if (landscape != null) {
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, groups), containerColor = AppColors.raised) {
-                        CheckableDropdownMenuItem(
-                            checked = landscape,
-                            onCheckedChange = {
-                                expanded = false
-                                onLandscapeChange(it)
-                            },
-                            text = { Text(stringResource(R.string.preview_landscape)) },
-                            shapes = MenuDefaults.itemShape(0, 1),
-                            colors = itemColors,
-                            checkedLeadingIcon = check,
-                        )
-                    }
-                }
+        }
+        if (landscape != null) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, groups), containerColor = AppColors.raised) {
+                CheckableDropdownMenuItem(
+                    checked = landscape,
+                    onCheckedChange = {
+                        onChosen()
+                        viewModel.selectLandscape(it)
+                    },
+                    text = { Text(stringResource(R.string.preview_landscape)) },
+                    shapes = MenuDefaults.itemShape(0, 1),
+                    colors = itemColors,
+                    checkedLeadingIcon = check,
+                )
             }
         }
     }
@@ -393,25 +378,6 @@ private fun caption(size: PreviewSize): String? = when (size.kind) {
 }
 
 @Composable
-private fun connectedShapes(index: Int, count: Int): ToggleButtonShapes {
-    val shape =
-        when (index) {
-            0 -> ButtonGroupDefaults.connectedLeadingButtonShape
-            count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShape
-            else -> ShapeDefaults.Small
-        }
-    return ToggleButtonShapes(shape, pressedShape = shape, checkedShape = shape)
-}
-
-@Composable
-private fun connectedColors(): ToggleButtonColors = ToggleButtonDefaults.colors(
-    containerColor = AppColors.raised,
-    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-)
-
-@Composable
 private fun Notes(content: @Composable () -> Unit) {
     Column(
         Modifier.padding(horizontal = 24.dp),
@@ -420,7 +386,7 @@ private fun Notes(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Hotspots(hotspots: List<Hotspot>, onEdit: (Int) -> Unit) {
+private fun Hotspots(hotspots: List<Hotspot>, onEdit: (Hotspot) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(R.string.preview_hotspots, hotspots.size, Hotspot.MAX_PER_WIDGET),
@@ -435,7 +401,7 @@ private fun Hotspots(hotspots: List<Hotspot>, onEdit: (Int) -> Unit) {
                     index = index,
                     count = hotspots.size,
                     headline = actionText(hotspot.action),
-                    onClick = { onEdit(index) },
+                    onClick = { onEdit(hotspot) },
                     leading = { AreaNumber(index + 1) },
                     trailing = {
                         Icon(
@@ -462,7 +428,6 @@ private val WINDOW_MIN_HEIGHT = 168.dp
 private val WINDOW_MIN_LIMIT = 120.dp
 private val SPACING = 16.dp
 
-/** Height of the controls until measured: one row of buttons. */
 private val CONTROLS_HEIGHT = 40.dp
 
 private val CORNER_LOADER_SIZE = 20.dp

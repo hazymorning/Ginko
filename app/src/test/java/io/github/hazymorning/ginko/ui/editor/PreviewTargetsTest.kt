@@ -15,35 +15,37 @@ class PreviewTargetsTest {
     private val text = SourceNode(3, 1, PxRect(10, 80, 50, 95), inline = true)
     private val nodes = listOf(row, tile, badge, text)
 
-    private fun hotspot(bounds: PxRect) = Hotspot(bounds, ParsedAction.Valid(WidgetAction.Refresh), null)
+    private fun hotspot(bounds: PxRect, tagIndex: Int) =
+        Hotspot(bounds, ParsedAction.Valid(WidgetAction.Refresh), null, tagIndex)
 
     @Test
     fun `a tap area wins over the elements under it, the smallest one first`() {
-        val hotspots = listOf(hotspot(PxRect(0, 0, 400, 100)), hotspot(PxRect(0, 0, 100, 100)))
-        val target = PreviewTargets.at(50, 50, hotspots, listOf(0, 1), nodes)
-        assertThat(target?.source).isEqualTo(1)
+        val hotspots =
+            listOf(hotspot(PxRect(0, 0, 400, 100), tagIndex = 0), hotspot(PxRect(0, 0, 100, 100), tagIndex = 1))
+        val target = PreviewTargets.at(50, 50, hotspots, nodes)
+        assertThat(target?.tagIndex).isEqualTo(1)
         assertThat(target?.hotspot).isEqualTo(hotspots[1])
         assertThat(target?.larger).isNull()
     }
 
     @Test
     fun `without a tap area the innermost element is taken, with larger ones around it`() {
-        val tileTarget = PreviewTargets.at(20, 20, emptyList(), emptyList(), nodes)
-        assertThat(tileTarget?.source).isEqualTo(1)
+        val tileTarget = PreviewTargets.at(20, 20, emptyList(), nodes)
+        assertThat(tileTarget?.tagIndex).isEqualTo(1)
         assertThat(tileTarget?.hotspot).isNull()
-        assertThat(tileTarget?.larger?.source).isEqualTo(0)
+        assertThat(tileTarget?.larger?.tagIndex).isEqualTo(0)
         assertThat(tileTarget?.larger?.larger).isNull()
 
-        val badgeTarget = PreviewTargets.at(70, 10, emptyList(), emptyList(), nodes)
-        assertThat(badgeTarget?.source).isEqualTo(2)
-        assertThat(badgeTarget?.larger?.source).isEqualTo(1)
-        assertThat(badgeTarget?.larger?.larger?.source).isEqualTo(0)
+        val badgeTarget = PreviewTargets.at(70, 10, emptyList(), nodes)
+        assertThat(badgeTarget?.tagIndex).isEqualTo(2)
+        assertThat(badgeTarget?.larger?.tagIndex).isEqualTo(1)
+        assertThat(badgeTarget?.larger?.larger?.tagIndex).isEqualTo(0)
     }
 
     @Test
     fun `text inside an element means the element, empty space means nothing`() {
-        assertThat(PreviewTargets.at(20, 85, emptyList(), emptyList(), nodes)?.source).isEqualTo(1)
-        assertThat(PreviewTargets.at(500, 50, emptyList(), emptyList(), nodes)).isNull()
+        assertThat(PreviewTargets.at(20, 85, emptyList(), nodes)?.tagIndex).isEqualTo(1)
+        assertThat(PreviewTargets.at(500, 50, emptyList(), nodes)).isNull()
     }
 
     @Test
@@ -51,9 +53,9 @@ class PreviewTargetsTest {
         val outer = SourceNode(0, null, PxRect(0, 0, 200, 100), inline = false)
         val wrapper = SourceNode(1, 0, PxRect(0, 0, 100, 100), inline = false)
         val inner = SourceNode(2, 1, PxRect(0, 0, 100, 100), inline = false)
-        val target = PreviewTargets.at(50, 50, emptyList(), emptyList(), listOf(outer, wrapper, inner))
-        assertThat(target?.source).isEqualTo(2)
-        assertThat(target?.larger?.source).isEqualTo(0)
+        val target = PreviewTargets.at(50, 50, emptyList(), listOf(outer, wrapper, inner))
+        assertThat(target?.tagIndex).isEqualTo(2)
+        assertThat(target?.larger?.tagIndex).isEqualTo(0)
     }
 
     @Test
@@ -63,7 +65,7 @@ class PreviewTargetsTest {
         val firstChild = SourceNode(5, 4, PxRect(10, 10, 50, 50), inline = false)
         val secondChild = SourceNode(5, 4, PxRect(110, 10, 150, 50), inline = false)
         val nodes = listOf(first, firstChild, second, secondChild)
-        val target = PreviewTargets.at(120, 20, emptyList(), emptyList(), nodes)
+        val target = PreviewTargets.at(120, 20, emptyList(), nodes)
         assertThat(target?.bounds).isEqualTo(secondChild.bounds)
         assertThat(target?.larger?.bounds).isEqualTo(second.bounds)
     }

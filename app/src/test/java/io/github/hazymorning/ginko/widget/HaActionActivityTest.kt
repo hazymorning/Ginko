@@ -33,7 +33,6 @@ class HaActionActivityTest {
     private var scenario: ActivityScenario<HaActionActivity>? = null
 
     private fun ask(domain: String, service: String, entity: String, data: String = "{}") {
-        // Granted at install on devices, but not by Robolectric.
         shadowOf(context as Application).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
         val action = WidgetAction.CallHomeAssistant(domain, service, entity, Json.parseToJsonElement(data).jsonObject)
         scenario = ActivityScenario.launch(HaActionActivity.intent(context, 7, "template", action))

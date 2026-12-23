@@ -1,8 +1,6 @@
 package io.github.hazymorning.ginko.ui.settings
 
-import android.content.ClipData
 import android.content.Intent
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,21 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,8 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -61,14 +52,16 @@ import io.github.hazymorning.ginko.appupdate.UpdateState
 import io.github.hazymorning.ginko.settings.HomeAssistantSettings
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
 import io.github.hazymorning.ginko.ui.common.BackButton
+import io.github.hazymorning.ginko.ui.common.CollapsingBarScreen
 import io.github.hazymorning.ginko.ui.common.FieldShape
 import io.github.hazymorning.ginko.ui.common.Group
 import io.github.hazymorning.ginko.ui.common.GroupCard
 import io.github.hazymorning.ginko.ui.common.GroupItem
 import io.github.hazymorning.ginko.ui.common.GroupSwitchItem
 import io.github.hazymorning.ginko.ui.common.GroupTitle
+import io.github.hazymorning.ginko.ui.common.LineField
 import io.github.hazymorning.ginko.ui.common.Loader
-import io.github.hazymorning.ginko.ui.common.screenBarColors
+import io.github.hazymorning.ginko.ui.common.copy
 import io.github.hazymorning.ginko.ui.common.withoutBottom
 import kotlinx.coroutines.launch
 
@@ -84,18 +77,9 @@ fun SettingsScreen(
     val blocked by viewModel.liveServiceBlocked.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     UpdateMessages(snackbar)
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val background = MaterialTheme.colorScheme.background
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = { BackButton(onBack) },
-                colors = screenBarColors(background),
-                scrollBehavior = scrollBehavior,
-            )
-        },
+    CollapsingBarScreen(
+        title = stringResource(R.string.settings_title),
+        navigationIcon = { BackButton(onBack) },
         snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         Column(
@@ -144,30 +128,33 @@ private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
     val state = viewModel.update.collectAsStateWithLifecycle().value
     val version = stringResource(R.string.app_version)
     val busy = state == UpdateState.Checking || state is UpdateState.Downloading
+    val (headline, supporting) =
+        when (state) {
+            UpdateState.Unknown ->
+                stringResource(R.string.updates_look) to stringResource(R.string.updates_version, version)
+
+            UpdateState.Checking ->
+                stringResource(R.string.updates_looking) to stringResource(R.string.updates_version, version)
+
+            UpdateState.Newest ->
+                stringResource(R.string.updates_look) to stringResource(R.string.updates_version_newest, version)
+
+            UpdateState.Failed ->
+                stringResource(R.string.updates_look) to stringResource(R.string.updates_failed)
+
+            is UpdateState.Available ->
+                stringResource(R.string.updates_install) to stringResource(R.string.updates_available, state.version)
+
+            is UpdateState.Downloading ->
+                stringResource(R.string.updates_downloading, state.update.version) to
+                    stringResource(R.string.updates_downloading_percent, state.percent)
+        }
     Group {
         GroupItem(
             index = 0,
             count = 2,
-            headline =
-                when (state) {
-                    UpdateState.Checking -> stringResource(R.string.updates_looking)
-                    is UpdateState.Available -> stringResource(R.string.updates_install)
-                    is UpdateState.Downloading -> stringResource(R.string.updates_downloading, state.update.version)
-                    else -> stringResource(R.string.updates_look)
-                },
-            supporting =
-                when (state) {
-                    UpdateState.Newest -> stringResource(R.string.updates_version_newest, version)
-
-                    is UpdateState.Available -> stringResource(R.string.updates_available, state.version)
-
-                    is UpdateState.Downloading ->
-                        stringResource(R.string.updates_downloading_percent, (state.progress * PERCENT).toInt())
-
-                    UpdateState.Failed -> stringResource(R.string.updates_failed)
-
-                    else -> stringResource(R.string.updates_version, version)
-                },
+            headline = headline,
+            supporting = supporting,
             supportingColor = if (state == UpdateState.Failed) MaterialTheme.colorScheme.error else Color.Unspecified,
             icon = R.drawable.ic_download,
             onClick =
@@ -188,8 +175,6 @@ private fun UpdatesSection(viewModel: SettingsViewModel, lookAtStart: Boolean) {
         )
     }
 }
-
-private const val PERCENT = 100
 
 @Composable
 private fun About(viewModel: SettingsViewModel, snackbar: SnackbarHostState, onOpenPrivacy: () -> Unit) {
@@ -222,11 +207,8 @@ private fun About(viewModel: SettingsViewModel, snackbar: SnackbarHostState, onO
             onClick = {
                 scope.launch {
                     val label = resources.getString(R.string.settings_diagnostics_label)
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, viewModel.diagnosticInfo())))
-                    // From Android 13 on, the system confirms a copy itself.
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        snackbar.showSnackbar(resources.getString(R.string.settings_diagnostics_copied))
-                    }
+                    val copied = resources.getString(R.string.settings_diagnostics_copied)
+                    clipboard.copy(label, viewModel.diagnosticInfo(), snackbar, copied)
                 }
             },
         )
@@ -273,33 +255,19 @@ private fun HomeAssistantSection(
 ) {
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<NetworkAction?>(null) }
-    val runNow: (NetworkAction) -> Unit = { action ->
-        when (action) {
-            NetworkAction.DISCOVER -> viewModel.discover()
-            NetworkAction.SIGN_IN -> viewModel.prepareSignIn()
-            NetworkAction.TEST -> viewModel.test()
-            NetworkAction.SAVE -> viewModel.save()
-        }
-    }
     // Runs either way; a denial shows up as a network error.
     val localNetwork =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            pending?.let(runNow)
+            pending?.start(viewModel)
             pending = null
         }
     val run: (NetworkAction) -> Unit = { action ->
         scope.launch {
-            val ask =
-                if (action == NetworkAction.DISCOVER) {
-                    viewModel.discoveryNeedsPermission()
-                } else {
-                    viewModel.needsLocalNetworkPermission()
-                }
-            if (ask) {
+            if (viewModel.needsLocalNetworkPermission(action)) {
                 pending = action
                 localNetwork.launch(LOCAL_NETWORK_PERMISSION)
             } else {
-                runNow(action)
+                action.start(viewModel)
             }
         }
     }
@@ -309,122 +277,106 @@ private fun HomeAssistantSection(
             onSignIn(target)
         }
     }
-    Group {
-        if (stored != null) {
-            GroupItem(
-                index = 0,
-                count = 2,
-                headline =
-                    if (stored.userName.isNullOrBlank()) {
-                        stringResource(R.string.settings_ha_connected, stored.url)
-                    } else {
-                        stringResource(R.string.settings_ha_connected_as, stored.url, stored.userName)
-                    },
-                icon = R.drawable.ic_home,
-            )
-            GroupItem(
-                index = 1,
-                count = 2,
-                headline = stringResource(R.string.settings_ha_sign_out),
-                icon = R.drawable.ic_logout,
-                onClick = viewModel::signOut,
-            )
-        } else {
-            val servers = viewModel.servers
-            val count = servers.size + 3
-            GroupItem(
-                index = 0,
-                count = count,
-                headline = stringResource(R.string.settings_ha_not_connected),
-                supporting = stringResource(R.string.settings_ha_text),
-                icon = R.drawable.ic_home,
-            )
-            servers.forEachIndexed { index, server ->
-                GroupItem(
-                    index = index + 1,
-                    count = count,
-                    headline = server.name,
-                    supporting = server.url,
-                    icon = R.drawable.ic_dns,
-                    onClick = { viewModel.select(server) },
-                    trailing =
-                        if (viewModel.url.trim() == server.url) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                        } else {
-                            null
-                        },
-                )
-            }
-            DiscoveryItem(viewModel, index = servers.size + 1, count = count) { run(NetworkAction.DISCOVER) }
-            GroupCard(index = count - 1, count = count) {
-                OutlinedTextField(
-                    value = viewModel.url,
-                    onValueChange = { viewModel.url = it },
-                    label = { Text(stringResource(R.string.settings_ha_url)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    shape = FieldShape,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { run(NetworkAction.SIGN_IN) }) {
-                        Text(stringResource(R.string.settings_ha_sign_in))
-                    }
-                    TextButton(onClick = { viewModel.tokenEntry = !viewModel.tokenEntry }) {
-                        Text(stringResource(R.string.settings_ha_with_token))
-                    }
-                }
-                if (viewModel.tokenEntry) TokenEntry(viewModel, run)
-            }
-        }
-    }
+    Group { if (stored == null) ConnectItems(viewModel, run) else ConnectedItems(stored, viewModel::signOut) }
     Status(viewModel.status)
 }
 
 @Composable
-private fun DiscoveryItem(viewModel: SettingsViewModel, index: Int, count: Int, onDiscover: () -> Unit) {
-    when (val state = viewModel.discoveryState) {
-        SettingsViewModel.DiscoveryState.Running -> {
-            GroupItem(
-                index = index,
-                count = count,
-                headline = stringResource(R.string.settings_ha_searching),
-                icon = R.drawable.ic_wifi_find,
-                trailing = { Loader(size = 20.dp) },
-            )
-        }
+private fun ConnectedItems(stored: HomeAssistantSettings, onSignOut: () -> Unit) {
+    GroupItem(
+        index = 0,
+        count = 2,
+        headline =
+            if (stored.userName.isNullOrBlank()) {
+                stringResource(R.string.settings_ha_connected, stored.url)
+            } else {
+                stringResource(R.string.settings_ha_connected_as, stored.url, stored.userName)
+            },
+        icon = R.drawable.ic_home,
+    )
+    GroupItem(
+        index = 1,
+        count = 2,
+        headline = stringResource(R.string.settings_ha_sign_out),
+        icon = R.drawable.ic_logout,
+        onClick = onSignOut,
+    )
+}
 
-        SettingsViewModel.DiscoveryState.Idle -> {
-            GroupItem(
-                index = index,
-                count = count,
-                headline = stringResource(R.string.settings_ha_search),
-                icon = R.drawable.ic_wifi_find,
-                onClick = onDiscover,
-            )
-        }
-
-        SettingsViewModel.DiscoveryState.Done, SettingsViewModel.DiscoveryState.Failed -> {
-            val nothing =
-                when {
-                    viewModel.servers.isNotEmpty() -> null
-
-                    state == SettingsViewModel.DiscoveryState.Failed -> stringResource(
-                        R.string.settings_ha_search_failed,
-                    )
-
-                    else -> stringResource(R.string.settings_ha_none_found)
-                }
-            GroupItem(
-                index = index,
-                count = count,
-                headline = stringResource(R.string.settings_ha_search_again),
-                supporting = nothing,
-                icon = R.drawable.ic_wifi_find,
-                onClick = onDiscover,
-            )
-        }
+@Composable
+private fun ConnectItems(viewModel: SettingsViewModel, run: (NetworkAction) -> Unit) {
+    val servers = viewModel.servers
+    val count = servers.size + 3
+    GroupItem(
+        index = 0,
+        count = count,
+        headline = stringResource(R.string.settings_ha_not_connected),
+        supporting = stringResource(R.string.settings_ha_text),
+        icon = R.drawable.ic_home,
+    )
+    servers.forEachIndexed { index, server ->
+        GroupItem(
+            index = index + 1,
+            count = count,
+            headline = server.name,
+            supporting = server.url,
+            icon = R.drawable.ic_dns,
+            onClick = { viewModel.select(server) },
+            trailing =
+                if (viewModel.url.trim() == server.url) {
+                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                } else {
+                    null
+                },
+        )
     }
+    DiscoveryItem(viewModel, index = servers.size + 1, count = count) { run(NetworkAction.DISCOVER) }
+    GroupCard(index = count - 1, count = count) {
+        LineField(
+            value = viewModel.url,
+            onValueChange = { viewModel.url = it },
+            label = stringResource(R.string.settings_ha_url),
+            modifier = Modifier.fillMaxWidth(),
+            keyboardType = KeyboardType.Uri,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { run(NetworkAction.SIGN_IN) }) {
+                Text(stringResource(R.string.settings_ha_sign_in))
+            }
+            TextButton(onClick = { viewModel.tokenEntry = !viewModel.tokenEntry }) {
+                Text(stringResource(R.string.settings_ha_with_token))
+            }
+        }
+        if (viewModel.tokenEntry) TokenEntry(viewModel, run)
+    }
+}
+
+@Composable
+private fun DiscoveryItem(viewModel: SettingsViewModel, index: Int, count: Int, onDiscover: () -> Unit) {
+    val state = viewModel.discoveryState
+    val searching = state == SettingsViewModel.DiscoveryState.Running
+    val headline =
+        when (state) {
+            SettingsViewModel.DiscoveryState.Idle -> R.string.settings_ha_search
+            SettingsViewModel.DiscoveryState.Running -> R.string.settings_ha_searching
+            SettingsViewModel.DiscoveryState.Done -> R.string.settings_ha_search_again
+            SettingsViewModel.DiscoveryState.Failed -> R.string.settings_ha_search_again
+        }
+    val nothingFound =
+        when (state) {
+            SettingsViewModel.DiscoveryState.Done -> R.string.settings_ha_none_found
+            SettingsViewModel.DiscoveryState.Failed -> R.string.settings_ha_search_failed
+            else -> null
+        }.takeIf { viewModel.servers.isEmpty() }
+    GroupItem(
+        index = index,
+        count = count,
+        headline = stringResource(headline),
+        supporting = nothingFound?.let { stringResource(it) },
+        icon = R.drawable.ic_wifi_find,
+        onClick = onDiscover.takeUnless { searching },
+        trailing = if (searching) ({ Loader(size = 20.dp) }) else null,
+    )
 }
 
 @Composable
@@ -473,7 +425,5 @@ private fun TokenEntry(viewModel: SettingsViewModel, run: (NetworkAction) -> Uni
         Button(onClick = { run(NetworkAction.SAVE) }) { Text(stringResource(R.string.settings_ha_save)) }
     }
 }
-
-private enum class NetworkAction { DISCOVER, SIGN_IN, TEST, SAVE }
 
 private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"

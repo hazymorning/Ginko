@@ -4,8 +4,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object PixelMapping {
-    /** innerWidth and innerHeight are whole CSS pixels. */
-    private const val VIEWPORT_TOLERANCE = 1.5f
+    private const val VIEWPORT_ROUNDING = 1.5f
 
     fun dpToPx(dp: Float, density: Float): Int = (dp * density).roundToInt().coerceAtLeast(1)
 
@@ -15,10 +14,9 @@ object PixelMapping {
         widthPx: Int,
         heightPx: Int,
         density: Float,
-    ): Boolean = abs(viewportWidth - widthPx / density) <= VIEWPORT_TOLERANCE &&
-        abs(viewportHeight - heightPx / density) <= VIEWPORT_TOLERANCE
+    ): Boolean = abs(viewportWidth - widthPx / density) <= VIEWPORT_ROUNDING &&
+        abs(viewportHeight - heightPx / density) <= VIEWPORT_ROUNDING
 
-    /** Edges round separately so adjacent rects stay adjacent. */
     fun cssRectToPx(
         x: Float,
         y: Float,
