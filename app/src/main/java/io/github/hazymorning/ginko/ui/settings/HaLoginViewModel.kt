@@ -12,16 +12,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.ha.HaErrorText
+import io.github.hazymorning.ginko.ha.HaHttp
 import io.github.hazymorning.ginko.ha.HaLoginPage
 import io.github.hazymorning.ginko.ha.HaResult
-import io.github.hazymorning.ginko.ha.LocalNetwork
-import io.github.hazymorning.ginko.update.RenderWorker
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -44,16 +41,7 @@ class HaLoginViewModel(private val application: Application, url: String) : View
     val loginUrl: String = baseUrl?.let { HaLoginPage.authorizeUrl(it, state).toString() }.orEmpty()
 
     val server: String =
-        baseUrl
-            ?.let {
-                if (it.port ==
-                    HttpUrl.defaultPort(it.scheme)
-                ) {
-                    it.host
-                } else {
-                    "${it.host}:${it.port}"
-                }
-            }.orEmpty()
+        baseUrl?.let { if (it.port == HttpUrl.defaultPort(it.scheme)) it.host else "${it.host}:${it.port}" }.orEmpty()
 
     var phase by mutableStateOf(
         if (baseUrl == null) {
@@ -73,10 +61,8 @@ class HaLoginViewModel(private val application: Application, url: String) : View
                 if (server != null && pageUrl?.let(::onChosenServer) != false) finish(server, result.code)
             }
 
-            HaLoginPage.Result.Cancelled -> {
-                phase =
-                    HaLoginPhase.Failed(application.getString(R.string.ha_login_cancelled))
-            }
+            HaLoginPage.Result.Cancelled ->
+                phase = HaLoginPhase.Failed(application.getString(R.string.ha_login_cancelled))
         }
         return true
     }
@@ -99,17 +85,14 @@ class HaLoginViewModel(private val application: Application, url: String) : View
         phase = HaLoginPhase.Working
         // App scope: leaving must not orphan a created token.
         graph.scope.launch {
-            val insecure = withContext(Dispatchers.IO) { !server.isHttps && !LocalNetwork.isLocal(server.host) }
-            if (insecure) {
+            if (HaHttp.isInsecure(server)) {
                 phase = HaLoginPhase.Failed(application.getString(R.string.settings_ha_sign_in_insecure))
                 return@launch
             }
-            val result = graph.homeAssistant.signIn(server, code, clientName())
             phase =
-                when (result) {
+                when (val result = graph.homeAssistant.signIn(server, code, clientName())) {
                     is HaResult.Ok -> {
-                        RenderWorker.enqueue(application, widgetIds = null, force = true)
-                        graph.scheduler.reconcile()
+                        graph.homeAssistantConfigured()
                         HaLoginPhase.Done
                     }
 

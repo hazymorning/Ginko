@@ -41,13 +41,15 @@ class WidgetErrorActivity : ComponentActivity() {
                     dismissButton = {
                         Row {
                             if (homeAssistant) {
-                                TextButton(onClick = { open(MainActivity.settingsIntent(this@WidgetErrorActivity)) }) {
+                                TextButton(onClick = {
+                                    openInApp(MainActivity.settingsIntent(this@WidgetErrorActivity))
+                                }) {
                                     Text(stringResource(R.string.settings_title))
                                 }
                             }
                             if (templateId != null) {
                                 TextButton(onClick = {
-                                    open(
+                                    openInApp(
                                         MainActivity.editorIntent(
                                             this@WidgetErrorActivity,
                                             templateId,
@@ -64,8 +66,7 @@ class WidgetErrorActivity : ComponentActivity() {
         }
     }
 
-    /** NEW_TASK puts it in the app's task, not this dialog's own. */
-    private fun open(intent: Intent) {
+    private fun openInApp(intent: Intent) {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }

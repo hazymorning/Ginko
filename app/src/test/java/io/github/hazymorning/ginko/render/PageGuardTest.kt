@@ -34,12 +34,14 @@ class PageGuardTest {
     fun `tags count everywhere, also in scripts and comments, where changing them does no harm`() {
         assertThat(PageGuard.markup("<script>const a = '<link rel=preconnect href=//x>';</script>"))
             .isEqualTo("<script>const a = '<meta rel=preconnect href=//x>';</script>")
-        // "<!-->" ends a comment at once in a browser; the link after it is real.
-        assertThat(
-            PageGuard.markup("<!--><link rel=preconnect href=//x>-->"),
-        ).isEqualTo("<!--><meta rel=preconnect href=//x>-->")
         assertThat(PageGuard.markup("<svg><style><p><link rel=preconnect href=//x></style></svg>"))
             .isEqualTo("<svg><style><p><meta rel=preconnect href=//x></style></svg>")
+    }
+
+    @Test
+    fun `a browser ends an empty comment at once, so a link after it is real`() {
+        assertThat(PageGuard.markup("<!--><link rel=preconnect href=//x>-->"))
+            .isEqualTo("<!--><meta rel=preconnect href=//x>-->")
     }
 
     @Test

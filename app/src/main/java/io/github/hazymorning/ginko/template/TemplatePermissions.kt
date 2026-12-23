@@ -1,9 +1,8 @@
 package io.github.hazymorning.ginko.template
 
 import android.net.Uri
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
 import io.github.hazymorning.ginko.render.RenderPermissions
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 object TemplatePermissions {
@@ -11,13 +10,11 @@ object TemplatePermissions {
     const val LOCATION = "location"
     const val CALENDAR = "calendar"
     private const val INTERNET = "internet:"
-    private const val HA_ACTION = "ha-action:"
+    private const val HA_CALL = "ha:"
     private const val HTTPS_PORT = 443
 
-    private val haAction = Regex("""^ha:([a-z0-9_]+)\.([a-z0-9_]+)$""")
-
     /** Strict so no entry can inject into the CSP. */
-    private val hostEntry = Regex("""^[a-z0-9.-]+(?::[0-9]{1,5})?$""")
+    private val hostEntry = Regex("""[a-z0-9.-]+(?::[0-9]{1,5})?""")
 
     fun internet(hostAndPort: String): String = INTERNET + hostAndPort.lowercase()
 
@@ -44,22 +41,14 @@ object TemplatePermissions {
 
     private fun literalCalls(source: String): List<Triple<String, String, JsonObject>> =
         SourceElements.tags(source).filterNot(SourceElements.Tag::dynamic).mapNotNull { tag ->
-            val attributes = SourceElements.attributesOf(tag)
-            val action = attributes["data-action"]?.trim().orEmpty()
-            val (domain, service) = haAction.matchEntire(action)?.destructured ?: return@mapNotNull null
-            val data = jsonObject(attributes["data-data"]) ?: return@mapNotNull null
+            val attributes = SourceElements.attributesOf(tag.text)
+            val action = attributes["data-action"]?.trim()?.takeIf { it.startsWith(HA_CALL) }
+            val (domain, service) =
+                action?.removePrefix(HA_CALL)?.let(HA_NAME::matchEntire)?.destructured ?: return@mapNotNull null
+            val data = jsonObjectOrNull(attributes["data-data"].orEmpty().ifBlank { "{}" }) ?: return@mapNotNull null
             val entity = attributes["data-entity"]?.trim()?.takeIf(String::isNotEmpty)
             Triple(domain, service, HaActionPolicy.callData(entity, data))
         }
-
-    private fun jsonObject(text: String?): JsonObject? {
-        if (text.isNullOrBlank()) return JsonObject(emptyMap())
-        return try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (_: SerializationException) {
-            null
-        }
-    }
 
     fun forRender(granted: Set<String>): RenderPermissions = RenderPermissions(
         internetHosts =
@@ -92,20 +81,13 @@ object TemplatePermissions {
         Kind.Location -> 1
         Kind.Calendar -> 2
         is Kind.Internet -> 3
-        is Kind.Action -> 4
+        is HaActionPolicy.Approval -> 4
     }
 
     sealed interface Kind {
         data object HomeAssistant : Kind
 
         data class Internet(val host: String) : Kind
-
-        data class Action(
-            val service: String,
-            val entities: List<String>,
-            val data: String?,
-            val anyValue: HaActionPolicy.AnyValue? = null,
-        ) : Kind
 
         data object Location : Kind
 
@@ -114,16 +96,9 @@ object TemplatePermissions {
 
     fun kindOf(permission: String): Kind? = when {
         permission == HOME_ASSISTANT -> Kind.HomeAssistant
-
         permission == LOCATION -> Kind.Location
-
         permission == CALENDAR -> Kind.Calendar
-
         permission.startsWith(INTERNET) -> Kind.Internet(permission.removePrefix(INTERNET))
-
-        permission.startsWith(HA_ACTION) ->
-            HaActionPolicy.approvalOf(permission)?.let { Kind.Action(it.service, it.entities, it.data, it.anyValue) }
-
-        else -> null
+        else -> HaActionPolicy.approvalOf(permission)
     }
 }

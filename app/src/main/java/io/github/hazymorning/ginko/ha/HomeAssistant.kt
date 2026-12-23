@@ -1,21 +1,17 @@
 package io.github.hazymorning.ginko.ha
 
 import android.os.SystemClock
+import io.github.hazymorning.ginko.data.obj
+import io.github.hazymorning.ginko.data.text
 import io.github.hazymorning.ginko.settings.HomeAssistantSettings
 import io.github.hazymorning.ginko.settings.SettingsStore
 import io.github.hazymorning.ginko.template.HaActionPolicy
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.widget.WidgetAction
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -37,71 +33,62 @@ sealed interface HaRender {
     data class Failed(val error: HaError) : HaRender
 }
 
-data class HaDocument(val html: String, val homeAssistant: Boolean, val problem: HaError? = null)
-
-class HomeAssistant(
-    private val settings: SettingsStore,
-    private val http: HaHttp,
-    val localNetwork: LocalNetwork,
-    scope: CoroutineScope,
+data class HaDocument(
+    val html: String,
+    val homeAssistant: Boolean = false,
+    val problem: HaError? = null,
+    private val answerEndLine: Int = 0,
+    private val lineShift: Int = 0,
 ) {
-    private val client = HaClient(http, localNetwork)
+    /** Home Assistant's answer can have fewer or more lines than the Jinja it replaces, which moves all that follow. */
+    fun lineInTemplate(line: Int): Int = if (line >= answerEndLine) line + lineShift else line
+}
+
+class HomeAssistant(private val settings: SettingsStore, private val http: HaHttp) {
+    private val client = HaClient(http)
     private val actions = HaActions(client)
-    private val signIn = HaSignIn(http, localNetwork)
-    val live = HaLiveTemplates(http, localNetwork, ::connection)
-
-    private val current: StateFlow<HaConnection?> =
-        settings.settings
-            .map { it.homeAssistant?.let(::connectionOf) }
-            .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, null)
-
-    val images = HaImages(client) { current.value }
-
-    val configured: StateFlow<Boolean> =
-        settings.settings.map { it.homeAssistant != null }.stateIn(scope, SharingStarted.Eagerly, false)
+    private val signIn = HaSignIn(http, client)
+    private val live = HaLiveTemplates(http, ::connection)
+    val images = HaImages(client) { runBlocking { connection() } }
 
     @Volatile
     private var decrypted: Pair<HomeAssistantSettings, HaConnection>? = null
 
-    private val rendered = ConcurrentHashMap<String, Pair<Long, HaRender.Ready>>()
-    private val versions = ConcurrentHashMap<String, Long>()
-    private val nextVersion = AtomicLong()
+    private val followedRenders = ConcurrentHashMap<String, Pair<Long, HaRender.Ready>>()
+    private val changes = ConcurrentHashMap<String, Long>()
 
     private val optional = OptionalRenders(SystemClock::elapsedRealtime)
 
     suspend fun connection(): HaConnection? {
         val stored = settings.current().homeAssistant ?: return null
         val previous = decrypted
-        previous?.let { (settings, connection) -> if (settings == stored) return connection }
-        val connection = withContext(Dispatchers.IO) { connectionOf(stored) }
-        // Keystore errors can be transient, so failures are not cached.
-        if (connection != null) {
-            if (previous != null) optional.clear()
-            decrypted = stored to connection
-        }
+        if (previous?.first == stored) return previous.second
+        // A token that cannot be read now may be readable the next time.
+        val connection = withContext(Dispatchers.IO) { connectionOf(stored) } ?: return null
+        if (previous != null) optional.clear()
+        decrypted = stored to connection
         return connection
     }
 
-    fun changed(template: String) {
-        versions[template] = nextVersion.incrementAndGet()
-        rendered.remove(template)
-        optional.reachable()
+    suspend fun follow(templates: Set<String>, onChange: (String) -> Unit) {
+        try {
+            live.follow(templates) { template ->
+                changes.merge(template, 1, Long::plus)
+                optional.reachable()
+                onChange(template)
+            }
+        } finally {
+            followedRenders.keys.removeAll(templates)
+        }
     }
 
     suspend fun check(connection: HaConnection): HaResult<Unit> = client.check(connection)
 
-    suspend fun signIn(baseUrl: HttpUrl, code: String, clientName: String): HaResult<String> {
-        val root = HaLoginPage.root(baseUrl)
-        return when (val result = signIn.complete(root, code, clientName)) {
-            is HaResult.Failed -> result
-
-            is HaResult.Ok -> {
-                store(root, result.value.token, result.value.userName)
-                HaResult.Ok(result.value.userName)
-            }
+    suspend fun signIn(baseUrl: HttpUrl, code: String, clientName: String): HaResult<String> =
+        signIn.complete(baseUrl, code, clientName).then { signedIn ->
+            store(baseUrl, signedIn.token, signedIn.userName)
+            HaResult.Ok(signedIn.userName)
         }
-    }
 
     suspend fun store(baseUrl: HttpUrl, token: String, userName: String?) {
         val encrypted = withContext(Dispatchers.IO) { TokenCipher.encrypt(token) }
@@ -124,27 +111,24 @@ class HomeAssistant(
         allowed: Boolean,
         retryNow: Boolean = false,
     ): HaRender = when {
-        !features.homeAssistant -> HaRender.Ready(HaDocument(template, homeAssistant = false))
+        !features.homeAssistant -> HaRender.Ready(HaDocument(template))
         features.homeAssistantOptional -> HaRender.Ready(renderOptional(template, allowed, retryNow))
         else -> render(template)
     }
 
     private suspend fun render(template: String): HaRender {
         val connection = connection() ?: return HaRender.NotConfigured
-        val version = versions[template] ?: 0L
-        rendered[template]?.let { (renderedVersion, result) ->
-            if (renderedVersion == version && live.isFollowing(template)) return result
+        val change = changes[template] ?: 0L
+        followedRenders[template]?.let { (renderedChange, result) ->
+            if (renderedChange == change && live.isFollowing(template)) return result
         }
         val jinja = JinjaRegion.of(template) ?: return HaRender.Ready(HaDocument(template, homeAssistant = true))
-        val result = client.renderTemplate(connection, jinja.request, TemplateVariables.of(template))
-        return when (result) {
+        return when (val result = client.renderTemplate(connection, jinja.request, TemplateVariables.of(template))) {
             is HaResult.Ok -> {
                 optional.reachable()
-                HaRender.Ready(HaDocument(jinja.splice(result.value), homeAssistant = true)).also { fresh ->
-                    if (live.isFollowing(template) && (versions[template] ?: 0L) == version) {
-                        rendered[template] = version to fresh
-                    }
-                }
+                val fresh = HaRender.Ready(jinja.splice(result.value))
+                if (live.isFollowing(template)) followedRenders[template] = change to fresh
+                fresh
             }
 
             is HaResult.Failed -> {
@@ -155,15 +139,15 @@ class HomeAssistant(
     }
 
     private suspend fun renderOptional(template: String, allowed: Boolean, retryNow: Boolean): HaDocument {
-        if (!allowed || connection() == null) return HaDocument(template, homeAssistant = false)
+        if (!allowed || connection() == null) return HaDocument(template)
         if (!retryNow) optional.pause()?.let { error -> return optional.fallback(template, error) }
         return when (val result = render(template)) {
             is HaRender.Ready -> {
-                optional.rendered(template, result.document.html)
+                optional.rendered(template, result.document)
                 result.document
             }
 
-            HaRender.NotConfigured -> HaDocument(template, homeAssistant = false)
+            HaRender.NotConfigured -> HaDocument(template)
 
             is HaRender.Failed -> optional.fallback(template, result.error)
         }
@@ -181,37 +165,28 @@ class HomeAssistant(
                 val attributes = state.value.obj("attributes")
                 val members =
                     when (val ids = attributes?.get("entity_id")) {
-                        is JsonArray -> ids.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase() }
-                        is JsonPrimitive -> listOfNotNull(ids.contentOrNull?.lowercase())
+                        is JsonArray -> ids.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                        is JsonPrimitive -> listOfNotNull(ids.contentOrNull)
                         else -> emptyList()
                     }
-                HaActionPolicy.Inspected(attributes?.text("device_class").orEmpty(), members)
+                HaActionPolicy.Inspected(
+                    attributes?.text("device_class").orEmpty(),
+                    members.map(String::lowercase),
+                )
             }
 
             // Missing entity: nothing to act on; a classless cover stays secure.
-            is HaResult.Failed -> HaActionPolicy.Inspected("", emptyList()).takeIf { state.error == NOT_FOUND }
+            is HaResult.Failed ->
+                HaActionPolicy.Inspected("", emptyList()).takeIf { state.error == HaError.Http(HTTP_NOT_FOUND) }
         }
     }
 
     suspend fun entities(): HaResult<List<HaEntity>> {
         val connection = connection() ?: return HaResult.Failed(HaError.Unauthorized)
-        return coroutineScope {
-            when (val opened = HaSocket.open(http, localNetwork, connection, this)) {
-                is HaResult.Failed -> opened
-
-                is HaResult.Ok -> {
-                    val socket = opened.value
-                    try {
-                        when (val states = socket.request("get_states")["result"]) {
-                            is JsonArray -> HaResult.Ok(states.mapNotNull(::entityOf).sortedBy { it.entityId })
-                            else -> HaResult.Failed(HaError.UnexpectedAnswer)
-                        }
-                    } catch (error: HaSocket.HaSocketException) {
-                        HaResult.Failed(HaError.Unreachable(error.message.orEmpty()))
-                    } finally {
-                        socket.close()
-                    }
-                }
+        return HaSocket.use(http, connection) { socket ->
+            when (val states = socket.request("get_states")["result"]) {
+                is JsonArray -> HaResult.Ok(states.mapNotNull(::entityOf).sortedBy { it.entityId })
+                else -> HaResult.Failed(HaError.UnexpectedAnswer)
             }
         }
     }
@@ -230,11 +205,7 @@ class HomeAssistant(
     }
 
     companion object {
-        private val NOT_FOUND = HaError.Http(404)
-
         /** Lights that were on before the last "all lights off". */
         const val LIGHTS_BEFORE_SCENE = "scene.${HaActions.LIGHTS_BEFORE_ID}"
-
-        fun escaped(template: String): String = "{% autoescape true %}$template{% endautoescape %}"
     }
 }

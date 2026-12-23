@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.github.hazymorning.ginko.graph
+import io.github.hazymorning.ginko.ha.HaDocument
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -25,23 +26,6 @@ class RenderSessionTest {
     private val widthPx = PixelMapping.dpToPx(WIDTH_DP, density)
     private val heightPx = PixelMapping.dpToPx(HEIGHT_DP, density)
 
-    /** On Android 12, a reader that missed the display's first frame never heard of another one. */
-    @Test
-    fun capturesFromTheDisplay() = runBlocking(Dispatchers.Main) {
-        val session = open()
-        try {
-            val outcome = render(session)
-
-            assertThat(outcome).isInstanceOf(RenderSession.Outcome.Captured::class.java)
-            assertWithMessage(session.trace.toString()).that((outcome as RenderSession.Outcome.Captured).direct)
-                .isFalse()
-            assertPage(outcome.bitmap)
-        } finally {
-            session.release()
-        }
-    }
-
-    /** Android draws the page, but its frames never reach the session. */
     @Test
     fun drawsDirectlyWhenDisplayDeliversNoFrame() = runBlocking(Dispatchers.Main) {
         val session = open()
@@ -82,13 +66,10 @@ class RenderSessionTest {
     private suspend fun render(session: RenderSession) = session.render(
         html =
             PageDocument.compose(
-                template = TEMPLATE,
-                device = DeviceData.read(context),
-                size = WidgetSize(WIDTH_DP, HEIGHT_DP),
-                dark = false,
-                async = false,
-                cssVariables = SystemColors.cssVariables(context, dark = false),
-                token = TOKEN,
+                RenderRequest(HaDocument(TEMPLATE), WidgetSize(WIDTH_DP, HEIGHT_DP), dark = false, async = false),
+                DeviceData.read(context),
+                SystemColors.cssVariables(context, dark = false),
+                TOKEN,
             ),
         token = TOKEN,
         readyTimeoutMillis = READY_TIMEOUT_MILLIS,

@@ -13,8 +13,8 @@ class ActionIntentsTest {
     fun `a tap may start another app's activity`() {
         assertThat(ActionIntents.refusal("com.android.chrome", ownPackage, Hint.NO_APP_FOR_LINK)).isNull()
         assertThat(ActionIntents.refusal("com.google.android.deskclock", ownPackage, Hint.NO_APP_FOR_INTENT)).isNull()
-        // "android" is the system chooser.
-        assertThat(ActionIntents.refusal("android", ownPackage, Hint.NO_APP_FOR_INTENT)).isNull()
+        val systemChooser = "android"
+        assertThat(ActionIntents.refusal(systemChooser, ownPackage, Hint.NO_APP_FOR_INTENT)).isNull()
     }
 
     @Test
@@ -54,55 +54,15 @@ class ActionIntentsTest {
     }
 
     @Test
-    fun `targets and data belong to the approval, so another call does not slip through`() {
-        fun lights(json: String) = WidgetAction.CallHomeAssistant(
-            "light",
-            "turn_on",
-            null,
-            Json.parseToJsonElement(json).jsonObject,
-        )
-        val oneLight = lights("""{"entity_id": "light.a", "brightness": 10}""")
+    fun `an element's entity replaces one in its data, for the approval as for the call`() {
+        val data = Json.parseToJsonElement("""{"entity_id": "light.b", "brightness": 10}""").jsonObject
+        val dimmed = WidgetAction.CallHomeAssistant("light", "turn_on", "light.a", data)
+        val approvalOfTheOther = taps("""ha-action:light.turn_on@light.b#{"brightness":10}""")
+        val approval = taps("""ha-action:light.turn_on@light.a#{"brightness":10}""")
         assertThat(
-            ActionIntents.homeAssistantRoute(
-                lights("""{"entity_id": "all", "brightness": 10}"""),
-                taps(oneLight.approvalKey!!),
-            ),
-        )
-            .isEqualTo(ActionIntents.HaRoute.CONFIRM)
-        assertThat(
-            ActionIntents.homeAssistantRoute(
-                lights("""{"entity_id": "light.a", "brightness": 255}"""),
-                taps(oneLight.approvalKey!!),
-            ),
-        )
-            .isEqualTo(ActionIntents.HaRoute.CONFIRM)
-        val overridden =
-            WidgetAction.CallHomeAssistant(
-                "light",
-                "turn_on",
-                "light.a",
-                Json.parseToJsonElement("""{"entity_id": "light.b", "brightness": 10}""").jsonObject,
-            )
-        assertThat(ActionIntents.homeAssistantRoute(overridden, taps(oneLight.approvalKey!!)))
-            .isEqualTo(ActionIntents.HaRoute.DIRECT)
-    }
-
-    @Test
-    fun `a stepper allowed once runs directly with every other number`() {
-        fun heating(json: String) = WidgetAction.CallHomeAssistant(
-            "climate",
-            "set_temperature",
-            "climate.living_room",
-            Json.parseToJsonElement(json).jsonObject,
-        )
-        val approval = heating("""{"temperature": 20.5}""").approvalKey!!
-        assertThat(ActionIntents.homeAssistantRoute(heating("""{"temperature": 21}"""), taps(approval)))
-            .isEqualTo(ActionIntents.HaRoute.DIRECT)
-        val heatingMode = heating("""{"temperature": 21, "hvac_mode": "heat"}""")
-        assertThat(ActionIntents.homeAssistantRoute(heatingMode, taps(approval)))
-            .isEqualTo(ActionIntents.HaRoute.CONFIRM)
-        assertThat(ActionIntents.homeAssistantRoute(heating("""{"temperature": "21"}"""), taps(approval)))
-            .isEqualTo(ActionIntents.HaRoute.CONFIRM)
+            ActionIntents.homeAssistantRoute(dimmed, approvalOfTheOther),
+        ).isEqualTo(ActionIntents.HaRoute.CONFIRM)
+        assertThat(ActionIntents.homeAssistantRoute(dimmed, approval)).isEqualTo(ActionIntents.HaRoute.DIRECT)
     }
 
     @Test

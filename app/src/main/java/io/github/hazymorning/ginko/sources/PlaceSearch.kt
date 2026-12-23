@@ -33,8 +33,7 @@ class PlaceSearch(private val http: OkHttpClient) {
     suspend fun search(query: String, language: String = Locale.getDefault().language): Result =
         withContext(Dispatchers.IO) {
             try {
-                val request = Request.Builder().url(OpenMeteo.searchUrl(query, language)).build()
-                http.newCall(request).execute().use { response ->
+                http.newCall(Request(OpenMeteo.searchUrl(query, language))).execute().use { response ->
                     if (response.isSuccessful) {
                         Result.Found(OpenMeteo.parseSearch(response.body.string()))
                     } else {
@@ -44,7 +43,6 @@ class PlaceSearch(private val http: OkHttpClient) {
             } catch (_: IOException) {
                 Result.Offline
             } catch (_: IllegalArgumentException) {
-                // Unexpected answer shape, including bad JSON.
                 Result.Failed(0)
             }
         }

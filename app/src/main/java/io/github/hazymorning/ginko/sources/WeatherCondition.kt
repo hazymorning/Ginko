@@ -1,12 +1,13 @@
 package io.github.hazymorning.ginko.sources
 
+import android.content.Context
 import androidx.annotation.StringRes
 import io.github.hazymorning.ginko.R
 
 enum class WeatherCondition(
     val key: String,
-    @param:StringRes val dayLabel: Int,
-    @param:StringRes val nightLabel: Int,
+    @param:StringRes private val dayLabel: Int,
+    @param:StringRes private val nightLabel: Int,
 ) {
     CLEAR("clear", R.string.weather_clear_day, R.string.weather_clear_night),
     MOSTLY_CLEAR("mostly-clear", R.string.weather_mostly_clear_day, R.string.weather_mostly_clear_night),
@@ -24,9 +25,10 @@ enum class WeatherCondition(
     THUNDERSTORM("thunderstorm", R.string.weather_thunderstorm, R.string.weather_thunderstorm),
     ;
 
+    fun label(context: Context, isDay: Boolean): String = context.getString(if (isDay) dayLabel else nightLabel)
+
     companion object {
-        /** WMO weather interpretation codes. */
-        fun of(code: Int): WeatherCondition = when (code) {
+        fun of(wmoCode: Int): WeatherCondition = when (wmoCode) {
             0 -> CLEAR
             1 -> MOSTLY_CLEAR
             2 -> PARTLY_CLOUDY

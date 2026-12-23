@@ -15,19 +15,16 @@ internal data class WidgetCatalog(val widgets: Map<Int, WidgetRecord> = emptyMap
 
 class WidgetStore(context: Context) {
     private val store = jsonDataStore(context, "widgets.json", WidgetCatalog.serializer(), WidgetCatalog())
+    private val snapshots = SnapshotStore(context)
 
     val all: Flow<Map<Int, WidgetRecord>> = store.data.map { it.widgets }
 
-    suspend fun record(widgetId: Int): WidgetRecord? = store.data.first().widgets[widgetId]
+    suspend fun records(): Map<Int, WidgetRecord> = all.first()
 
-    suspend fun records(): Map<Int, WidgetRecord> = store.data.first().widgets
+    suspend fun record(widgetId: Int): WidgetRecord? = records()[widgetId]
 
-    suspend fun idsUsing(templateId: String): List<Int> = store.data
-        .first()
-        .widgets
-        .filterValues { it.templateId == templateId }
-        .keys
-        .toList()
+    suspend fun idsUsing(templateIds: Collection<String>): IntArray =
+        records().filterValues { it.templateId in templateIds }.keys.toIntArray()
 
     suspend fun bind(widgetId: Int, templateId: String, periodic: Boolean) =
         edit { it + (widgetId to WidgetRecord(templateId, periodic = periodic)) }
@@ -38,19 +35,26 @@ class WidgetStore(context: Context) {
         }
     }
 
-    suspend fun rendered(widgetId: Int, hash: String, periodic: Boolean) = edit { widgets ->
-        val record = widgets[widgetId] ?: return@edit widgets
-        widgets + (widgetId to record.copy(renderedHash = hash, periodic = periodic))
+    suspend fun rendered(widgetId: Int, frames: List<WidgetFrame>, hash: String, periodic: Boolean) {
+        snapshots.save(widgetId, frames)
+        edit { widgets ->
+            val record = widgets[widgetId] ?: return@edit widgets
+            widgets + (widgetId to record.copy(renderedHash = hash, periodic = periodic))
+        }
     }
+
+    suspend fun lastFrames(widgetId: Int): List<WidgetFrame>? = snapshots.load(widgetId)
 
     suspend fun invalidate(widgetId: Int) = edit { widgets ->
         val record = widgets[widgetId] ?: return@edit widgets
         widgets + (widgetId to record.copy(renderedHash = null))
     }
 
-    suspend fun remove(widgetIds: Collection<Int>) = edit { it - widgetIds.toSet() }
+    suspend fun remove(widgetIds: Collection<Int>) {
+        edit { it - widgetIds.toSet() }
+        snapshots.delete(widgetIds)
+    }
 
-    /** New ids can repeat old ones, so the records move in one step, not one by one. */
     suspend fun restore(oldIds: IntArray, newIds: IntArray) = edit { widgets ->
         val moved =
             oldIds.zip(newIds).mapNotNull { (old, new) -> widgets[old]?.let { new to it.copy(renderedHash = null) } }

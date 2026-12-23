@@ -18,10 +18,8 @@ jobs:
           # The oldest supported Android: its emulator's WebView is too old for Ginko, while phones update theirs.
           - api-level: "31"
             webview: true
-          # Android 17 SDK packages carry the minor version.
           - api-level: "37.0"
     env:
-      # A Chromium snapshot of the WebView; debuggable emulator images accept it as the WebView provider.
       WEBVIEW_URL: https://storage.googleapis.com/chromium-browser-snapshots/AndroidDesktop_x64/1778552/chrome-android-desktop.zip
       WEBVIEW_SHA256: 28cfba6b16f2ad2408683409c25d106fc4c6d1093af67d43c8ba717692f80cc2
     steps:
@@ -52,7 +50,6 @@ jobs:
           arch: x86_64
           disk-size: 6G
           disable-animations: true
-          # The runner starts each line in its own shell.
           script: |
             if [ -f SystemWebView.apk ]; then adb install SystemWebView.apk && adb shell cmd webviewupdate set-webview-implementation com.android.webview; fi
             adb shell dumpsys webviewupdate | sed -n "/Current WebView package/p"

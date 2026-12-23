@@ -2,7 +2,7 @@ package io.github.hazymorning.ginko.template
 
 /** Start tags in the source, so preview taps can lead back to them. */
 object SourceElements {
-    const val MARKER = "data-ginko-src"
+    private const val MARKER = "data-ginko-src"
 
     const val MARKER_KEY = "ginkoSrc"
 
@@ -57,11 +57,7 @@ object SourceElements {
         while (index < source.length) {
             index =
                 when {
-                    source.startsWith("{#", index) -> skipPast(source, index + 2, "#}")
-
-                    source.startsWith("{{", index) -> skipPast(source, index + 2, "}}")
-
-                    source.startsWith("{%", index) -> skipPast(source, index + 2, "%}")
+                    isJinjaStart(source, index) -> skipJinja(source, index)
 
                     source.startsWith("<!--", index) -> skipPast(source, index + 4, "-->")
 
@@ -93,10 +89,8 @@ object SourceElements {
         return tags
     }
 
-    fun attributesOf(tag: Tag): Map<String, String> {
-        val text = tag.text
-        return attributeSpans(text, nameEnd(text, 1)).associate { it.name to unescape(valueOf(text, it)) }
-    }
+    fun attributesOf(tagText: String): Map<String, String> =
+        attributeSpans(tagText, nameEnd(tagText, 1)).associate { it.name to unescape(valueOf(tagText, it)) }
 
     /** `data-entity` is either part of an HA action or only displayed. */
     fun retag(tag: Tag, action: List<Pair<String, String>>, label: String?): String {

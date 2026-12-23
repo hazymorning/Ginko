@@ -34,7 +34,6 @@ internal object PageGuard {
         var open = html.indexOf('<')
         while (open >= 0) {
             val next = html.indexOf('<', open + 1)
-            // Every scan stops at the next "<", so each character is read about once.
             val end = if (next < 0) html.length else next
             val closing = html.startsWith("</", open)
             val nameStart = open + if (closing) 2 else 1
@@ -77,7 +76,6 @@ internal object PageGuard {
             while (index < end && (html[index].isSpace() || html[index] == '/')) index++
             if (index >= end) return true
             if (html[index] == '>') return false
-            // A leading "=" is part of the name, as in the HTML tokenizer.
             val nameStart = index++
             while (index < end && !html[index].isSpace() && html[index] !in "/>=") index++
             val name = html.substring(nameStart, index).asciiLowercase()

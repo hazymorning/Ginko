@@ -27,7 +27,6 @@ class UpdateResultReceiver : BroadcastReceiver() {
                 }
             }
 
-            // Success ends this process; aborted means the user declined.
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
 
             else -> updates.notInstalled(version)
@@ -41,7 +40,6 @@ class UpdateResultReceiver : BroadcastReceiver() {
             context,
             session,
             Intent(context, UpdateResultReceiver::class.java).putExtra(VERSION, version),
-            // Mutable: the installer adds the status and confirmation intent.
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
     }

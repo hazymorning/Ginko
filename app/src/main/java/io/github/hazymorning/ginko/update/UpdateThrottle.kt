@@ -1,67 +1,65 @@
 package io.github.hazymorning.ginko.update
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Merges requests per key; runs in [scope] so no caller cancels them. */
-class UpdateThrottle<K>(
+/** One run at a time per key, [intervalMillis] apart; requests that come before a run starts share it. */
+class UpdateThrottle<K : Any>(
     private val scope: CoroutineScope,
     private val intervalMillis: Long,
     private val forcedIntervalMillis: Long,
     private val now: () -> Long,
     private val work: suspend (key: K, force: Boolean) -> Unit,
 ) {
-    private val state = Mutex()
-    private val waiting = mutableMapOf<K, Deferred<Unit>>()
-    private val forced = mutableSetOf<K>()
-    private val hurried = mutableSetOf<K>()
-    private val lastStart = mutableMapOf<K, Long>()
-    private val running = mutableMapOf<K, Mutex>()
+    private val queues = ConcurrentHashMap<K, Queue>()
 
-    private val wakeUps = mutableMapOf<K, CompletableDeferred<Unit>>()
+    suspend fun request(key: K, force: Boolean, urgent: Boolean = force) =
+        queues.computeIfAbsent(key) { Queue(it) }.join(force, urgent).await()
 
-    suspend fun request(key: K, force: Boolean, urgent: Boolean = force) {
-        val run =
-            state.withLock {
-                if (force) forced += key
-                if (urgent || force) {
-                    hurried += key
-                    wakeUps[key]?.complete(Unit)
-                }
-                waiting.getOrPut(key) { scope.async { execute(key) } }
-            }
-        run.await()
+    private class Run {
+        var force = false
+        val hurried = CompletableDeferred<Unit>()
+        lateinit var finished: Deferred<Unit>
     }
 
-    private suspend fun execute(key: K) {
-        val lock = state.withLock { running.getOrPut(key) { Mutex() } }
-        lock.withLock {
-            while (true) {
-                val wakeUp = CompletableDeferred<Unit>()
-                val wait =
-                    state.withLock {
-                        wakeUps[key] = wakeUp
-                        val interval = if (key in hurried) forcedIntervalMillis else intervalMillis
-                        lastStart[key]?.let { it + interval - now() } ?: 0L
-                    }
-                if (wait <= 0) break
-                withTimeoutOrNull(wait) { wakeUp.await() }
+    private inner class Queue(private val key: K) {
+        private val running = Mutex()
+        private var lastStart: Long? = null
+        private var next: Run? = null
+
+        @Synchronized
+        fun join(force: Boolean, urgent: Boolean): Deferred<Unit> {
+            val run = next ?: Run()
+            if (force) run.force = true
+            if (force || urgent) run.hurried.complete(Unit)
+            if (next == null) {
+                next = run
+                run.finished = scope.async(start = CoroutineStart.LAZY) { running.withLock { execute(run) } }
             }
-            val force =
-                state.withLock {
-                    // From here on, new requests start a new run that sees the newer state.
-                    waiting.remove(key)
-                    wakeUps.remove(key)
-                    hurried.remove(key)
-                    lastStart[key] = now()
-                    forced.remove(key)
-                }
-            work(key, force)
+            return run.finished
+        }
+
+        private suspend fun execute(run: Run) {
+            lastStart?.let { last ->
+                withTimeoutOrNull(last + intervalMillis - now()) { run.hurried.await() }
+                delay(last + forcedIntervalMillis - now())
+            }
+            lastStart = now()
+            work(key, begin(run))
+        }
+
+        @Synchronized
+        private fun begin(run: Run): Boolean {
+            next = null
+            return run.force
         }
     }
 }

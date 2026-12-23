@@ -3,103 +3,67 @@ package io.github.hazymorning.ginko.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
+import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ui.MainActivity
+import java.io.Serializable
 
 data class TapContext(val templateId: String, val homeAssistantReady: Boolean, val permissions: Set<String>)
 
 class ActionIntents(private val context: Context, private val defaultApps: DefaultApps) {
     fun forHotspot(widgetId: Int, slot: Int, action: ParsedAction, taps: TapContext): PendingIntent {
         val identifier = "widget/$widgetId/slot/$slot"
-        val valid =
-            when (action) {
-                is ParsedAction.Invalid -> {
-                    return broadcast(
-                        identifier,
-                        ActionReceiver.hint(context, widgetId, Hint.INVALID_ACTION, action.raw),
-                    )
-                }
 
-                is ParsedAction.Valid -> action.action
-            }
-        return when (valid) {
-            is WidgetAction.OpenApp -> {
-                context.packageManager.getLaunchIntentForPackage(valid.packageName)?.let { activity(identifier, it) }
-                    ?: broadcast(
-                        identifier,
-                        ActionReceiver.hint(context, widgetId, Hint.APP_NOT_INSTALLED, valid.packageName),
-                    )
-            }
+        fun hint(hint: Hint, detail: String? = null): PendingIntent =
+            broadcast(identifier, ActionReceiver.hint(context, widgetId, hint, detail))
 
-            is WidgetAction.OpenDefaultApp -> {
-                defaultApps
-                    .packageFor(valid.role)
-                    ?.let(context.packageManager::getLaunchIntentForPackage)
-                    ?.let { activity(identifier, it) }
-                    ?: broadcast(
-                        identifier,
-                        ActionReceiver.hint(context, widgetId, Hint.NO_DEFAULT_APP, valid.role.key),
-                    )
-            }
+        fun launch(packageName: String?): PendingIntent? =
+            packageName?.let(context.packageManager::getLaunchIntentForPackage)?.let { activity(identifier, it) }
 
-            is WidgetAction.OpenUri -> {
-                if (AppLink.isAppLink(valid.uri)) {
-                    AppLink.of(valid.uri)?.let { activity(identifier, appLinkIntent(it)) }
-                        ?: broadcast(
-                            identifier,
-                            ActionReceiver.hint(context, widgetId, Hint.NO_APP_FOR_LINK, valid.uri),
-                        )
+        fun openWithOtherApp(intent: Intent, missing: Hint, detail: String): PendingIntent {
+            val resolved = intent.resolveActivity(context.packageManager)?.packageName
+            return refusal(resolved, context.packageName, missing)?.let { hint(it, detail) }
+                ?: activity(identifier, intent)
+        }
+
+        fun run(action: WidgetAction): PendingIntent = when (action) {
+            is WidgetAction.OpenApp -> launch(action.packageName) ?: hint(Hint.APP_NOT_INSTALLED, action.packageName)
+
+            is WidgetAction.OpenDefaultApp ->
+                launch(defaultApps.packageFor(action.role)) ?: hint(Hint.NO_DEFAULT_APP, action.role.key)
+
+            is WidgetAction.OpenUri ->
+                if (AppLink.isAppLink(action.uri)) {
+                    AppLink.of(action.uri)?.let { activity(identifier, appLinkIntent(it)) }
+                        ?: hint(Hint.NO_APP_FOR_LINK, action.uri)
                 } else {
-                    otherAppsActivity(
-                        identifier,
-                        widgetId,
-                        Intent(Intent.ACTION_VIEW, valid.uri.toUri()),
-                        Hint.NO_APP_FOR_LINK,
-                        valid.uri,
-                    )
+                    val view = Intent(Intent.ACTION_VIEW, action.uri.toUri())
+                    openWithOtherApp(view, Hint.NO_APP_FOR_LINK, action.uri)
                 }
-            }
 
-            is WidgetAction.SendIntent -> otherAppsActivity(
-                identifier,
-                widgetId,
-                intentOf(valid),
-                Hint.NO_APP_FOR_INTENT,
-                valid.action,
-            )
+            is WidgetAction.SendIntent -> openWithOtherApp(intentOf(action), Hint.NO_APP_FOR_INTENT, action.action)
 
             WidgetAction.Refresh -> broadcast(identifier, ActionReceiver.refresh(context, widgetId))
 
-            is WidgetAction.CallHomeAssistant -> when (homeAssistantRoute(valid, taps)) {
-                HaRoute.NOT_CONFIGURED -> broadcast(
-                    identifier,
-                    ActionReceiver.hint(context, widgetId, Hint.HOME_ASSISTANT_MISSING, null),
-                )
+            is WidgetAction.CallHomeAssistant -> when (homeAssistantRoute(action, taps)) {
+                HaRoute.NOT_CONFIGURED -> hint(Hint.HOME_ASSISTANT_MISSING)
 
-                HaRoute.DIRECT -> broadcast(identifier, ActionReceiver.homeAssistant(context, widgetId, valid))
+                HaRoute.DIRECT -> broadcast(identifier, ActionReceiver.homeAssistant(context, widgetId, action))
 
-                HaRoute.CONFIRM -> activity(
-                    identifier,
-                    HaActionActivity.intent(context, widgetId, taps.templateId, valid),
-                )
+                HaRoute.CONFIRM ->
+                    activity(identifier, HaActionActivity.intent(context, widgetId, taps.templateId, action))
             }
+        }
+
+        return when (action) {
+            is ParsedAction.Invalid -> hint(Hint.INVALID_ACTION, action.raw)
+            is ParsedAction.Valid -> run(action.action)
         }
     }
 
     fun forAppScreen(widgetId: Int, purpose: String, intent: Intent): PendingIntent =
         activity("widget/$widgetId/$purpose", intent)
-
-    private fun otherAppsActivity(
-        identifier: String,
-        widgetId: Int,
-        intent: Intent,
-        missing: Hint,
-        detail: String,
-    ): PendingIntent {
-        val resolved = intent.resolveActivity(context.packageManager)?.packageName
-        val hint = refusal(resolved, context.packageName, missing) ?: return activity(identifier, intent)
-        return broadcast(identifier, ActionReceiver.hint(context, widgetId, hint, detail))
-    }
 
     private fun appLinkIntent(link: AppLink): Intent = when (link) {
         AppLink.SETTINGS, AppLink.PLACE -> Intent(
@@ -124,28 +88,11 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
     }
 
     private fun intentOf(action: WidgetAction.SendIntent): Intent {
-        val intent = Intent(action.action)
+        val intent = Intent(action.action).putExtras(action.extras)
         action.data?.let { intent.data = it.toUri() }
-        action.packageName?.let { intent.setPackage(it) }
-        if (action.packageName != null && action.className != null) {
-            intent.setClassName(action.packageName, action.className)
-        }
-        for ((key, extra) in action.extras) {
-            when (extra) {
-                is IntentExtra.Text -> intent.putExtra(key, extra.value)
-
-                is IntentExtra.Flag -> intent.putExtra(key, extra.value)
-
-                is IntentExtra.Decimal -> intent.putExtra(key, extra.value)
-
-                is IntentExtra.Whole -> {
-                    if (extra.value in Int.MIN_VALUE..Int.MAX_VALUE) {
-                        intent.putExtra(key, extra.value.toInt())
-                    } else {
-                        intent.putExtra(key, extra.value)
-                    }
-                }
-            }
+        action.packageName?.let { packageName ->
+            intent.setPackage(packageName)
+            action.className?.let { intent.setClassName(packageName, it) }
         }
         return intent
     }
@@ -158,7 +105,7 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
         /** Whether a cover or scene is secure is checked by the worker. */
         fun homeAssistantRoute(action: WidgetAction.CallHomeAssistant, taps: TapContext): HaRoute = when {
             !taps.homeAssistantReady -> HaRoute.NOT_CONFIGURED
-            action.approvalKey?.let(taps.permissions::contains) == true -> HaRoute.DIRECT
+            action.isAllowedBy(taps.permissions) -> HaRoute.DIRECT
             else -> HaRoute.CONFIRM
         }
 
@@ -171,12 +118,16 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
     }
 }
 
-enum class Hint {
-    INVALID_ACTION,
-    APP_NOT_INSTALLED,
-    NO_DEFAULT_APP,
-    NO_APP_FOR_LINK,
-    NO_APP_FOR_INTENT,
-    HOME_ASSISTANT_MISSING,
-    APP_INTERNAL,
+internal fun Intent.putExtras(extras: Map<String, Serializable?>): Intent = apply {
+    extras.forEach { (key, value) -> putExtra(key, value) }
+}
+
+enum class Hint(@param:StringRes val message: Int) {
+    INVALID_ACTION(R.string.hint_invalid_action),
+    APP_NOT_INSTALLED(R.string.hint_app_not_installed),
+    NO_DEFAULT_APP(R.string.hint_no_default_app),
+    NO_APP_FOR_LINK(R.string.hint_no_app_for_link),
+    NO_APP_FOR_INTENT(R.string.hint_no_app_for_intent),
+    HOME_ASSISTANT_MISSING(R.string.hint_home_assistant_missing),
+    APP_INTERNAL(R.string.hint_app_internal),
 }

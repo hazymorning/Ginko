@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,19 +28,15 @@ import kotlinx.coroutines.withContext
 
 private val LocalWallpaperShown = staticCompositionLocalOf { false }
 
-/** Any layer between this and a [wallpaperWindow] hides the wallpaper. */
 @Composable
-fun WallpaperScreen(
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.background,
-    content: @Composable () -> Unit,
-) {
+fun WallpaperScreen(content: @Composable () -> Unit) {
     val shown = wallpaperShown()
     CompositionLocalProvider(LocalWallpaperShown provides shown) {
         Box(
-            modifier
+            Modifier
+                .fillMaxSize()
                 .graphicsLayer { if (shown) compositingStrategy = CompositingStrategy.Offscreen }
-                .background(color),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             content()
         }
@@ -76,7 +73,6 @@ private fun wallpaperShown(): Boolean {
     return shown
 }
 
-/** Wallpaper pixels need special permissions; its colors do not. */
 @Composable
 private fun Modifier.wallpaperBackdrop(shape: Shape): Modifier {
     val context = LocalContext.current

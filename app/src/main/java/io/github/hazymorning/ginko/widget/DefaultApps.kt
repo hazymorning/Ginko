@@ -41,10 +41,8 @@ class DefaultApps(private val context: Context) {
     }
 
     companion object {
-        /** No app can verify links for example.com, so only browsers take it. */
         private const val BROWSER_PROBE = "https://example.com/"
 
-        /** With no default, Android resolves to its chooser, not a candidate. */
         fun choose(resolved: String?, candidates: List<String>): String? =
             resolved?.takeIf { it in candidates } ?: candidates.firstOrNull()
     }

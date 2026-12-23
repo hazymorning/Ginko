@@ -1,33 +1,33 @@
 package io.github.hazymorning.ginko.sources
 
+import io.github.hazymorning.ginko.data.double
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
+import io.github.hazymorning.ginko.data.obj
+import io.github.hazymorning.ginko.data.text
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.OffsetDateTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 object OpenMeteo {
-    private val json = Json { ignoreUnknownKeys = true }
-
     fun forecastUrl(place: Place): HttpUrl = "https://api.open-meteo.com/v1/forecast"
         .toHttpUrl()
         .newBuilder()
@@ -57,64 +57,60 @@ object OpenMeteo {
     private fun coordinate(value: Double): String = String.format(Locale.ROOT, "%.${REQUEST_DECIMALS}f", value)
 
     fun parseForecast(body: String, place: Place, fetchedAt: Long): Forecast {
-        val root = json.parseToJsonElement(body).jsonObject
-        val current = root.obj("current")
-        val hourly = root.obj("hourly")
-        val daily = root.obj("daily")
-        val hourTimes = hourly.array("time")
-        val dayTimes = daily.array("time")
+        val root = requireNotNull(jsonObjectOrNull(body)) { "Open-Meteo answer is no object" }
+        val current = root.section("current")
+        val hourly = root.section("hourly")
+        val daily = root.section("daily")
         return Forecast(
             place = place,
             fetchedAt = fetchedAt,
-            utcOffsetSeconds = root.int("utc_offset_seconds"),
+            utcOffsetSeconds = root.whole("utc_offset_seconds"),
             current =
                 Forecast.Current(
-                    temperature = current.double("temperature_2m"),
-                    apparentTemperature = current.double("apparent_temperature"),
-                    humidity = current.int("relative_humidity_2m"),
-                    windSpeed = current.double("wind_speed_10m"),
-                    precipitation = current.double("precipitation"),
-                    code = current.int("weather_code"),
-                    isDay = current.int("is_day") == 1,
+                    temperature = current.number("temperature_2m"),
+                    apparentTemperature = current.number("apparent_temperature"),
+                    humidity = current.whole("relative_humidity_2m"),
+                    windSpeed = current.number("wind_speed_10m"),
+                    precipitation = current.number("precipitation"),
+                    code = current.whole("weather_code"),
+                    isDay = current.whole("is_day") == 1,
                 ),
             hours =
-                hourTimes.indices.mapNotNull { i ->
-                    val temperature = hourly.array("temperature_2m").doubleAt(i) ?: return@mapNotNull null
+                hourly.column("time").mapIndexedNotNull { i, time ->
                     Forecast.Hour(
-                        time = hourTimes[i].jsonPrimitive.content,
-                        temperature = temperature,
-                        code = hourly.array("weather_code").intAt(i) ?: return@mapNotNull null,
-                        precipitationProbability = hourly.array("precipitation_probability").intAt(i),
-                        isDay = hourly.array("is_day").intAt(i) == 1,
+                        time = time.jsonPrimitive.content,
+                        temperature = hourly.column("temperature_2m").numberAt(i) ?: return@mapIndexedNotNull null,
+                        code = hourly.column("weather_code").wholeAt(i) ?: return@mapIndexedNotNull null,
+                        precipitationProbability = hourly.column("precipitation_probability").wholeAt(i),
+                        isDay = hourly.column("is_day").wholeAt(i) == 1,
                     )
                 },
             days =
-                dayTimes.indices.mapNotNull { i ->
+                daily.column("time").mapIndexedNotNull { i, date ->
                     Forecast.Day(
-                        date = dayTimes[i].jsonPrimitive.content,
-                        code = daily.array("weather_code").intAt(i) ?: return@mapNotNull null,
-                        min = daily.array("temperature_2m_min").doubleAt(i) ?: return@mapNotNull null,
-                        max = daily.array("temperature_2m_max").doubleAt(i) ?: return@mapNotNull null,
-                        precipitationProbability = daily.array("precipitation_probability_max").intAt(i),
-                        sunrise = daily.array("sunrise").stringAt(i),
-                        sunset = daily.array("sunset").stringAt(i),
+                        date = date.jsonPrimitive.content,
+                        code = daily.column("weather_code").wholeAt(i) ?: return@mapIndexedNotNull null,
+                        min = daily.column("temperature_2m_min").numberAt(i) ?: return@mapIndexedNotNull null,
+                        max = daily.column("temperature_2m_max").numberAt(i) ?: return@mapIndexedNotNull null,
+                        precipitationProbability = daily.column("precipitation_probability_max").wholeAt(i),
+                        sunrise = daily.column("sunrise").textAt(i),
+                        sunset = daily.column("sunset").textAt(i),
                     )
                 },
         )
     }
 
-    /** Open-Meteo omits "results" when nothing matches. */
     fun parseSearch(body: String): List<Place> {
-        val results = json.parseToJsonElement(body).jsonObject["results"] as? JsonArray ?: return emptyList()
-        return results.mapNotNull { element ->
+        val root = requireNotNull(jsonObjectOrNull(body)) { "Open-Meteo answer is no object" }
+        return root.column("results").mapNotNull { element ->
             val result = element as? JsonObject ?: return@mapNotNull null
-            val name = result["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-            val latitude = result["latitude"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
-            val longitude = result["longitude"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
+            val name = result.text("name") ?: return@mapNotNull null
+            val latitude = result.double("latitude") ?: return@mapNotNull null
+            val longitude = result.double("longitude") ?: return@mapNotNull null
             val region =
                 listOfNotNull(result.text("admin1"), result.text("country"))
                     .distinct()
-                    .filter { it != name }
+                    .filter { it.isNotBlank() && it != name }
                     .joinToString(", ")
                     .ifEmpty { null }
             Place(name, latitude, longitude, region)
@@ -126,106 +122,81 @@ object OpenMeteo {
         val localNow = LocalDateTime.ofInstant(now, offset)
         val currentHour = localNow.truncatedTo(ChronoUnit.HOURS)
         val today = localNow.toLocalDate()
-        val current = forecast.current
+
+        fun time(local: String): String = isoTime(LocalDateTime.parse(local).atZone(offset))
+
+        fun JsonObjectBuilder.putCondition(code: Int, isDay: Boolean) {
+            val condition = WeatherCondition.of(code)
+            put("code", code)
+            put("condition", condition.key)
+            put("label", label(condition, isDay))
+        }
+
         return buildJsonObject {
             put("place", forecast.place.name)
-            put("updated", iso(OffsetDateTime.ofInstant(Instant.ofEpochMilli(forecast.fetchedAt), offset)))
-            put(
-                "units",
-                buildJsonObject {
-                    put("temperature", "°C")
-                    put("windSpeed", "km/h")
-                },
-            )
-            put(
-                "current",
-                buildJsonObject {
-                    put("temperature", current.temperature)
-                    put("apparentTemperature", current.apparentTemperature)
-                    put("humidity", current.humidity)
-                    put("windSpeed", current.windSpeed)
-                    put("precipitation", current.precipitation)
-                    put("isDay", current.isDay)
-                    putCondition(current.code, current.isDay, label)
-                },
-            )
-            put(
-                "hourly",
-                buildJsonArray {
-                    forecast.hours
-                        .filter { !LocalDateTime.parse(it.time).isBefore(currentHour) }
-                        .take(HOURS)
-                        .forEach { hour ->
-                            add(
-                                buildJsonObject {
-                                    put("time", iso(LocalDateTime.parse(hour.time).atOffset(offset)))
-                                    put("temperature", hour.temperature)
-                                    put("precipitationProbability", hour.precipitationProbability ?: 0)
-                                    put("isDay", hour.isDay)
-                                    putCondition(hour.code, hour.isDay, label)
-                                },
-                            )
+            put("updated", isoTime(Instant.ofEpochMilli(forecast.fetchedAt).atZone(offset)))
+            putJsonObject("units") {
+                put("temperature", "°C")
+                put("windSpeed", "km/h")
+            }
+            putJsonObject("current") {
+                val current = forecast.current
+                put("temperature", current.temperature)
+                put("apparentTemperature", current.apparentTemperature)
+                put("humidity", current.humidity)
+                put("windSpeed", current.windSpeed)
+                put("precipitation", current.precipitation)
+                put("isDay", current.isDay)
+                putCondition(current.code, current.isDay)
+            }
+            putJsonArray("hourly") {
+                forecast.hours
+                    .filter { !LocalDateTime.parse(it.time).isBefore(currentHour) }
+                    .take(HOURS)
+                    .forEach { hour ->
+                        addJsonObject {
+                            put("time", time(hour.time))
+                            put("temperature", hour.temperature)
+                            put("precipitationProbability", hour.precipitationProbability ?: 0)
+                            put("isDay", hour.isDay)
+                            putCondition(hour.code, hour.isDay)
                         }
-                },
-            )
-            put(
-                "daily",
-                buildJsonArray {
-                    forecast.days
-                        .filter { !LocalDate.parse(it.date).isBefore(today) }
-                        .take(FORECAST_DAYS)
-                        .forEach { day ->
-                            add(
-                                buildJsonObject {
-                                    put("date", day.date)
-                                    put("min", day.min)
-                                    put("max", day.max)
-                                    put("precipitationProbability", day.precipitationProbability ?: 0)
-                                    put("sunrise", day.sunrise?.let { localIso(it, offset) })
-                                    put("sunset", day.sunset?.let { localIso(it, offset) })
-                                    putCondition(day.code, isDay = true, label)
-                                },
-                            )
+                    }
+            }
+            putJsonArray("daily") {
+                forecast.days
+                    .filter { !LocalDate.parse(it.date).isBefore(today) }
+                    .take(FORECAST_DAYS)
+                    .forEach { day ->
+                        addJsonObject {
+                            put("date", day.date)
+                            put("min", day.min)
+                            put("max", day.max)
+                            put("precipitationProbability", day.precipitationProbability ?: 0)
+                            put("sunrise", day.sunrise?.let(::time))
+                            put("sunset", day.sunset?.let(::time))
+                            putCondition(day.code, isDay = true)
                         }
-                },
-            )
+                    }
+            }
         }
     }
 
-    private fun JsonObjectBuilder.putCondition(
-        code: Int,
-        isDay: Boolean,
-        label: (WeatherCondition, Boolean) -> String,
-    ) {
-        val condition = WeatherCondition.of(code)
-        put("code", code)
-        put("condition", condition.key)
-        put("label", label(condition, isDay))
-    }
+    private fun JsonObject.section(key: String): JsonObject =
+        requireNotNull(obj(key)) { "Open-Meteo answer without \"$key\"" }
 
-    private fun localIso(local: String, offset: ZoneOffset): String = iso(LocalDateTime.parse(local).atOffset(offset))
+    private fun JsonObject.number(key: String): Double =
+        requireNotNull(double(key)) { "Open-Meteo answer without number \"$key\"" }
 
-    private fun iso(time: OffsetDateTime): String =
-        DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time.truncatedTo(ChronoUnit.SECONDS))
+    private fun JsonObject.whole(key: String): Int = number(key).roundToInt()
 
-    private fun JsonObject.obj(key: String): JsonObject =
-        requireNotNull(this[key] as? JsonObject) { "Open-Meteo answer without \"$key\"" }
+    private fun JsonObject.column(key: String): JsonArray = get(key)?.jsonArray ?: JsonArray(emptyList())
 
-    private fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
+    private fun JsonArray.numberAt(index: Int): Double? = (getOrNull(index) as? JsonPrimitive)?.doubleOrNull
 
-    private fun JsonObject.double(key: String): Double =
-        requireNotNull(this[key]?.jsonPrimitive?.doubleOrNull) { "Open-Meteo answer without number \"$key\"" }
+    private fun JsonArray.wholeAt(index: Int): Int? = numberAt(index)?.roundToInt()
 
-    private fun JsonObject.int(key: String): Int = double(key).roundToInt()
-
-    private fun JsonObject.text(key: String): String? =
-        this[key]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-
-    private fun JsonArray.doubleAt(index: Int): Double? = (getOrNull(index) as? JsonPrimitive)?.doubleOrNull
-
-    private fun JsonArray.intAt(index: Int): Int? = doubleAt(index)?.roundToInt()
-
-    private fun JsonArray.stringAt(index: Int): String? = (getOrNull(index) as? JsonPrimitive)?.contentOrNull
+    private fun JsonArray.textAt(index: Int): String? = (getOrNull(index) as? JsonPrimitive)?.contentOrNull
 
     private const val FORECAST_DAYS = 7
     private const val HOURS = 24

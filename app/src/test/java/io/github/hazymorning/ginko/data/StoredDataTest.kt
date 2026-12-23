@@ -19,9 +19,11 @@ class StoredDataTest {
                 """"updatedAt":1764374400000,"builtIn":"templates/home.html","builtInHash":"ab12",""" +
                 """"permissions":["home-assistant","ha-action:light.toggle@light.kitchen"]}],""" +
                 """"installedBuiltIns":["templates/home.html"]}"""
-        assertThat(StoreJson.decodeFromString(TemplateCatalog.serializer(), minimal).templates.single().name)
+        assertThat(
+            ForwardCompatibleJson.decodeFromString(TemplateCatalog.serializer(), minimal).templates.single().name,
+        )
             .isEqualTo("Clock")
-        val catalog = StoreJson.decodeFromString(TemplateCatalog.serializer(), full)
+        val catalog = ForwardCompatibleJson.decodeFromString(TemplateCatalog.serializer(), full)
         assertThat(catalog.templates.single().permissions).contains("ha-action:light.toggle@light.kitchen")
         assertThat(catalog.installedBuiltIns).containsExactly("templates/home.html")
     }
@@ -30,9 +32,13 @@ class StoredDataTest {
     fun `widgets json reads with few fields and with all of them`() {
         val minimal = """{"widgets":{"12":{"templateId":"a"}}}"""
         val full = """{"widgets":{"12":{"templateId":"a","renderedHash":"ff00","periodic":true}}}"""
-        assertThat(StoreJson.decodeFromString(WidgetCatalog.serializer(), minimal).widgets.getValue(12).templateId)
+        assertThat(
+            ForwardCompatibleJson.decodeFromString(WidgetCatalog.serializer(), minimal).widgets.getValue(12).templateId,
+        )
             .isEqualTo("a")
-        assertThat(StoreJson.decodeFromString(WidgetCatalog.serializer(), full).widgets.getValue(12).periodic).isTrue()
+        assertThat(
+            ForwardCompatibleJson.decodeFromString(WidgetCatalog.serializer(), full).widgets.getValue(12).periodic,
+        ).isTrue()
     }
 
     @Test
@@ -41,8 +47,10 @@ class StoredDataTest {
         val full =
             """{"liveUpdates":true,"homeAssistant":{"url":"http://192.168.1.10:8123/","encryptedToken":"x",""" +
                 """"userName":"Ada"},"place":{"name":"Berlin","latitude":52.52,"longitude":13.41,"region":"Berlin"}}"""
-        assertThat(StoreJson.decodeFromString(Settings.serializer(), minimal)).isEqualTo(Settings(liveUpdates = false))
-        assertThat(StoreJson.decodeFromString(Settings.serializer(), full).place?.name).isEqualTo("Berlin")
+        assertThat(
+            ForwardCompatibleJson.decodeFromString(Settings.serializer(), minimal),
+        ).isEqualTo(Settings(liveUpdates = false))
+        assertThat(ForwardCompatibleJson.decodeFromString(Settings.serializer(), full).place?.name).isEqualTo("Berlin")
     }
 
     @Test

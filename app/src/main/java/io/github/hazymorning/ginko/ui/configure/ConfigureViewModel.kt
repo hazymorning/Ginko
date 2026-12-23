@@ -15,15 +15,14 @@ import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.TemplateInfo
+import io.github.hazymorning.ginko.ui.common.whileShown
 import io.github.hazymorning.ginko.update.RenderWorker
 import io.github.hazymorning.ginko.widget.WidgetSizes
 import io.github.hazymorning.ginko.widget.WidgetViews
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface ConfigureEvent {
@@ -37,7 +36,6 @@ class ConfigureViewModel(private val application: Application, private val widge
     private val events = Channel<ConfigureEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    /** The widget's size, which the previews show. */
     val size: WidgetSize =
         application.resources.configuration.let { configuration ->
             val options = AppWidgetManager.getInstance(application).getAppWidgetOptions(widgetId)
@@ -46,11 +44,7 @@ class ConfigureViewModel(private val application: Application, private val widge
         }
 
     val templates: StateFlow<List<TemplateInfo>> =
-        graph.templates.templates.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            emptyList(),
-        )
+        graph.templates.templates.whileShown(viewModelScope, emptyList())
 
     val otherUses: StateFlow<Map<String, Int>> =
         graph.widgets.all
@@ -60,7 +54,7 @@ class ConfigureViewModel(private val application: Application, private val widge
                     .values
                     .groupingBy { it.templateId }
                     .eachCount()
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyMap())
+            }.whileShown(viewModelScope, emptyMap())
 
     var configured by mutableStateOf(false)
         private set
@@ -121,15 +115,12 @@ class ConfigureViewModel(private val application: Application, private val widge
                 AppWidgetManager.getInstance(application).updateAppWidget(widgetId, WidgetViews.loading(application))
             }
             RenderWorker.enqueue(application, intArrayOf(widgetId), force = true)
-            // May start the live service, allowed only in the foreground.
             graph.scheduler.reconcile()
             events.send(ConfigureEvent.Applied(periodic && graph.settings.current().liveUpdates))
         }
     }
 
     companion object {
-        private const val STOP_TIMEOUT_MILLIS = 5_000L
-
         fun factory(widgetId: Int) =
             viewModelFactory { initializer { ConfigureViewModel(checkNotNull(this[APPLICATION_KEY]), widgetId) } }
     }

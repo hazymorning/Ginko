@@ -4,7 +4,5 @@ object IconTint {
     private val sixHexDigits = Regex("[0-9A-Fa-f]{6}")
     private const val OPAQUE = 0xFF000000.toInt()
 
-    fun parse(value: String): Int? = if (sixHexDigits.matches(value)) OPAQUE or value.toInt(HEX) else null
-
-    private const val HEX = 16
+    fun parse(value: String): Int? = if (sixHexDigits.matches(value)) OPAQUE or value.toInt(radix = 16) else null
 }

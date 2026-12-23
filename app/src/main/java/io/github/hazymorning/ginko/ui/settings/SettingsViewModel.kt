@@ -1,7 +1,7 @@
 package io.github.hazymorning.ginko.ui.settings
 
 import android.app.Application
-import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
@@ -19,21 +19,20 @@ import io.github.hazymorning.ginko.ha.DiscoveredServer
 import io.github.hazymorning.ginko.ha.HaConnection
 import io.github.hazymorning.ginko.ha.HaDiscovery
 import io.github.hazymorning.ginko.ha.HaErrorText
+import io.github.hazymorning.ginko.ha.HaHttp
 import io.github.hazymorning.ginko.ha.HaLoginPage
 import io.github.hazymorning.ginko.ha.HaResult
-import io.github.hazymorning.ginko.ha.LocalNetwork
 import io.github.hazymorning.ginko.ha.TokenCipher
 import io.github.hazymorning.ginko.settings.Settings
 import io.github.hazymorning.ginko.sources.Place
 import io.github.hazymorning.ginko.sources.PlaceSearch
+import io.github.hazymorning.ginko.ui.common.whileShown
 import io.github.hazymorning.ginko.update.RenderWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -60,11 +59,18 @@ sealed interface HomeAssistantStatus {
     data class Failed(val message: String) : HomeAssistantStatus
 }
 
+enum class NetworkAction(val start: (SettingsViewModel) -> Unit) {
+    DISCOVER(SettingsViewModel::discover),
+    SIGN_IN(SettingsViewModel::prepareSignIn),
+    TEST(SettingsViewModel::test),
+    SAVE(SettingsViewModel::save),
+}
+
 class SettingsViewModel(private val application: Application) : ViewModel() {
     private val graph = application.graph
 
     val settings: StateFlow<Settings> =
-        graph.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), Settings())
+        graph.settings.settings.whileShown(viewModelScope, Settings())
 
     val liveServiceBlocked: StateFlow<Boolean> = graph.scheduler.liveServiceBlocked
 
@@ -107,7 +113,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         viewModelScope.launch {
             val stored = graph.settings.current().homeAssistant
             if (stored == null) {
-                if (!discoveryNeedsPermission()) discover()
+                if (!needsLocalNetworkPermission(NetworkAction.DISCOVER)) discover()
                 return@launch
             }
             url = stored.url
@@ -130,18 +136,8 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
                 placeSearch =
                     when (val result = graph.placeSearch.search(text)) {
                         is PlaceSearch.Result.Found -> PlaceSearchState.Found(result.places)
-
-                        PlaceSearch.Result.Offline -> {
-                            PlaceSearchState.Failed(
-                                application.getString(R.string.place_offline),
-                            )
-                        }
-
-                        is PlaceSearch.Result.Failed -> {
-                            PlaceSearchState.Failed(
-                                application.getString(R.string.place_failed),
-                            )
-                        }
+                        PlaceSearch.Result.Offline -> placeFailed(R.string.place_offline)
+                        is PlaceSearch.Result.Failed -> placeFailed(R.string.place_failed)
                     }
             }
     }
@@ -163,7 +159,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             val place = graph.placeSearch.currentPlace(application)
             locating = false
             if (place == null) {
-                placeSearch = PlaceSearchState.Failed(application.getString(R.string.place_location_failed))
+                placeSearch = placeFailed(R.string.place_location_failed)
             } else {
                 choosePlace(place)
                 onFound()
@@ -172,8 +168,10 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
     }
 
     fun locationDenied() {
-        placeSearch = PlaceSearchState.Failed(application.getString(R.string.place_location_denied))
+        placeSearch = placeFailed(R.string.place_location_denied)
     }
+
+    private fun placeFailed(@StringRes reason: Int) = PlaceSearchState.Failed(application.getString(reason))
 
     fun setLiveUpdates(enabled: Boolean) {
         graph.scope.launch {
@@ -190,10 +188,10 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
 
     fun installUpdate(update: UpdateState.Available) = graph.updates.install(update)
 
-    suspend fun needsLocalNetworkPermission(): Boolean {
+    suspend fun needsLocalNetworkPermission(action: NetworkAction): Boolean {
+        if (action == NetworkAction.DISCOVER) return !graph.localNetwork.permitted()
         val host = url.trim().toHttpUrlOrNull()?.host ?: return false
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
-            withContext(Dispatchers.IO) { graph.localNetwork.isBlocked(host) }
+        return withContext(Dispatchers.IO) { graph.localNetwork.isBlocked(host) }
     }
 
     fun test() {
@@ -215,7 +213,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             token.clearText()
             storedTokenUnreadable = false
             status = HomeAssistantStatus.Done(application.getString(R.string.settings_ha_saved))
-            afterHomeAssistantChange()
+            graph.homeAssistantConfigured()
         }
     }
 
@@ -226,29 +224,19 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
             token.clearText()
             insecure = false
             tokenEntry = false
-            status =
-                if (revoked) {
-                    HomeAssistantStatus.Idle
-                } else {
-                    HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_not_revoked))
-                }
-            afterHomeAssistantChange()
+            if (revoked) status = HomeAssistantStatus.Idle else fail(R.string.settings_ha_not_revoked)
+            graph.homeAssistantConfigured()
         }
     }
 
     fun prepareSignIn() {
-        val parsed = url.trim().toHttpUrlOrNull()
-        if (parsed == null) {
-            status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_invalid_url))
-            return
-        }
+        val server = enteredUrl() ?: return
         viewModelScope.launch {
-            val insecure = withContext(Dispatchers.IO) { isInsecure(parsed) }
-            if (insecure) {
-                status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_sign_in_insecure))
+            if (HaHttp.isInsecure(server)) {
+                fail(R.string.settings_ha_sign_in_insecure)
             } else {
                 status = HomeAssistantStatus.Idle
-                signInTarget = HaLoginPage.root(parsed).toString()
+                signInTarget = HaLoginPage.root(server).toString()
             }
         }
     }
@@ -261,8 +249,6 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         url = server.url
         status = HomeAssistantStatus.Idle
     }
-
-    fun discoveryNeedsPermission(): Boolean = !graph.localNetwork.searchAllowed()
 
     fun discover() {
         if (searchJob?.isActive == true) return
@@ -286,48 +272,36 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
     }
 
     private suspend fun connectionOrReport(): HaConnection? {
-        val baseUrl = url.trim().toHttpUrlOrNull()
-        if (baseUrl == null) {
-            status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_invalid_url))
-            return null
-        }
-        insecure = withContext(Dispatchers.IO) { isInsecure(baseUrl) }
-        if (insecure) {
-            status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_insecure))
-            return null
-        }
-        val entered = token.text.toString().trim()
+        val baseUrl = enteredUrl() ?: return null
+        insecure = HaHttp.isInsecure(baseUrl)
+        if (insecure) return fail(R.string.settings_ha_insecure)
         val stored = graph.settings.current().homeAssistant
-        val secret = entered.ifEmpty { stored?.let { decrypt(it.encryptedToken) }.orEmpty() }
-        if (secret.isEmpty()) {
-            status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_token_missing))
-            return null
+        val secret =
+            token.text.toString().trim().ifEmpty { stored?.let { decrypt(it.encryptedToken) }.orEmpty() }
+        return when {
+            secret.isEmpty() -> fail(R.string.settings_ha_token_missing)
+            secret.any { it !in VISIBLE_ASCII } -> fail(R.string.settings_ha_token_invalid)
+            else -> HaConnection(baseUrl, secret)
         }
-        // HTTP header values: visible ASCII only.
-        if (secret.any { it !in '!'..'~' }) {
-            status = HomeAssistantStatus.Failed(application.getString(R.string.settings_ha_token_invalid))
-            return null
-        }
-        return HaConnection(baseUrl, secret)
+    }
+
+    private fun enteredUrl(): HttpUrl? = url.trim().toHttpUrlOrNull() ?: fail(R.string.settings_ha_invalid_url)
+
+    private fun fail(@StringRes reason: Int): Nothing? {
+        status = HomeAssistantStatus.Failed(application.getString(reason))
+        return null
     }
 
     private suspend fun decrypt(encrypted: String): String? =
         withContext(Dispatchers.IO) { TokenCipher.decrypt(encrypted) }
 
-    private fun isInsecure(url: HttpUrl): Boolean = !url.isHttps && !LocalNetwork.isLocal(url.host)
-
-    private suspend fun afterHomeAssistantChange() {
-        RenderWorker.enqueue(application, widgetIds = null, force = true)
-        graph.scheduler.reconcile()
-    }
-
     enum class DiscoveryState { Idle, Running, Done, Failed }
 
     companion object {
-        private const val STOP_TIMEOUT_MILLIS = 5_000L
         private const val PLACE_SEARCH_DELAY_MILLIS = 400L
         private const val MIN_PLACE_QUERY = 2
         private const val SEARCH_MILLIS = 15_000L
+        private val VISIBLE_ASCII = '!'..'~'
 
         val Factory = viewModelFactory { initializer { SettingsViewModel(checkNotNull(this[APPLICATION_KEY])) } }
     }

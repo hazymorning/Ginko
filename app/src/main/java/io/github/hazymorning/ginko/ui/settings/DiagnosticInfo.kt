@@ -6,6 +6,7 @@ import android.os.PowerManager
 import android.view.Display
 import androidx.webkit.WebViewCompat
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.render.RenderError
 import io.github.hazymorning.ginko.render.RenderLog
 import java.time.Instant
 import java.time.ZoneId
@@ -54,15 +55,19 @@ internal object DiagnosticInfo {
         return if (details.isEmpty()) summary else "$summary; ${details.joinToString(", ")}"
     }
 
-    private fun result(entry: RenderLog.Entry) = when (entry.result) {
-        RenderLog.Result.DISPLAY -> "frame from the display"
-        RenderLog.Result.DIRECT -> "drawn directly"
-        RenderLog.Result.NOT_READY -> "page not ready"
-        RenderLog.Result.NOT_DRAWN -> "page not drawn"
-        RenderLog.Result.NO_FRAME -> "no frame of the ready page, direct drawing failed"
-        RenderLog.Result.RENDERER_GONE -> "renderer gone"
-        RenderLog.Result.NO_WEBVIEW -> "no usable WebView"
-        RenderLog.Result.EXCEPTION -> "exception ${entry.exception}"
+    private fun result(entry: RenderLog.Entry) = when (entry.error) {
+        null -> entry.exceptionClass?.let { "exception $it" }
+            ?: if (entry.direct) "drawn directly" else "frame from the display"
+
+        is RenderError.Timeout -> "page not ready"
+
+        RenderError.NotDrawn -> "page not drawn"
+
+        RenderError.CaptureFailed -> "no frame of the ready page, direct drawing failed"
+
+        RenderError.RendererCrashed -> "renderer gone"
+
+        is RenderError.WebViewUnavailable -> "no usable WebView"
     }
 
     private fun state(state: Int) = when (state) {

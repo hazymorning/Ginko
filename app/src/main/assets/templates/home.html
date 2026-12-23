@@ -344,8 +344,8 @@ const TEXTS = {
     runScene: (name) => `Szene ${name}`, runScript: (name) => `${name} starten`, openClose: (name) => `${name} öffnen oder schließen`,
   },
 };
-const T = TEXTS[String(widget.locale || 'en').slice(0, 2).toLowerCase()] || TEXTS.en;
-document.documentElement.lang = widget.locale || 'en';
+const T = TEXTS[widget.locale.split('-')[0]] || TEXTS.en;
+document.documentElement.lang = widget.locale;
 
 const VW = widget.width, VH = widget.height;
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
@@ -364,6 +364,7 @@ const MEASURE_WORD = /^(temperatur|temperature|temp|thermometer|sensor)$/i;
 const DEVICE_WORD = /^(licht|lichter|lampe|lampen|light|lights|lamp|schalter|switch|steckdose|plug|szene|scene|skript|script)$/i;
 const ROOM_NOUN = /^(.{3,}?)(zimmer|raum|kammer|küche|stube|garten|keller|boden|bereich)$/i;
 const now = new Date(widget.now);
+const fonts = document.fonts.load('600 16px "Google Sans Flex"');
 const $ = (id) => document.getElementById(id);
 const make = (tag, cls, text) => {
   const element = document.createElement(tag);
@@ -375,17 +376,22 @@ const numeric = (value) => {
   const number = parseFloat(value);
   return Number.isFinite(number) ? number : null;
 };
-const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+const mean = (values) => (values?.length ? sum(values) / values.length : null);
 const degrees = (value, digits = 0) =>
   value.toLocaleString(widget.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−') + '°';
 const percentFormat = new Intl.NumberFormat(widget.locale, { style: 'percent', maximumFractionDigits: 0 });
 const percent = (value) => percentFormat.format(value / 100);
 const watts = (value) => `${Math.round(value).toLocaleString(widget.locale)} W`;
-const domainOf = (id) => String(id).split('.')[0];
 const without = (name, words) => name.split(/\s+/).filter((word) => !words.test(word)).join(' ') || name;
 const shortName = (name) => without(name, DEVICE_WORD);
-const playing = (player) => Boolean(player) && (player.state === 'playing' || player.state === 'buffering');
+const playing = (player) => ['playing', 'buffering'].includes(player?.state);
 const placeOf = (player) => player.area || shortName(player.name);
+const abbreviated = (word) => word.replace(ROOM_NOUN, (_, name, noun) => name + noun[0] + '.');
+const withoutGroups = (lights) => {
+  const single = lights.filter((light) => !light.group);
+  return single.length ? single : lights;
+};
 const act = (element, action, entity, label) => {
   element.dataset.action = action;
   if (entity) element.dataset.entity = entity; else delete element.dataset.entity;
@@ -394,92 +400,82 @@ const act = (element, action, entity, label) => {
 
 function contactName({ name, area }) {
   const words = without(name, SENSOR_WORD).split(' ');
-  const place = area ? area.toLowerCase().split(/\s+/) : [];
-  const at = words.findIndex((_, i) => place.length && place.every((part, k) => (words[i + k] || '').toLowerCase() === part));
+  const place = area?.toLowerCase().split(/\s+/);
+  const at = place ? words.findIndex((_, i) => place.every((part, k) => words[i + k]?.toLowerCase() === part)) : -1;
   const rest = (at < 0 ? words : [...words.slice(0, at), ...words.slice(at + place.length)]).join(' ');
-  return rest && !BARE_OPENING.test(rest) ? rest : area || rest || name;
+  return rest && !BARE_OPENING.test(rest) ? rest : area || rest;
 }
 
 function model(ha) {
-  const fahrenheit = (ha.temperatures || []).some((reading) => /F/.test(reading.unit || ''));
-  const [low, high] = fahrenheit ? [41, 95] : [5, 35];
-  const byArea = (readings, check) => {
+  const byArea = (readings, valueOf) => {
     const areas = new Map();
-    for (const reading of readings || []) {
-      const value = check(reading);
+    for (const reading of readings) {
+      const value = valueOf(reading);
       if (value !== null && reading.area) areas.set(reading.area, [...(areas.get(reading.area) || []), value]);
     }
     return areas;
   };
-  const within = (from, to) => (reading) => {
-    const value = numeric(reading.state);
+  const within = (from, to) => ({ state }) => {
+    const value = numeric(state);
     return value !== null && value >= from && value <= to ? value : null;
   };
-  const power = (reading) => {
-    const value = numeric(reading.state);
-    return value === null ? null : /^kW$/i.test(reading.unit || '') ? value * 1000 : value;
+  const power = ({ state, unit }) => {
+    const value = numeric(state);
+    return value !== null && /^kW$/i.test(unit) ? value * 1000 : value;
   };
-  const temperatures = byArea(ha.temperatures, within(low, high));
-  const thermostats = byArea(ha.climates, within(low, high));
+  const fahrenheit = ha.temperatures.some((reading) => /F/.test(reading.unit));
+  const plausible = fahrenheit ? within(41, 95) : within(5, 35);
+  const temperatures = byArea(ha.temperatures, plausible);
+  const thermostats = byArea(ha.climates, plausible);
   const humidities = byArea(ha.humidities, within(0, 100));
   const loads = byArea(ha.power, power);
-  const lamps = ha.lights || [];
-  const areas = (ha.rooms || []).map((room) => {
-    const all = lamps.filter((light) => light.area === room.id);
-    const single = all.filter((light) => !light.group);
-    const lights = single.length ? single : all;
+  const areas = ha.rooms.map((room) => {
+    const lights = withoutGroups(ha.lights.filter((light) => light.area === room.id));
     const load = loads.get(room.id);
     return {
       ...room, lights, on: lights.filter((light) => light.state === 'on'),
-      temperature: mean(temperatures.get(room.id) || thermostats.get(room.id) || []),
-      humidity: mean(humidities.get(room.id) || []),
-      power: load ? load.reduce((sum, value) => sum + value, 0) : null,
+      temperature: mean(temperatures.get(room.id) || thermostats.get(room.id)),
+      humidity: mean(humidities.get(room.id)),
+      power: load ? sum(load) : null,
     };
   });
   const rooms = areas.filter((room) => room.lights.length);
   const living = rooms.some((room) => room.temperature !== null) ? rooms : areas;
-  const temps = living.map((room) => room.temperature).filter((value) => value !== null);
-  const damp = living.map((room) => room.humidity).filter((value) => value !== null);
-  const side = rooms.length ? areas.find((area) => !area.lights.length && area.temperature !== null) : null;
-  const people = ha.people || [];
-  const contacts = (ha.contacts || []).map((contact) => ({ ...contact, label: contactName(contact) }));
-  const kinds = new Set(contacts.map((contact) => (/door/.test(contact.kind) ? 'door' : contact.kind === 'window' ? 'window' : 'other')));
-  const singles = lamps.filter((light) => !light.group);
-  const notices = [];
-  if (now - new Date(ha.time) > 3 * 60 * 1000) {
-    notices.push({ icon: 'link_off', label: 'Home Assistant', shortLabel: T.status, value: T.unreachable, short: T.offline, stale: true });
-  }
-  for (const alert of (ha.alerts || []).filter(Boolean)) notices.push(alertNotice(alert));
+  const known = (key) => living.map((room) => room[key]).filter((value) => value !== null);
+  const contacts = ha.contacts.map((contact) => ({ ...contact, label: contactName(contact) }));
+  const only = (kind) => contacts.every((contact) => contact.kind.includes(kind));
+  const unreachable = now - new Date(ha.time) > 3 * 60 * 1000;
   return {
     name: ha.home || T.home,
-    people: people.length > 0,
-    away: people.length > 0 && !people.includes('home'),
-    inside: mean(temps),
-    humidity: mean(damp),
+    people: ha.people.length > 0,
+    away: ha.people.length > 0 && !ha.people.includes('home'),
+    inside: mean(known('temperature')),
+    humidity: mean(known('humidity')),
     outside: numeric(ha.outdoor),
     outsideName: ha.outdoorName ? without(ha.outdoorName, MEASURE_WORD) : T.outside,
     outsideHumidity: numeric(ha.outdoorHumidity),
     rooms,
     roomsOn: rooms.filter((room) => room.on.length),
-    lightsOn: (singles.length ? singles : lamps).filter((light) => light.state === 'on').length,
-    side,
+    lightsOn: withoutGroups(ha.lights).filter((light) => light.state === 'on').length,
+    side: rooms.length ? areas.find((area) => !area.lights.length && area.temperature !== null) : null,
     contacts,
-    openingsLabel: kinds.size === 1 && kinds.has('window') ? T.windows : kinds.size === 1 && kinds.has('door') ? T.doors : T.openings,
-    shortOpeningsLabel: kinds.size === 1 && kinds.has('door') ? T.doors : T.windows,
+    openingsLabel: only('window') ? T.windows : only('door') ? T.doors : T.openings,
+    shortOpeningsLabel: only('door') ? T.doors : T.windows,
     open: contacts.filter((contact) => contact.open),
-    player: speaker(ha.media || []),
-    restore: Boolean(ha.restore),
-    assigned: new Map((ha.assigned || []).map((entity) => [entity.id, entity])),
-    notice: notices[0] || null,
+    player: speaker(ha.media),
+    restore: ha.restore,
+    assigned: new Map(ha.assigned.map((entity) => [entity.id, entity])),
+    notice: unreachable
+      ? { icon: 'link_off', label: 'Home Assistant', shortLabel: T.status, value: T.unreachable, short: T.offline, stale: true }
+      : ha.alerts[0] && alertNotice(ha.alerts[0]),
   };
 }
 
 function speaker(media) {
   const active = media.filter(playing);
-  const paused = media.filter((player) => player.state === 'paused');
-  const pool = active.length ? active : paused;
+  const pool = active.length ? active : media.filter((player) => player.state === 'paused');
   const player = pool.find((candidate) => candidate.area) || pool[0];
-  return player ? { ...player, title: player.title || pool.map((candidate) => candidate.title).find(Boolean) || null } : null;
+  return player && { ...player, title: player.title || pool.find((candidate) => candidate.title)?.title };
 }
 
 function alertNotice(alert) {
@@ -555,6 +551,12 @@ function renderHead(m, presence) {
   if (MODE === 'narrow' && !parts.length) $('head').hidden = true;
 }
 
+function valueOf(item) {
+  const value = make('b', 'num' + (item.quiet ? ' quiet' : ''), item.value);
+  if (item.short) value.dataset.short = item.short;
+  return value;
+}
+
 function renderStatus(items) {
   const box = $('status');
   box.hidden = false;
@@ -563,9 +565,7 @@ function renderStatus(items) {
     const label = make('span');
     label.innerHTML = icon(item.icon);
     label.append(make('em', '', item.label));
-    const value = make('b', 'num' + (item.quiet ? ' quiet' : ''), item.value);
-    if (item.short) value.dataset.short = item.short;
-    row.append(label, value);
+    row.append(label, valueOf(item));
     return row;
   }));
 }
@@ -574,9 +574,7 @@ function renderCells(box, cells) {
   box.hidden = !cells.length;
   box.replaceChildren(...cells.map((cell) => {
     const element = make('div', 'cell' + (cell.alert ? ' alert' : ''));
-    const value = make('b', 'num' + (cell.quiet ? ' quiet' : ''), cell.value);
-    if (cell.short) value.dataset.short = cell.short;
-    element.append(make('small', '', cell.label), value);
+    element.append(make('small', '', cell.label), valueOf(cell));
     if (cell.note) {
       const note = make('em', 'num', cell.note);
       if (cell.shortNote) note.dataset.short = cell.shortNote;
@@ -630,11 +628,8 @@ function fitName(element) {
   const wide = (word) => measure(element, word) > space;
   const words = element.textContent.split(' ');
   if (!words.some(wide)) return;
-  const nouns = words.map((word) => word.match(ROOM_NOUN));
-  const short = words.map((word, i) => (nouns[i] && wide(word) ? nouns[i][1] + nouns[i][2][0] + '.' : word));
-  element.textContent = short.some(wide)
-    ? words.map((word, i) => (nouns[i] ? nouns[i][1] + '\u00ad' + nouns[i][2] : word)).join(' ')
-    : short.join(' ');
+  const short = words.map((word) => (wide(word) ? abbreviated(word) : word));
+  element.textContent = short.some(wide) ? words.map((word) => word.replace(ROOM_NOUN, '$1\u00ad$2')).join(' ') : short.join(' ');
 }
 
 function fitNames(grid) {
@@ -642,14 +637,6 @@ function fitNames(grid) {
     fitName(name);
     if (name.scrollHeight > name.clientHeight + 1) name.classList.add('line');
   }
-}
-
-function abbreviate(element) {
-  if (!overflows(element)) return;
-  element.textContent = element.textContent.split(' ').map((word) => {
-    const noun = word.match(ROOM_NOUN);
-    return noun ? noun[1] + noun[2][0] + '.' : word;
-  }).join(' ');
 }
 
 function measure(element, text) {
@@ -667,12 +654,13 @@ function pickRooms(rooms, count) {
   return rooms.filter((room) => kept.has(room));
 }
 
+const rowsIn = (grid) => Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
+
 function fitRooms(m) {
   const grid = $('grid');
   const count = m.rooms.length;
   const columns = Math.min(count, WC >= 4 ? (count === 4 ? 2 : 3) : 2);
-  const fit = Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
-  let rows = Math.min(fit, Math.ceil(count / columns));
+  let rows = Math.min(rowsIn(grid), Math.ceil(count / columns));
   if (rows > 1 && count - (rows - 1) * columns <= columns / 2) rows -= 1;
   grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
@@ -689,13 +677,10 @@ function renderRooms(m, contactsShown) {
   if (warning) label.dataset.short = m.notice ? [noticeText(m.notice), m.notice.short].join('\n') : openingsValue(m, 'count');
   const button = $('all-lights');
   button.classList.add('pill');
-  if (!m.lightsOn && !m.restore && !(button.dataset.entity && button.dataset.entity !== 'all')) {
-    button.remove();
-    $('rooms-head').append(make('span', '', T.allOff));
-    return;
-  }
   $('rooms-head').append(button);
-  slot(button, m, (element) => allLights(element, m, true));
+  if (showAssigned(button, m)) return;
+  if (m.lightsOn || m.restore) showLights(button, m, true);
+  else button.replaceWith(make('span', '', T.allOff));
 }
 
 function renderMedia(m) {
@@ -732,7 +717,7 @@ function lightsAction(element, m) {
   else act(element, APP, null, T.openApp);
 }
 
-function allLights(element, m, pill) {
+function showLights(element, m, pill = false) {
   if (m.lightsOn) {
     fill(element, 'lightbulb', pill ? T.allOff : T.allLights, m.roomsOn.length ? T.roomsOn(m.roomsOn.length) : T.countOn(m.lightsOn), true);
     if (m.roomsOn.length) element.querySelector('small').dataset.short = T.countOn(m.roomsOn.length);
@@ -744,8 +729,8 @@ function allLights(element, m, pill) {
   lightsAction(element, m);
 }
 
-function entityAction(element, entity) {
-  const domain = domainOf(entity.id);
+function showEntity(element, entity) {
+  const [domain] = entity.id.split('.');
   const name = shortName(entity.name);
   const on = ['on', 'open', 'opening', 'playing', 'home', 'cleaning', 'heat', 'cool', 'heat_cool', 'auto'].includes(entity.state);
   const value = numeric(entity.state);
@@ -761,18 +746,16 @@ function entityAction(element, entity) {
   else if (domain === 'cover') act(element, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
-function slot(element, m, fallback) {
+function showAssigned(element, m) {
   const assigned = element.dataset.entity;
-  if (assigned && assigned !== 'all') {
-    const entity = m.assigned.get(assigned);
-    if (entity) entityAction(element, entity);
-    return;
-  }
-  fallback(element);
+  if (!assigned || assigned === 'all') return false;
+  const entity = m.assigned.get(assigned);
+  if (entity) showEntity(element, entity);
+  return true;
 }
 
-function mainRoom(element, m) {
-  const room = m.rooms.reduce((best, room) => (!best || room.lights.length > best.lights.length ? room : best), null);
+function showMainRoom(element, m) {
+  const [room] = [...m.rooms].sort((a, b) => b.lights.length - a.lights.length);
   if (!room) return;
   const note = [room.on.length ? T.on : T.off, room.temperature !== null && degrees(room.temperature, 1)].filter(Boolean).join(' · ');
   fill(element, room.on.length ? 'lightbulb' : 'lightbulb_off', room.name, note, room.on.length);
@@ -781,8 +764,8 @@ function mainRoom(element, m) {
 
 function renderDock(m, second) {
   $('dock').hidden = false;
-  slot($('all-lights'), m, (element) => allLights(element, m));
-  if (second) slot($('second'), m, (element) => mainRoom(element, m));
+  if (!showAssigned($('all-lights'), m)) showLights($('all-lights'), m);
+  if (second && !showAssigned($('second'), m)) showMainRoom($('second'), m);
 }
 
 function renderBrief(m) {
@@ -824,7 +807,7 @@ function renderColumn(m) {
   const tiles = [all, ...m.rooms.map((room) => roomTile(room, true))];
   return () => {
     const grid = $('grid');
-    const rows = Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
+    const rows = rowsIn(grid);
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
     grid.replaceChildren(...tiles.slice(0, rows));
     fitNames(grid);
@@ -861,13 +844,10 @@ function fitCard(card, m) {
   if (m.notice || m.open.length) renderWarning(m);
 }
 
-function fitCells(box, items) {
-  let cells = items;
+function fitCells(box, cells) {
   shortForms(box);
   while (!box.hidden && cells.length > 2 && crowded(box)()) {
-    const drop = cells.map((cell) => !cell.alert).lastIndexOf(true);
-    if (drop < 0) return;
-    cells = cells.filter((_, i) => i !== drop);
+    cells.splice(cells.findLastIndex((cell) => !cell.alert), 1);
     renderCells(box, cells);
     shortForms(box);
   }
@@ -901,7 +881,9 @@ function shorten() {
   // Shorter texts may leave room for the icons again.
   boxes.forEach(icons);
   if (MODE === 'narrow') ease(crowded($('status')), [() => $('status').classList.add('tight')]);
-  for (const element of document.querySelectorAll('.action b')) abbreviate(element);
+  for (const name of document.querySelectorAll('.action b')) {
+    if (overflows(name)) name.textContent = name.textContent.split(' ').map(abbreviated).join(' ');
+  }
 }
 
 function message(symbol, title, short, detail, action, label) {
@@ -916,15 +898,15 @@ function message(symbol, title, short, detail, action, label) {
   content.replaceChildren(box);
   act(content, action, null, label);
   const steps = [() => { note.hidden = true; }, () => { heading.textContent = short; }, () => box.classList.add('small'), () => { text.hidden = true; }];
-  // 6 dp to the line boxes keeps the letters 8 dp from the edge.
+  const LINE_BOX_DISTANCE = 6;
   const close = () => {
     const edge = box.getBoundingClientRect();
     return [box.firstElementChild, text].some((part) => {
       const r = part.getBoundingClientRect();
-      return Math.min(r.left - edge.left, r.top - edge.top, edge.right - r.right, edge.bottom - r.bottom) < 6;
+      return Math.min(r.left - edge.left, r.top - edge.top, edge.right - r.right, edge.bottom - r.bottom) < LINE_BOX_DISTANCE;
     });
   };
-  document.fonts.load('600 16px "Google Sans Flex"').catch(() => null).then(() => ease(close, steps));
+  fonts.then(() => ease(close, steps));
 }
 
 function render(ha) {
@@ -962,7 +944,7 @@ function render(ha) {
     renderMedia(m);
     later.push(() => fitRooms(m));
   }
-  document.fonts.load('600 16px "Google Sans Flex"').catch(() => null).then(() => {
+  fonts.then(() => {
     for (const step of later) step();
     shorten();
   });

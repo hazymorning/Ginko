@@ -28,21 +28,20 @@ class WidgetRenderer(
 
     suspend fun render(request: RenderRequest): RenderResult = queue.withLock {
         val token = nextToken++
-        // Binder calls and a scan of the whole template: keep them off the main thread.
-        val html = withContext(Dispatchers.Default) { compose(request, token) }
+        val html =
+            withContext(Dispatchers.Default) {
+                PageDocument.compose(request, device(), SystemColors.cssVariables(context, request.dark), token)
+            }
         withContext(Dispatchers.Main) { renderOnMain(request, token, html) }
     }
 
-    suspend fun setKeepSession(keep: Boolean) = queue.withLock {
-        withContext(Dispatchers.Main) {
-            liveUpdates = keep
-            trimIdle()
-        }
-    }
+    suspend fun setLiveUpdates(running: Boolean) = keepIdleSessions { liveUpdates = running }
 
-    suspend fun setScreensVisible(visible: Boolean) = queue.withLock {
+    suspend fun setScreensVisible(visible: Boolean) = keepIdleSessions { screensVisible = visible }
+
+    private suspend fun keepIdleSessions(change: () -> Unit) = queue.withLock {
         withContext(Dispatchers.Main) {
-            screensVisible = visible
+            change()
             trimIdle()
         }
     }
@@ -50,124 +49,70 @@ class WidgetRenderer(
     private val keepIdle: Boolean get() = liveUpdates || screensVisible
 
     private fun trimIdle(limit: Int = if (keepIdle) MAX_IDLE_SESSIONS else 0) {
-        while (idle.size > limit) {
-            val oldest = idle.keys.first()
-            idle.remove(oldest)?.release()
-        }
+        while (idle.size > limit) idle.remove(idle.keys.first())?.release()
     }
-
-    private fun compose(request: RenderRequest, token: Long): String = PageDocument.compose(
-        template = request.html,
-        device = device(),
-        size = request.size,
-        dark = request.dark,
-        async = request.async,
-        cssVariables = SystemColors.cssVariables(context, request.dark),
-        token = token,
-        permissions = request.permissions,
-        inspect = request.inspect,
-        data = request.data,
-        homeAssistant = request.homeAssistant,
-    )
 
     private suspend fun renderOnMain(request: RenderRequest, token: Long, html: String): RenderResult {
         val density = context.resources.displayMetrics.density
-        val widthPx = PixelMapping.dpToPx(request.size.widthDp, density)
-        val heightPx = PixelMapping.dpToPx(request.size.heightDp, density)
-        val key = SessionKey(widthPx, heightPx, request.dark)
+        val key =
+            SessionKey(
+                PixelMapping.dpToPx(request.size.widthDp, density),
+                PixelMapping.dpToPx(request.size.heightDp, density),
+                request.dark,
+            )
         val reused = idle[key]?.healthy == true
+        var session: RenderSession? = null
+        var reusable = false
 
-        fun record(result: RenderLog.Result, trace: RenderSession.Trace, exception: RuntimeException? = null) = log.add(
+        fun record(direct: Boolean = false, error: RenderError? = null, unexpected: RuntimeException? = null) = log.add(
             RenderLog.Entry(
                 System.currentTimeMillis(),
-                widthPx,
-                heightPx,
-                request.dark,
+                key.widthPx,
+                key.heightPx,
+                key.dark,
                 reused,
-                result,
-                trace,
-                exception?.javaClass?.name,
+                session?.trace ?: RenderSession.Trace(),
+                direct,
+                error,
+                unexpected?.javaClass?.name,
             ),
         )
-        val opening =
-            try {
-                sessionFor(key)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (unexpected: RuntimeException) {
-                record(RenderLog.Result.EXCEPTION, RenderSession.Trace(), unexpected)
-                throw unexpected
-            }
-        val session =
-            when (opening) {
-                is RenderSession.Opening.Opened -> opening.session
-
-                is RenderSession.Opening.Unavailable -> {
-                    record(RenderLog.Result.NO_WEBVIEW, RenderSession.Trace())
-                    return RenderResult.Failure(RenderError.WebViewUnavailable(opening.detail), emptyList())
-                }
-            }
-
-        fun failure(error: RenderError) =
-            RenderResult.Failure(error, session.pageMessages, session.blocked(report = null))
-
-        // Not reused after a timeout; the page may still be busy.
-        var reusable = false
         try {
+            session =
+                when (val opening = sessionFor(key)) {
+                    is RenderSession.Opening.Opened -> opening.session
+
+                    is RenderSession.Opening.Unavailable -> {
+                        val error = RenderError.WebViewUnavailable(opening.detail)
+                        record(error = error)
+                        return RenderResult.Failure(error, emptyList())
+                    }
+                }
             val timeoutMillis = if (request.async) ASYNC_TIMEOUT_MILLIS else TIMEOUT_MILLIS
             val outcome = session.render(html, token, timeoutMillis, request.permissions)
-            record(outcome.result, session.trace)
+            val messages = session.pageMessages.map { it.copy(line = request.document.lineInTemplate(it.line)) }
             return when (outcome) {
                 is RenderSession.Outcome.Captured -> {
+                    record(direct = outcome.direct)
                     reusable = true
-                    RenderResult.Success(
-                        bitmap = outcome.bitmap,
-                        elements = actionElements(outcome.report, density, widthPx, heightPx),
-                        messages = session.pageMessages,
-                        blocked = session.blocked(outcome.report),
-                        nodes = sourceNodes(outcome.report, density, widthPx, heightPx),
-                        cut = cutSides(outcome.report),
-                    )
+                    success(outcome, session, messages, density)
                 }
 
-                RenderSession.Outcome.NotReady -> failure(RenderError.Timeout(timeoutMillis / MILLIS_PER_SECOND))
-
-                RenderSession.Outcome.NotDrawn -> failure(RenderError.NotDrawn)
-
-                RenderSession.Outcome.NoFrame -> failure(RenderError.CaptureFailed)
-
-                RenderSession.Outcome.RendererGone -> RenderResult.Failure(
-                    RenderError.RendererCrashed,
-                    session.pageMessages,
-                )
+                is RenderSession.Outcome.Failed -> {
+                    record(error = outcome.error)
+                    RenderResult.Failure(outcome.error, messages, session.blocked(report = null))
+                }
             }
         } catch (cancelled: CancellationException) {
             reusable = true
             throw cancelled
         } catch (unexpected: RuntimeException) {
-            record(RenderLog.Result.EXCEPTION, session.trace, unexpected)
+            record(unexpected = unexpected)
             throw unexpected
         } finally {
-            withContext(NonCancellable) {
-                if (keepIdle && reusable && session.healthy && session.idle()) {
-                    idle[key] = session
-                    trimIdle()
-                } else {
-                    if (session.stopIfStuck()) trimIdle(limit = 0)
-                    session.release()
-                }
-            }
+            session?.let { used -> withContext(NonCancellable) { putBack(key, used, reusable) } }
         }
     }
-
-    private val RenderSession.Outcome.result: RenderLog.Result
-        get() = when (this) {
-            is RenderSession.Outcome.Captured -> if (direct) RenderLog.Result.DIRECT else RenderLog.Result.DISPLAY
-            RenderSession.Outcome.NotReady -> RenderLog.Result.NOT_READY
-            RenderSession.Outcome.NotDrawn -> RenderLog.Result.NOT_DRAWN
-            RenderSession.Outcome.NoFrame -> RenderLog.Result.NO_FRAME
-            RenderSession.Outcome.RendererGone -> RenderLog.Result.RENDERER_GONE
-        }
 
     private suspend fun sessionFor(key: SessionKey): RenderSession.Opening {
         val kept = idle.remove(key)
@@ -176,28 +121,48 @@ class WidgetRenderer(
         return RenderSession.open(context, key.widthPx, key.heightPx, key.dark, appIcons, homeAssistantImages)
     }
 
-    private fun actionElements(report: ReadyReport, density: Float, widthPx: Int, heightPx: Int): List<ActionElement> =
-        report.elements.mapNotNull { element ->
-            PixelMapping
-                .cssRectToPx(element.x, element.y, element.width, element.height, density, widthPx, heightPx)
-                ?.let { bounds -> ActionElement(bounds, element.label, element.data) }
+    private suspend fun putBack(key: SessionKey, session: RenderSession, reusable: Boolean) {
+        if (keepIdle && reusable && session.healthy && session.idle()) {
+            idle[key] = session
+            trimIdle()
+        } else {
+            val everySessionEnded = session.endSharedRendererIfStuck()
+            if (everySessionEnded) trimIdle(limit = 0)
+            session.release()
         }
-
-    private fun cutSides(report: ReadyReport): Set<Side> = report.cut.mapNotNullTo(mutableSetOf()) { name ->
-        Side.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
     }
 
-    private fun sourceNodes(report: ReadyReport, density: Float, widthPx: Int, heightPx: Int): List<SourceNode> =
-        report.nodes.mapNotNull { node ->
-            PixelMapping
-                .cssRectToPx(node.x, node.y, node.width, node.height, density, widthPx, heightPx)
-                ?.let { bounds -> SourceNode(node.source, node.parent.takeIf { it >= 0 }, bounds, node.inline) }
-        }
+    private fun success(
+        captured: RenderSession.Outcome.Captured,
+        session: RenderSession,
+        messages: List<PageMessage>,
+        density: Float,
+    ): RenderResult.Success {
+        val (bitmap, report) = captured
+
+        fun bounds(x: Float, y: Float, width: Float, height: Float) =
+            PixelMapping.cssRectToPx(x, y, width, height, density, bitmap.width, bitmap.height)
+        return RenderResult.Success(
+            bitmap = bitmap,
+            elements =
+                report.elements.mapNotNull { element ->
+                    bounds(element.x, element.y, element.width, element.height)
+                        ?.let { ActionElement(it, element.label, element.data) }
+                },
+            messages = messages,
+            blocked = session.blocked(report),
+            nodes =
+                report.nodes.mapNotNull { node ->
+                    bounds(node.x, node.y, node.width, node.height)
+                        ?.let { SourceNode(node.tagIndex, node.parentTagIndex, it, node.inline) }
+                },
+            cut = report.cut,
+        )
+    }
 
     private companion object {
         const val TIMEOUT_MILLIS = 5_000L
         const val ASYNC_TIMEOUT_MILLIS = 10_000L
-        const val MILLIS_PER_SECOND = 1_000L
 
         /** Two sizes in two themes. */
         const val MAX_IDLE_SESSIONS = 4

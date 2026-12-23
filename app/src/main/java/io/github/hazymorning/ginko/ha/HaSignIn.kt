@@ -1,12 +1,13 @@
 package io.github.hazymorning.ginko.ha
 
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
+import io.github.hazymorning.ginko.data.obj
+import io.github.hazymorning.ginko.data.text
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_OK
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,48 +15,30 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.Request
 
-class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork) {
+class HaSignIn(private val http: HaHttp, private val client: HaClient) {
     class SignedIn(val token: String, val userName: String) {
         override fun toString(): String = "SignedIn($userName)"
     }
 
-    suspend fun complete(baseUrl: HttpUrl, code: String, clientName: String): HaResult<SignedIn> {
-        val blocked = withContext(Dispatchers.IO) { localNetwork.isBlocked(baseUrl.host) }
-        if (blocked) return HaResult.Failed(HaError.LocalNetworkDenied)
-        val session =
-            when (val exchanged = exchange(baseUrl, code)) {
-                is HaResult.Failed -> return exchanged
-                is HaResult.Ok -> exchanged.value
+    suspend fun complete(baseUrl: HttpUrl, code: String, clientName: String): HaResult<SignedIn> =
+        exchange(baseUrl, code).then { session ->
+            try {
+                createToken(HaConnection(baseUrl, session.accessToken), clientName)
+            } finally {
+                withContext(NonCancellable) { revoke(baseUrl, session.refreshToken) }
             }
-        return try {
-            createToken(HaConnection(baseUrl, session.accessToken), clientName)
-        } finally {
-            withContext(NonCancellable) { revoke(baseUrl, session.refreshToken) }
         }
-    }
 
     suspend fun revokeToken(connection: HaConnection): Boolean {
-        coroutineScope {
-            val opened = HaSocket.open(http, localNetwork, connection, this)
-            if (opened is HaResult.Ok) deleteCurrentToken(opened.value)
-        }
-        // HA drops the socket without answering, so check the token instead.
-        return HaClient(http, localNetwork).check(connection) == HaResult.Failed(HaError.Unauthorized)
-    }
-
-    private suspend fun deleteCurrentToken(socket: HaSocket) {
-        try {
-            val tokens = socket.requestOrNull("auth/refresh_tokens")?.get("result") as? JsonArray
-            val id =
-                tokens?.firstNotNullOfOrNull { entry ->
-                    (entry as? JsonObject)?.takeIf { it.text("is_current") == "true" }?.text("id")
-                }
-            if (id != null) {
-                socket.requestOrNull("auth/delete_refresh_token", mapOf("refresh_token_id" to JsonPrimitive(id)))
+        HaSocket.use(http, connection) { socket ->
+            val tokens = socket.request("auth/refresh_tokens")["result"] as? JsonArray
+            val current = tokens?.firstOrNull { (it as? JsonObject)?.text("is_current") == "true" } as? JsonObject
+            current?.get("id")?.let { id ->
+                socket.request("auth/delete_refresh_token", mapOf("refresh_token_id" to id))
             }
-        } finally {
-            socket.close()
+            HaResult.Ok(Unit)
         }
+        return client.check(connection) == HaResult.Failed(HaError.Unauthorized)
     }
 
     private class Session(val accessToken: String, val refreshToken: String)
@@ -72,62 +55,34 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
             val access = json?.text("access_token")
             val refresh = json?.text("refresh_token")
             when {
-                status == HTTP_OK && access != null && refresh != null -> HaResult.Ok(Session(access, refresh))
-                status == HTTP_OK -> HaResult.Failed(HaError.UnexpectedAnswer)
-                else -> HaResult.Failed(HaError.Rejected(json?.text("error_description") ?: "HTTP $status"))
+                status != HTTP_OK ->
+                    HaResult.Failed(HaError.Rejected(json?.text("error_description") ?: "HTTP $status"))
+
+                access != null && refresh != null -> HaResult.Ok(Session(access, refresh))
+
+                else -> HaResult.Failed(HaError.UnexpectedAnswer)
             }
         }
     }
 
-    private suspend fun createToken(connection: HaConnection, clientName: String): HaResult<SignedIn> = coroutineScope {
-        when (val opened = HaSocket.open(http, localNetwork, connection, this)) {
-            is HaResult.Failed -> opened
-
-            is HaResult.Ok -> {
-                val socket = opened.value
-                try {
-                    val user = socket.request("auth/current_user").obj("result")
-                    when {
-                        user == null -> HaResult.Failed(HaError.UnexpectedAnswer)
-
-                        // HA renders templates only for admin users.
-                        user.text("is_admin") != "true" -> HaResult.Failed(HaError.NotAdmin)
-
-                        else -> {
-                            val fields =
-                                mapOf(
-                                    "client_name" to JsonPrimitive(clientName),
-                                    "lifespan" to JsonPrimitive(TOKEN_LIFESPAN_DAYS),
-                                )
-                            val token = socket.request("auth/long_lived_access_token", fields).text("result")
-                            if (token == null) {
-                                HaResult.Failed(HaError.UnexpectedAnswer)
-                            } else {
-                                HaResult.Ok(SignedIn(token, user.text("name").orEmpty()))
-                            }
-                        }
-                    }
-                } catch (refused: HaSocket.HaCommandException) {
-                    HaResult.Failed(HaError.Rejected(refused.message.orEmpty()))
-                } catch (broken: HaSocket.HaSocketException) {
-                    HaResult.Failed(HaError.Unreachable(broken.message.orEmpty()))
-                } finally {
-                    socket.close()
-                }
+    private suspend fun createToken(connection: HaConnection, clientName: String): HaResult<SignedIn> =
+        HaSocket.use(http, connection) { socket ->
+            val user = socket.request("auth/current_user").obj("result")
+            // Home Assistant renders templates only for admin users.
+            if (user != null && user.text("is_admin") != "true") return@use HaResult.Failed(HaError.NotAdmin)
+            val fields =
+                mapOf("client_name" to JsonPrimitive(clientName), "lifespan" to JsonPrimitive(TOKEN_LIFESPAN_DAYS))
+            val token = user?.let { socket.request("auth/long_lived_access_token", fields).text("result") }
+            if (token == null) {
+                HaResult.Failed(HaError.UnexpectedAnswer)
+            } else {
+                HaResult.Ok(SignedIn(token, user.text("name").orEmpty()))
             }
         }
-    }
 
-    private suspend fun revoke(baseUrl: HttpUrl, refreshToken: String): HaResult<Unit> {
-        val body =
-            FormBody
-                .Builder()
-                .add("token", refreshToken)
-                .add("action", "revoke")
-                .build()
-        return postToken(baseUrl, body) { status, _ ->
-            if (status == HTTP_OK) HaResult.Ok(Unit) else HaResult.Failed(HaError.Http(status))
-        }
+    private suspend fun revoke(baseUrl: HttpUrl, refreshToken: String) {
+        val body = FormBody.Builder().add("token", refreshToken).add("action", "revoke").build()
+        postToken(baseUrl, body) { _, _ -> HaResult.Ok(Unit) }
     }
 
     private suspend fun <T> postToken(
@@ -135,41 +90,17 @@ class HaSignIn(private val http: HaHttp, private val localNetwork: LocalNetwork)
         body: FormBody,
         handle: (status: Int, json: JsonObject?) -> HaResult<T>,
     ): HaResult<T> = withContext(Dispatchers.IO) {
-        val url =
-            HaLoginPage
-                .root(baseUrl)
-                .newBuilder()
-                .addPathSegments("auth/token")
-                .build()
+        val url = baseUrl.newBuilder().addPathSegments("auth/token").build()
         try {
-            http
-                .forUrl(url)
-                .newCall(
-                    Request
-                        .Builder()
-                        .url(url)
-                        .post(body)
-                        .build(),
-                ).execute()
-                .use { response ->
-                    val text = response.body.string()
-                    val json =
-                        try {
-                            JSON.parseToJsonElement(text) as? JsonObject
-                        } catch (_: SerializationException) {
-                            null
-                        }
-                    handle(response.code, json)
-                }
+            http.forUrl(url).newCall(Request(url, body = body)).execute().use { response ->
+                handle(response.code, jsonObjectOrNull(response.body.string()))
+            }
         } catch (error: IOException) {
             HaResult.Failed(HaHttp.errorOf(error, url.host))
         }
     }
 
     private companion object {
-        val JSON = Json { ignoreUnknownKeys = true }
-        const val HTTP_OK = 200
-
         const val TOKEN_LIFESPAN_DAYS = 3650
     }
 }

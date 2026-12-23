@@ -23,7 +23,6 @@ class PinRequests(
     fun request(templateId: String): Boolean {
         val manager = AppWidgetManager.getInstance(context)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        // Mutable so the system can add the widget id; receiver not exported.
         val callback =
             PendingIntent.getBroadcast(
                 context,

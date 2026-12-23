@@ -1,11 +1,13 @@
 package io.github.hazymorning.ginko.sources
 
 import android.content.Context
+import io.github.hazymorning.ginko.data.sha256
 import io.github.hazymorning.ginko.render.RenderPermissions
 import io.github.hazymorning.ginko.settings.SettingsStore
 import io.github.hazymorning.ginko.template.TemplateFeatures
-import java.security.MessageDigest
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
@@ -16,11 +18,7 @@ class WidgetData(
     val weather: JsonElement = JsonNull,
     val events: JsonElement = JsonNull,
 ) {
-    val version: String by lazy {
-        val digest = MessageDigest.getInstance("SHA-256")
-        listOf(location, weather, events).forEach { digest.update("$it;".toByteArray()) }
-        digest.digest().joinToString("") { "%02x".format(it) }
-    }
+    val version: String by lazy { sha256("$location;$weather;$events;") }
 
     companion object {
         val NONE = WidgetData()
@@ -53,11 +51,14 @@ class WidgetDataSource(
                 } ?: JsonNull,
             weather =
                 forecast?.let {
-                    OpenMeteo.widgetJson(it, now.toInstant()) { condition, isDay ->
-                        context.getString(if (isDay) condition.dayLabel else condition.nightLabel)
-                    }
+                    OpenMeteo.widgetJson(it, now.toInstant()) { condition, isDay -> condition.label(context, isDay) }
                 } ?: JsonNull,
             events = (if (features.usesCalendar && permissions.calendar) calendar.upcoming(now) else null) ?: JsonNull,
         )
     }
 }
+
+internal fun isoTime(time: ZonedDateTime): String =
+    DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time.truncatedTo(ChronoUnit.SECONDS))
+
+internal fun cssColor(argb: Int): String = "#%06x".format(argb and 0xFFFFFF)

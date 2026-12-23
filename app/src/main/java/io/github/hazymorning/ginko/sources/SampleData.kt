@@ -69,7 +69,6 @@ class SampleData(private val context: Context) {
         val forecast =
             Forecast(
                 place = Place(context.getString(R.string.sample_place), LATITUDE, LONGITUDE),
-                // To the second, every thumbnail would miss the preview cache.
                 fetchedAt = now.truncatedTo(ChronoUnit.MINUTES).toInstant().toEpochMilli(),
                 utcOffsetSeconds = now.offset.totalSeconds,
                 current =
@@ -79,7 +78,7 @@ class SampleData(private val context: Context) {
                         humidity = 64,
                         windSpeed = 9.0,
                         precipitation = 0.0,
-                        code = PARTLY_CLOUDY,
+                        code = WmoCode.PARTLY_CLOUDY,
                         isDay = isDay(now.toLocalTime()),
                     ),
                 hours =
@@ -88,7 +87,7 @@ class SampleData(private val context: Context) {
                         Forecast.Hour(
                             time = time.format(LOCAL),
                             temperature = temperatureAt(time),
-                            code = if (rain >= RAINY) RAIN else PARTLY_CLOUDY,
+                            code = if (rain >= RAINY) WmoCode.RAIN else WmoCode.PARTLY_CLOUDY,
                             precipitationProbability = rain,
                             isDay = isDay(time.toLocalTime()),
                         )
@@ -107,9 +106,7 @@ class SampleData(private val context: Context) {
                         )
                     },
             )
-        return OpenMeteo.widgetJson(forecast, now.toInstant()) { condition, isDay ->
-            context.getString(if (isDay) condition.dayLabel else condition.nightLabel)
-        }
+        return OpenMeteo.widgetJson(forecast, now.toInstant()) { condition, isDay -> condition.label(context, isDay) }
     }
 
     private fun events(now: ZonedDateTime): JsonArray {
@@ -149,8 +146,8 @@ class SampleData(private val context: Context) {
     ) = addJsonObject {
         put("id", id)
         put("title", context.getString(title))
-        put("start", iso(start))
-        put("end", iso(start.plusMinutes(minutes)))
+        put("start", isoTime(start))
+        put("end", isoTime(start.plusMinutes(minutes)))
         put("allDay", false)
         put("color", EVENT_COLOR)
         put("location", location?.let(context::getString))
@@ -158,7 +155,7 @@ class SampleData(private val context: Context) {
     }
 
     private fun smartHomeJson(now: ZonedDateTime): JsonObject = buildJsonObject {
-        put("time", iso(now))
+        put("time", isoTime(now))
         putJsonArray("rooms") {
             ROOMS.forEach { room ->
                 addJsonObject {
@@ -224,20 +221,21 @@ class SampleData(private val context: Context) {
 
     private class Day(val code: Int, val min: Double, val max: Double, val rain: Int)
 
-    private companion object {
-        val DATA_PART = Regex("""<template id="ha">([\s\S]*?)</template>""")
-
-        val LOCAL: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
-        const val LATITUDE = 50.11
-        const val LONGITUDE = 8.68
-
-        // WMO weather codes.
+    private object WmoCode {
         const val CLEAR = 0
         const val MAINLY_CLEAR = 1
         const val PARTLY_CLOUDY = 2
         const val OVERCAST = 3
         const val RAIN = 61
         const val SHOWERS = 80
+    }
+
+    private companion object {
+        val DATA_PART = Regex("""<template id="ha">([\s\S]*?)</template>""")
+
+        val LOCAL: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+        const val LATITUDE = 50.11
+        const val LONGITUDE = 8.68
 
         val SUNRISE: LocalTime = LocalTime.of(7, 30)
         val SUNSET: LocalTime = LocalTime.of(17, 30)
@@ -247,13 +245,13 @@ class SampleData(private val context: Context) {
 
         val DAYS =
             listOf(
-                Day(SHOWERS, 7.0, 15.0, 70),
-                Day(OVERCAST, 8.0, 13.0, 20),
-                Day(PARTLY_CLOUDY, 6.0, 12.0, 10),
-                Day(CLEAR, 4.0, 14.0, 0),
-                Day(MAINLY_CLEAR, 6.0, 16.0, 0),
-                Day(RAIN, 9.0, 13.0, 80),
-                Day(PARTLY_CLOUDY, 7.0, 14.0, 20),
+                Day(WmoCode.SHOWERS, 7.0, 15.0, 70),
+                Day(WmoCode.OVERCAST, 8.0, 13.0, 20),
+                Day(WmoCode.PARTLY_CLOUDY, 6.0, 12.0, 10),
+                Day(WmoCode.CLEAR, 4.0, 14.0, 0),
+                Day(WmoCode.MAINLY_CLEAR, 6.0, 16.0, 0),
+                Day(WmoCode.RAIN, 9.0, 13.0, 80),
+                Day(WmoCode.PARTLY_CLOUDY, 7.0, 14.0, 20),
             )
 
         val ROOMS =
@@ -276,8 +274,5 @@ class SampleData(private val context: Context) {
             val celsius = 10 + 5 * sin((hours - 9) / 24 * 2 * PI)
             return (celsius * 2).roundToInt() / 2.0
         }
-
-        fun iso(time: ZonedDateTime): String =
-            DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time.toOffsetDateTime().truncatedTo(ChronoUnit.SECONDS))
     }
 }

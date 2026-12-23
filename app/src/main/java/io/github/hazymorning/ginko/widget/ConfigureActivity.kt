@@ -15,21 +15,20 @@ import androidx.compose.runtime.Composable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.hazymorning.ginko.graph
-import io.github.hazymorning.ginko.ui.ScreenTransitions
+import io.github.hazymorning.ginko.ui.SlidingNavHost
 import io.github.hazymorning.ginko.ui.configure.ConfigureScreen
 import io.github.hazymorning.ginko.ui.configure.ConfigureViewModel
 import io.github.hazymorning.ginko.ui.editor.EditorScreen
+import io.github.hazymorning.ginko.ui.editor.EditorViewModel
 import io.github.hazymorning.ginko.ui.theme.GinkoTheme
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 class ConfigureActivity : ComponentActivity() {
-    // Set again: onCreate after a recreation reset it to cancelled.
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             setResult(RESULT_OK, result(widgetId()))
@@ -51,8 +50,6 @@ class ConfigureActivity : ComponentActivity() {
             return
         }
         setResult(RESULT_CANCELED, result(widgetId))
-        val graph = graph
-        graph.trackScreen(lifecycle)
         lifecycleScope.launch { graph.templates.installBuiltIns() }
         setContent {
             GinkoTheme {
@@ -96,16 +93,9 @@ private data class EditorRoute(val templateId: String)
 @Composable
 private fun ConfigureNavigation(widgetId: Int, onApplied: (liveUpdates: Boolean) -> Unit, onClose: () -> Unit) {
     val navController = rememberNavController()
-    // Scoped to the activity, so the choice survives a visit to the editor.
+    // The choice survives a visit to the editor.
     val viewModel: ConfigureViewModel = viewModel(factory = ConfigureViewModel.factory(widgetId))
-    NavHost(
-        navController,
-        startDestination = ConfigureRoute,
-        enterTransition = ScreenTransitions.enter,
-        exitTransition = ScreenTransitions.exit,
-        popEnterTransition = ScreenTransitions.popEnter,
-        popExitTransition = ScreenTransitions.popExit,
-    ) {
+    SlidingNavHost(navController, startDestination = ConfigureRoute) {
         composable<ConfigureRoute> {
             ConfigureScreen(
                 viewModel = viewModel,
@@ -115,12 +105,9 @@ private fun ConfigureNavigation(widgetId: Int, onApplied: (liveUpdates: Boolean)
             )
         }
         composable<EditorRoute> { entry ->
+            val templateId = entry.toRoute<EditorRoute>().templateId
             EditorScreen(
-                templateId = entry.toRoute<EditorRoute>().templateId,
-                widgetError = null,
-                widgetId = widgetId,
-                laterWidgetError = null,
-                onLaterWidgetShown = {},
+                viewModel(factory = EditorViewModel.factory(templateId, widgetError = null, widgetId)),
                 onBack = { navController.popBackStack() },
             )
         }

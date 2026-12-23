@@ -8,15 +8,21 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.hazymorning.ginko.graph
+import io.github.hazymorning.ginko.widget.WidgetProvider
 
 class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val graph = applicationContext.graph
-        if (inputData.getBoolean(KEY_PERIODIC, false)) {
-            if (!LiveUpdateService.running) graph.updater.update(graph.scheduler.periodicWidgetIds(), force = false)
-            return Result.success()
-        }
-        val widgetIds = inputData.getIntArray(KEY_WIDGET_IDS)?.toList() ?: graph.updater.placedWidgetIds()
+        val widgetIds =
+            when {
+                !inputData.getBoolean(KEY_PERIODIC, false) ->
+                    inputData.getIntArray(KEY_WIDGET_IDS)?.toList()
+                        ?: WidgetProvider.placedWidgetIds(applicationContext)
+
+                LiveUpdateService.running -> emptyList()
+
+                else -> graph.scheduler.periodicWidgets().keys
+            }
         graph.updater.update(widgetIds, inputData.getBoolean(KEY_FORCE, false))
         return Result.success()
     }

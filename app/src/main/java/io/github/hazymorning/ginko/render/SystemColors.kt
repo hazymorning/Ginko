@@ -8,12 +8,14 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import io.github.hazymorning.ginko.sources.cssColor
 import java.util.Locale
 
 object SystemColors {
     fun cssVariables(context: Context, dark: Boolean): Map<String, String> {
         val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        return roles(scheme).mapValues { (_, color) -> hex(color) } + radii(context) + onWallpaper(context)
+        return roles(scheme).mapValues { (_, color) -> cssColor(color.toArgb()) } + radii(context) +
+            onWallpaper(context)
     }
 
     private fun onWallpaper(context: Context): Map<String, String> {
@@ -62,7 +64,6 @@ object SystemColors {
         "--sys-outline-variant" to scheme.outlineVariant,
     )
 
-    /** CSS pixels, which are dp here. */
     private fun radii(context: Context): Map<String, String> {
         val resources = context.resources
         val density = resources.displayMetrics.density
@@ -73,8 +74,4 @@ object SystemColors {
             "--sys-widget-inner-radius" to px(android.R.dimen.system_app_widget_inner_radius),
         )
     }
-
-    private fun hex(color: Color): String = "#%06x".format(color.toArgb() and RGB_MASK)
-
-    private const val RGB_MASK = 0xFFFFFF
 }

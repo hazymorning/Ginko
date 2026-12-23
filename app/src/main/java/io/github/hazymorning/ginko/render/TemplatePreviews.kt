@@ -75,16 +75,7 @@ class TemplatePreviews(
         val notSetUp = features.homeAssistant && !rendered.homeAssistant && rendered.problem == null
         val homeSample = if (notSetUp) samples.smartHome(source, now) else null
         val document = homeSample ?: rendered
-        val request =
-            RenderRequest(
-                document.html,
-                size,
-                themedDark,
-                features.async,
-                permissions,
-                data = data,
-                homeAssistant = document.homeAssistant,
-            )
+        val request = RenderRequest(document, size, themedDark, features.async, permissions, data)
         return when (val result = renderer.render(request)) {
             is RenderResult.Success ->
                 TemplatePreview.Image(result.bitmap, sample = filled.sample || homeSample != null).also {

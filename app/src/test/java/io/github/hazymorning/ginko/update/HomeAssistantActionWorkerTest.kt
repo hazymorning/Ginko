@@ -1,23 +1,19 @@
 package io.github.hazymorning.ginko.update
 
 import android.content.Context
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.awaitWithClockRunning
 import io.github.hazymorning.ginko.graph
+import io.github.hazymorning.ginko.runWithClockRunning
 import io.github.hazymorning.ginko.widget.WidgetAction
-import java.time.Duration
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.Future
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
 
 @RunWith(AndroidJUnit4::class)
@@ -27,19 +23,7 @@ class HomeAssistantActionWorkerTest {
     private fun call(domain: String, service: String, entity: String) =
         WidgetAction.CallHomeAssistant(domain, service, entity, JsonObject(emptyMap()))
 
-    /** The test thread is the main thread, which the work also needs. */
-    private fun <T> await(future: Future<T>): T {
-        while (!future.isDone) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
-        return future.get()
-    }
-
-    private fun <T> blocking(block: suspend () -> T): T = await(
-        CompletableFuture.supplyAsync {
-            runBlocking { block() }
-        },
-    )
-
-    private fun template(vararg permissions: String): String = blocking {
+    private fun template(vararg permissions: String): String = runWithClockRunning {
         val graph = context.graph
         val info = graph.templates.create("Gate", "<p>x</p>")
         graph.templates.grant(info.id, permissions.toSet())
@@ -47,7 +31,7 @@ class HomeAssistantActionWorkerTest {
     }
 
     private fun work(templateId: String, action: WidgetAction.CallHomeAssistant, confirmed: Boolean, attempt: Int = 0) =
-        await(
+        awaitWithClockRunning(
             TestListenableWorkerBuilder<HomeAssistantActionWorker>(context)
                 .setInputData(HomeAssistantActionWorker.inputOf(7, templateId, action, confirmed))
                 .setRunAttemptCount(attempt)
@@ -55,7 +39,7 @@ class HomeAssistantActionWorkerTest {
                 .startWork(),
         )
 
-    private fun permissions(templateId: String) = blocking {
+    private fun permissions(templateId: String) = runWithClockRunning {
         context.graph.templates.info(templateId)?.permissions.orEmpty()
     }
 
@@ -85,9 +69,8 @@ class HomeAssistantActionWorkerTest {
     }
 
     @Test
-    fun `a confirmed tap calls Home Assistant`() {
+    fun `a confirmed tap calls Home Assistant, which fails where none is set up`() {
         work(template(), call("lock", "unlock", "lock.front_door"), confirmed = true)
-        // Home Assistant is not set up, so the call fails.
         assertThat(
             ShadowToast.getTextOfLatestToast(),
         ).startsWith(context.getString(R.string.ha_action_failed, "").trim())

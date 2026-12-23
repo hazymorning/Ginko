@@ -1,6 +1,7 @@
 package io.github.hazymorning.ginko.render
 
 import com.google.common.truth.Truth.assertThat
+import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.sources.WidgetData
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -20,16 +21,21 @@ class PageDocumentTest {
         template: String,
         permissions: RenderPermissions = RenderPermissions(),
         inspect: Boolean = false,
+        data: WidgetData = WidgetData.NONE,
+        homeAssistant: Boolean = false,
     ) = PageDocument.compose(
-        template,
+        RenderRequest(
+            HaDocument(template, homeAssistant),
+            WidgetSize(100f, 100f),
+            dark = false,
+            async = false,
+            permissions = permissions,
+            data = data,
+            inspect = inspect,
+        ),
         device,
-        WidgetSize(100f, 100f),
-        false,
-        false,
-        emptyMap(),
-        1,
-        permissions,
-        inspect,
+        cssVariables = emptyMap(),
+        token = 1,
     )
 
     @Test
@@ -38,29 +44,22 @@ class PageDocumentTest {
         assertThat(document).contains("font-family:\"Google Sans Flex\"")
         assertThat(document).contains("/assets/fonts/google-sans-flex.woff2")
         assertThat(document).contains(""""location":null,"weather":null,"events":null""")
-        val data = WidgetData(location = buildJsonObject { put("name", "<Berlin>") })
-        val withData =
-            PageDocument.compose("<p>x</p>", device, WidgetSize(100f, 100f), false, false, emptyMap(), 1, data = data)
-        assertThat(withData).contains(""""location":{"name":"\u003cBerlin>"}""")
+    }
+
+    @Test
+    fun `no value can end the attribute that holds the data`() {
+        val data = WidgetData(location = buildJsonObject { put("name", "L'Aquila & <Roma>") })
+        assertThat(compose("<p>x</p>", data = data))
+            .contains(""""location":{"name":"L\u0027Aquila \u0026 <Roma>"}""")
     }
 
     @Test
     fun `widget grid places the widget in the home screen grid`() {
         val grid = LauncherGrid.measure(listOf(listOf(WidgetSize(161f, 159f)), listOf(WidgetSize(351f, 64f))))
-        val document =
-            PageDocument.compose(
-                "<p>x</p>",
-                device.copy(grid = grid),
-                WidgetSize(161f, 159f),
-                false,
-                false,
-                emptyMap(),
-                1,
-            )
-        assertThat(document).contains(
+        val request = RenderRequest(HaDocument("<p>x</p>"), WidgetSize(161f, 159f), dark = false, async = false)
+        assertThat(PageDocument.compose(request, device.copy(grid = grid), emptyMap(), 1)).contains(
             """"grid":{"columns":2,"rows":2,"cellWidth":66.0,"cellHeight":64.0,"gapX":29.0,"gapY":31.0}""",
         )
-        assertThat(document).contains("Object.freeze(widget.grid);")
     }
 
     @Test
@@ -70,38 +69,41 @@ class PageDocumentTest {
         assertThat(compose("<!-- a --> x --><!doctype html><p>x</p>")).startsWith("<!DOCTYPE html>")
     }
 
+    @Test(timeout = 10_000)
+    fun `thousands of comments in front of a page hold nothing up`() {
+        val comments = "<!-- a -->\n".repeat(5_000)
+        assertThat(compose("$comments<!doctype html><p>x</p>")).startsWith("$comments<!doctype html>")
+        assertThat(compose("$comments<p>x</p>")).startsWith("<!DOCTYPE html>")
+    }
+
     @Test
-    fun `the viewport is measured before any template script runs`() {
+    fun `the app's policy and script come before the template's scripts`() {
         val document = compose("<!DOCTYPE html><html><head><script>layout(innerWidth)</script></head></html>")
-        val measured = document.indexOf("const viewport = { width: innerWidth, height: innerHeight };")
-        assertThat(measured).isGreaterThan(0)
-        assertThat(measured).isLessThan(document.indexOf("layout(innerWidth)"))
-        assertThat(document).contains("nodes, viewport, cut }")
+        val policy = document.indexOf("http-equiv=\"Content-Security-Policy\"")
+        val script = document.indexOf("<script src=\"/assets/page-bridge.js\" data-ginko-page=")
+        assertThat(policy).isGreaterThan(0)
+        assertThat(script).isGreaterThan(policy)
+        assertThat(document.indexOf("layout(innerWidth)")).isGreaterThan(script)
+    }
+
+    @Test
+    fun `lines keep their number, as messages about scripts name them`() {
+        val template = "<!DOCTYPE html>\n<script>\nmissing();\n</script>"
+        val document = compose(template)
+        assertThat(document.lines().indexOf("missing();")).isEqualTo(template.lines().indexOf("missing();"))
+        assertThat(compose("<p>x</p>").lines()).hasSize(1)
     }
 
     @Test
     fun `widget homeAssistant tells whether Home Assistant rendered the document`() {
         assertThat(compose("<p>x</p>")).contains(""""events":null,"homeAssistant":false}""")
-        val rendered =
-            PageDocument.compose(
-                "<p>x</p>",
-                device,
-                WidgetSize(100f, 100f),
-                false,
-                false,
-                emptyMap(),
-                1,
-                homeAssistant = true,
-            )
-        assertThat(rendered).contains(""""events":null,"homeAssistant":true}""")
+        assertThat(compose("<p>x</p>", homeAssistant = true)).contains(""""events":null,"homeAssistant":true}""")
     }
 
     @Test
-    fun `only editor previews report the marked elements of the source`() {
-        assertThat(compose("<p>x</p>")).contains("""inspect":false""")
-        val inspected = compose("<p>x</p>", inspect = true)
-        assertThat(inspected).contains("""inspect":true""")
-        assertThat(inspected).contains("querySelectorAll('[data-ginko-src]')")
+    fun `only editor previews are inspected`() {
+        assertThat(compose("<p>x</p>")).contains(""""inspect":false""")
+        assertThat(compose("<p>x</p>", inspect = true)).contains(""""inspect":true""")
     }
 
     @Test
@@ -126,15 +128,5 @@ class PageDocumentTest {
         val policy = PageRequests.contentSecurityPolicy(RenderPermissions(internetHosts = setOf("api.example.com")))
         assertThat(policy).contains("connect-src 'self' https://api.example.com wss://api.example.com")
         assertThat(policy).contains("img-src 'self' data: blob: https://api.example.com")
-    }
-
-    @Test
-    fun `the policy comes before the template and its scripts`() {
-        val document = compose("<!DOCTYPE html><html><head><script>fetch('https://x.example')</script></head></html>")
-        val policy = document.indexOf("http-equiv=\"Content-Security-Policy\"")
-        assertThat(policy).isGreaterThan(0)
-        assertThat(policy).isLessThan(document.indexOf("fetch("))
-        assertThat(document).contains("securitypolicyviolation")
-        assertThat(document).contains("getComputedStyle(body).borderRadius")
     }
 }

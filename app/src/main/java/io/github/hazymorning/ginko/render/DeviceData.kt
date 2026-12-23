@@ -3,12 +3,10 @@ package io.github.hazymorning.ginko.render
 import android.app.AlarmManager
 import android.content.Context
 import android.os.BatteryManager
+import io.github.hazymorning.ginko.sources.isoTime
 import io.github.hazymorning.ginko.widget.WidgetSizes
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
+import java.time.ZonedDateTime
 import java.util.Locale
 
 data class DeviceData(
@@ -23,21 +21,16 @@ data class DeviceData(
         fun read(context: Context): DeviceData {
             val battery = context.getSystemService(BatteryManager::class.java)
             val alarms = context.getSystemService(AlarmManager::class.java)
-            val zone = ZoneId.systemDefault()
+            val now = ZonedDateTime.now()
             return DeviceData(
-                now = format(OffsetDateTime.now(zone)),
+                now = isoTime(now),
                 locale = Locale.getDefault().toLanguageTag(),
-                batteryLevel = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                batteryLevel = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100),
                 charging = battery.isCharging,
                 nextAlarm =
-                    alarms.nextAlarmClock?.let {
-                        format(Instant.ofEpochMilli(it.triggerTime).atZone(zone).toOffsetDateTime())
-                    },
+                    alarms.nextAlarmClock?.let { isoTime(Instant.ofEpochMilli(it.triggerTime).atZone(now.zone)) },
                 grid = WidgetSizes.grid(context),
             )
         }
-
-        private fun format(time: OffsetDateTime): String =
-            DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(time.truncatedTo(ChronoUnit.SECONDS))
     }
 }

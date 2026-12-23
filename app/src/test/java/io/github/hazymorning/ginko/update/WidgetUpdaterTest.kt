@@ -1,0 +1,64 @@
+package io.github.hazymorning.ginko.update
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.os.Bundle
+import android.util.SizeF
+import android.view.View
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.graph
+import io.github.hazymorning.ginko.render.WidgetSize
+import io.github.hazymorning.ginko.runWithClockRunning
+import io.github.hazymorning.ginko.widget.WidgetFrame
+import io.github.hazymorning.ginko.widget.WidgetProvider
+import java.io.File
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(AndroidJUnit4::class)
+class WidgetUpdaterTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val graph = context.graph
+    private val manager = AppWidgetManager.getInstance(context)
+    private val widgetId = 7
+
+    private fun placeWidgetWithPicture() {
+        shadowOf(manager).bindAppWidgetId(widgetId, ComponentName(context, WidgetProvider::class.java))
+        val options = Bundle()
+        options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(200f, 100f)))
+        manager.updateAppWidgetOptions(widgetId, options)
+        val picture = WidgetFrame(WidgetSize(200f, 100f), createBitmap(200, 100), dark = null, elements = emptyList())
+        runWithClockRunning {
+            graph.widgets.bind(widgetId, graph.templates.create("Clock", "<p>x</p>").id, periodic = false)
+            graph.widgets.rendered(widgetId, listOf(picture), "shown", periodic = false)
+        }
+    }
+
+    private fun failToUpdateForLackOfAWebView() = runWithClockRunning {
+        graph.updater.update(listOf(widgetId), force = true)
+    }
+
+    private fun storedHash(): String? = runWithClockRunning { graph.widgets.record(widgetId)?.renderedHash }
+
+    @Test
+    fun `an error shows on a full disk, too, and the widget is stored as outdated once there is room`() {
+        placeWidgetWithPicture()
+        val blockedTemporaryFile = File(context.filesDir, "datastore/widgets.json.tmp")
+        File(blockedTemporaryFile, "full").mkdirs()
+
+        failToUpdateForLackOfAWebView()
+        val errorMark = shadowOf(manager).getViewFor(widgetId).findViewById<View>(R.id.widget_error)
+        assertThat(errorMark.visibility).isEqualTo(View.VISIBLE)
+        assertThat(storedHash()).isEqualTo("shown")
+
+        blockedTemporaryFile.deleteRecursively()
+        failToUpdateForLackOfAWebView()
+        assertThat(storedHash()).isNull()
+    }
+}

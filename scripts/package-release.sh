@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: scripts/package-release.sh VERSION APK DIST
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

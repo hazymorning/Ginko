@@ -33,8 +33,7 @@ class WidgetMessageTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val tap = PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
 
-    // How a home screen picks among sized views.
-    private val pick =
+    private val pickAsHomeScreensDo =
         RemoteViews::class.java
             .getDeclaredMethod("getRemoteViewsToApply", Context::class.java, SizeF::class.java)
             .apply { isAccessible = true }
@@ -84,7 +83,6 @@ class WidgetMessageTest {
         val text = context.getString(R.string.widget_tap_to_set_up)
         val shown = show(views().message(text, R.drawable.ic_touch_app, tap, listOf(WidgetSize(40f, 40f))), 40, 40)
         assertTrue(shown.hasOnClickListeners())
-        // Home screens reuse the views of a layout for the next views in it.
         WidgetViews.loading(context).reapply(context, shown)
         assertEquals(context.getString(R.string.widget_loading), shown.contentDescription)
         assertFalse(shown.hasOnClickListeners())
@@ -102,10 +100,9 @@ class WidgetMessageTest {
         for (text in MESSAGES.map { context.getString(it) }) {
             val between = views.message(text, R.drawable.ic_touch_app, tap, emptyList())
             for ((widthDp, heightDp) in SIZES) {
-                // Launchers report a widget's size from its pixels.
                 val width = floor(widthDp * density).toInt()
                 val height = floor(heightDp * density).toInt()
-                val size = WidgetSize(width / density, height / density)
+                val size = sizeReportedByLaunchers(width, height)
                 val label = "'$text' at ${size.widthDp}×${size.heightDp}"
                 val reported = views.message(text, R.drawable.ic_touch_app, tap, listOf(size))
                 val shown = show(reported, width, height)
@@ -149,10 +146,14 @@ class WidgetMessageTest {
         }
     }
 
-    /** [views] in a widget of [width] × [height] px, as a home screen picks and lays them out. */
-    private fun show(views: RemoteViews, width: Int, height: Int): View {
+    private fun sizeReportedByLaunchers(widthPx: Int, heightPx: Int): WidgetSize {
         val density = context.resources.displayMetrics.density
-        val chosen = pick.invoke(views, context, SizeF(width / density, height / density)) as RemoteViews
+        return WidgetSize(widthPx / density, heightPx / density)
+    }
+
+    private fun show(views: RemoteViews, width: Int, height: Int): View {
+        val size = sizeReportedByLaunchers(width, height)
+        val chosen = pickAsHomeScreensDo.invoke(views, context, SizeF(size.widthDp, size.heightDp)) as RemoteViews
         val parent = FrameLayout(context)
         val shown = chosen.apply(context, parent)
         shown.setTag(LAYOUT_TAG, chosen.layoutId)

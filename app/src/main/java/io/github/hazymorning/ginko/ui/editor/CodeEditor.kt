@@ -92,7 +92,6 @@ private fun LineNumbers(layout: TextLayoutResult?, scroll: ScrollState, style: T
         Modifier
             .width(20.dp + (digits * 8).dp)
             .height(height)
-            // Keeps cursor blinks from redrawing the numbers.
             .graphicsLayer()
             .drawBehind {
                 val result = layout ?: return@drawBehind
@@ -156,12 +155,13 @@ private class SyntaxHighlighting(colors: ColorScheme, private val scanner: Token
         val scan = scanner.latest ?: return
         val tokens = CodeTokens.carryOver(scan.tokens, scan.text, asCharSequence())
         if (tokens.isEmpty()) return
-        // Avoids O(n²) change tracking: later styles merge into this one.
-        addStyle(SpanStyle(), 0, length)
+        mergeFollowingStyles()
         for (token in tokens) {
             styles[token.kind]?.let { addStyle(it, token.start, token.end) }
         }
     }
+
+    private fun TextFieldBuffer.mergeFollowingStyles() = addStyle(SpanStyle(), 0, length)
 }
 
 private const val SCAN_DELAY_MILLIS = 100L

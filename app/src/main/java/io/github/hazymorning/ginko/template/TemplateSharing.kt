@@ -19,7 +19,6 @@ object TemplateSharing {
                 File(directory, fileName).apply { writeText(source) }
             }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        // Android 18 drops the implicit read grant for ACTION_SEND.
         val send =
             Intent(Intent.ACTION_SEND)
                 .setType("text/html")

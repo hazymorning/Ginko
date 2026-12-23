@@ -29,14 +29,14 @@ import io.github.hazymorning.ginko.template.TemplatePermissions
 fun permissionText(permission: String): String = when (val kind = TemplatePermissions.kindOf(permission)) {
     TemplatePermissions.Kind.HomeAssistant -> stringResource(R.string.permission_home_assistant)
     is TemplatePermissions.Kind.Internet -> stringResource(R.string.permission_internet, kind.host)
-    is TemplatePermissions.Kind.Action -> actionText(kind)
+    is HaActionPolicy.Approval -> actionText(kind)
     TemplatePermissions.Kind.Location -> stringResource(R.string.permission_location)
     TemplatePermissions.Kind.Calendar -> stringResource(R.string.permission_calendar)
     null -> permission
 }
 
 @Composable
-private fun actionText(action: TemplatePermissions.Kind.Action): String {
+private fun actionText(action: HaActionPolicy.Approval): String {
     val all = stringResource(R.string.ha_target_all)
     val targets = action.entities.joinToString(", ") { if (it == HaTargets.ALL) all else it }
     val anyValue =
@@ -55,10 +55,10 @@ private fun actionText(action: TemplatePermissions.Kind.Action): String {
         ?: stringResource(R.string.permission_action_target, action.service, targets)
 }
 
-fun permissionIcon(permission: String): Int = when (TemplatePermissions.kindOf(permission)) {
+private fun permissionIcon(permission: String): Int = when (TemplatePermissions.kindOf(permission)) {
     TemplatePermissions.Kind.HomeAssistant -> R.drawable.ic_home
     is TemplatePermissions.Kind.Internet -> R.drawable.ic_language
-    is TemplatePermissions.Kind.Action -> R.drawable.ic_touch_app
+    is HaActionPolicy.Approval -> R.drawable.ic_touch_app
     TemplatePermissions.Kind.Location -> R.drawable.ic_location
     TemplatePermissions.Kind.Calendar -> R.drawable.ic_event
     null -> R.drawable.ic_shield
@@ -108,7 +108,7 @@ fun PermissionsSheet(templateName: String, granted: Set<String>, onRevoke: (Stri
                         count = listed.size,
                         headline = label,
                         supporting =
-                            if (TemplatePermissions.kindOf(permission) is TemplatePermissions.Kind.Action) {
+                            if (TemplatePermissions.kindOf(permission) is HaActionPolicy.Approval) {
                                 stringResource(R.string.permissions_action_direct)
                             } else {
                                 null

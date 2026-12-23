@@ -26,7 +26,6 @@ class FrameRenderer(private val context: Context, private val renderer: WidgetRe
         data class Failed(val message: String) : Result
     }
 
-    /** Without [bothThemes], GinkoApp must re-render on night mode changes. */
     suspend fun render(
         document: HaDocument,
         sizes: List<WidgetSize>,
@@ -36,51 +35,23 @@ class FrameRenderer(private val context: Context, private val renderer: WidgetRe
         permissions: RenderPermissions,
         data: WidgetData,
     ): Result {
-        fun request(size: WidgetSize, dark: Boolean) = RenderRequest(
-            document.html,
-            size,
-            dark,
-            features.async,
-            permissions,
-            data = data,
-            homeAssistant = document.homeAssistant,
-        )
-        val density = context.resources.displayMetrics.density
-        val imageBytes =
-            sizes.map {
-                BitmapBudget.imageBytes(
-                    PixelMapping.dpToPx(it.widthDp, density),
-                    PixelMapping.dpToPx(it.heightDp, density),
-                )
-            }
-        val plans = BitmapBudget.plan(imageBytes, bothThemes, screenBudget())
-        val currentDark = features.themed && night
+        val shownDark = features.themed && night
         val blocked = mutableSetOf<String>()
         val frames =
-            plans.map { plan ->
+            BitmapBudget.plan(sizes.map(::imageBytes), bothThemes, screenBudget()).map { plan ->
                 val size = sizes[plan.sizeIndex]
-                val current = renderer.render(request(size, currentDark))
-                blocked += current.blocked
-                if (current !is RenderResult.Success) {
-                    return Result.Failed(
-                        errorMessage(current as RenderResult.Failure),
-                    )
-                }
-                val other =
-                    if (plan.withOtherTheme) {
-                        when (val result = renderer.render(request(size, !currentDark))) {
-                            is RenderResult.Success -> result.bitmap
+                val themes = if (plan.withOtherTheme) listOf(shownDark, !shownDark) else listOf(shownDark)
+                val byTheme =
+                    themes.associateWith { dark ->
+                        val request = RenderRequest(document, size, dark, features.async, permissions, data)
+                        when (val result = renderer.render(request)) {
+                            is RenderResult.Success -> result
                             is RenderResult.Failure -> return Result.Failed(errorMessage(result))
                         }
-                    } else {
-                        null
                     }
-                WidgetFrame(
-                    size = size,
-                    light = if (currentDark) other else current.bitmap,
-                    dark = if (currentDark) current.bitmap else other,
-                    elements = current.elements,
-                )
+                val shown = byTheme.getValue(shownDark)
+                blocked += shown.blocked
+                WidgetFrame(size, byTheme[false]?.bitmap, byTheme[true]?.bitmap, shown.elements)
             }
         return Result.Rendered(frames, blocked)
     }
@@ -90,14 +61,22 @@ class FrameRenderer(private val context: Context, private val renderer: WidgetRe
         // Page errors can only explain a page that never got ready.
         if (failure.error !is RenderError.Timeout) return error
         val pageError = failure.messages.firstOrNull { it.level == PageMessage.Level.ERROR } ?: return error
-        // Failed requests have no line.
+        val hasLine = pageError.line > 0
         val detail =
-            if (pageError.line > 0) {
+            if (hasLine) {
                 context.getString(R.string.render_error_script, pageError.text, pageError.line)
             } else {
                 pageError.text
             }
         return error + "\n" + detail
+    }
+
+    private fun imageBytes(size: WidgetSize): Long {
+        val density = context.resources.displayMetrics.density
+        return BitmapBudget.imageBytes(
+            PixelMapping.dpToPx(size.widthDp, density),
+            PixelMapping.dpToPx(size.heightDp, density),
+        )
     }
 
     private fun screenBudget(): Long {

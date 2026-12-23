@@ -1,7 +1,7 @@
 package io.github.hazymorning.ginko.update
 
+import io.github.hazymorning.ginko.data.sha256
 import io.github.hazymorning.ginko.render.WidgetSize
-import java.security.MessageDigest
 
 data class RenderInputs(
     val html: String,
@@ -15,9 +15,8 @@ data class RenderInputs(
     val homeAssistant: Boolean = false,
     val grid: String = "",
 ) {
-    val hash: String
-        get() {
-            val digest = MessageDigest.getInstance("SHA-256")
+    val hash: String =
+        sha256(
             listOf(
                 html,
                 sizes.joinToString(),
@@ -29,9 +28,8 @@ data class RenderInputs(
                 data,
                 homeAssistant.toString(),
                 grid,
-            ).forEach { field -> digest.update("${field.length}:$field;".toByteArray()) }
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        }
+            ).joinToString("") { "${it.length}:$it;" },
+        )
 
     companion object {
         private const val MILLIS_PER_MINUTE = 60_000L

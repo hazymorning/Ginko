@@ -28,7 +28,6 @@ class ApkInstaller(private val app: Context) {
             signers.orEmpty().any { pm.hasSigningCertificate(app.packageName, it.toByteArray(), CERT_INPUT_RAW_X509) }
     }
 
-    /** Uses a session: ACTION_VIEW did not install updates on Android 16. */
     fun install(apk: File, version: String) {
         val installer = app.packageManager.packageInstaller
         installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
@@ -58,7 +57,6 @@ class ApkInstaller(private val app: Context) {
             installer.abandonSession(id)
             throw e
         } catch (e: RuntimeException) {
-            // SecurityException or IllegalStateException from a closed session.
             installer.abandonSession(id)
             throw IOException("Android refused the install session", e)
         }

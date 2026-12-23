@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Ginko</string>
 
-    <!-- Widget -->
     <string name="widget_description">Ein Widget aus deiner eigenen HTML-Vorlage</string>
     <string name="widget_preview_date">Freitag, 4. Dezember</string>
     <string name="widget_preview_chip">Deine Vorlage</string>
@@ -25,7 +24,6 @@
         <item quantity="other">%d weitere Widgets zeigen diese Vorlage und ändern sich mit, wenn du sie bearbeitest. Bearbeitest du eine Kopie, ändert sich nur dieses Widget.</item>
     </plurals>
 
-    <!-- Tap hints -->
     <string name="hint_invalid_action">Ungültige Aktion: %1$s</string>
     <string name="hint_app_not_installed">App nicht installiert: %1$s</string>
     <string name="hint_no_default_app">Keine Standard-App für %1$s gefunden.</string>
@@ -37,7 +35,6 @@
     <string name="hint_action_needs_confirmation">Diese Aktion musst du bei jedem Tippen bestätigen. Tippe noch einmal.</string>
     <string name="hint_action_not_allowed">Diese Aktion ist für die Vorlage nicht mehr erlaubt. Beim nächsten Tippen fragt die App nach.</string>
 
-    <!-- Render errors -->
     <string name="render_error_timeout">Zeitüberschreitung: Die Vorlage war nach %1$d\u00A0Sek. nicht fertig.</string>
     <string name="render_error_draw">Die Vorlage wurde geladen, aber nicht rechtzeitig gezeichnet.</string>
     <string name="render_error_capture">Die Vorlage wurde geladen, aber es ließ sich kein Bild daraus erstellen.</string>
@@ -46,7 +43,6 @@
     <string name="render_error_script">JavaScript-Fehler: %1$s (Zeile %2$d)</string>
     <string name="render_error_too_large">Das Bild des Widgets ist größer, als das System für Widgets erlaubt.</string>
 
-    <!-- Templates -->
     <string name="template_copy_name">Kopie von %1$s</string>
     <string name="template_clock">Uhr &amp; Apps</string>
     <string name="template_weather">Wetter</string>
@@ -54,7 +50,6 @@
     <string name="template_home">Smart Home</string>
     <string name="template_tiles">Kacheln</string>
 
-    <!-- Common actions -->
     <string name="action_import">Importieren</string>
     <string name="action_rename">Umbenennen</string>
     <string name="action_duplicate">Duplizieren</string>
@@ -108,7 +103,6 @@
     <string name="weather_snow_showers">Schneeschauer</string>
     <string name="weather_thunderstorm">Gewitter</string>
 
-    <!-- Template list -->
     <string name="templates_empty">Tippe auf +, um eine Vorlage zu erstellen oder eine HTML-Datei zu importieren.</string>
     <string name="templates_empty_title">Noch keine Vorlagen</string>
     <string name="template_actions">Aktionen für die Vorlage anzeigen</string>
@@ -143,7 +137,6 @@
     <string name="thumbnail_needs_permission">Berechtigung erforderlich</string>
     <string name="thumbnail_sample">Beispiel</string>
 
-    <!-- Sample data for previews -->
     <string name="sample_place">Dein Ort</string>
     <string name="sample_calendar">Privat</string>
     <string name="sample_event_birthday">Mias Geburtstag</string>
@@ -159,7 +152,6 @@
     <string name="sample_room_office">Büro</string>
     <string name="sample_music">Lieblingssongs</string>
 
-    <!-- Import -->
     <string name="import_choice_text">Wähle eine HTML-Datei auf deinem Gerät oder lade eine Vorlage von einer URL. Vorlagen führen JavaScript aus – importiere deshalb nur Vorlagen aus Quellen, denen du vertraust.</string>
     <string name="import_from_file">Datei</string>
     <string name="import_from_url">URL</string>
@@ -172,7 +164,6 @@
     <string name="import_error_network">Die Vorlage konnte nicht geladen werden: %1$s</string>
     <string name="import_error_file">Die Datei konnte nicht gelesen werden.</string>
 
-    <!-- Editor -->
     <string name="editor_unsaved">Deine Änderungen an der Vorlage sind noch nicht gespeichert.</string>
     <string name="editor_unsaved_short">Nicht gespeichert</string>
     <string name="editor_saved_short">Gespeichert</string>
@@ -275,7 +266,6 @@
     <string name="problem_ha_target">Ziele wie entity_id oder area_id müssen IDs sein (light.kitchen), angegeben als String oder Liste von Strings; „all“ muss allein stehen</string>
     <string name="problem_too_large">Die Attribute der Aktion sind zu lang (Obergrenze in Byte: %1$d)</string>
 
-    <!-- Permissions of templates -->
     <string name="permission_title">Berechtigung erforderlich</string>
     <string name="permission_item">• %1$s</string>
     <string name="permission_home_assistant">Daten und Bilder aus Home Assistant lesen</string>
@@ -308,7 +298,6 @@
     <string name="ha_target_all">alle</string>
     <string name="ha_confirm_run">Ausführen</string>
 
-    <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
     <string name="settings_section_weather">Wetter</string>
     <string name="settings_section_updates">Widgets</string>
@@ -325,7 +314,6 @@
     <string name="settings_battery_optimized">An, kann Aktualisierungen verzögern</string>
     <string name="settings_battery_exempt">Aus</string>
 
-    <!-- Privacy -->
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_no_tracking">Ginko enthält keine Werbung und keine Dienste für Analyse, Tracking oder Absturzberichte.</string>
     <string name="privacy_no_account">Die App braucht kein Konto und schickt keine Daten an den Entwickler.</string>
@@ -338,11 +326,9 @@
     <string name="privacy_local_http">Über unverschlüsseltes http verbindet sich die App nur in deinem lokalen Netzwerk mit Home Assistant.</string>
     <string name="privacy_backup">Ins Cloud-Backup von Android kommen nur deine Vorlagen und ihre Zuordnung zu den Widgets, und das nur, wenn es Ende-zu-Ende-verschlüsselt ist.</string>
 
-    <!-- Live updates -->
     <string name="live_updates_channel">Live-Updates</string>
     <string name="live_updates_notification">Widgets werden aktualisiert</string>
 
-    <!-- Home Assistant -->
     <string name="ha_error_unreachable">Home Assistant ist nicht erreichbar: %1$s</string>
     <string name="ha_error_local_network">Kein Zugriff auf das lokale Netzwerk. Erlaube „Geräte in der Nähe“ in den App-Berechtigungen von Ginko.</string>
     <string name="ha_error_unauthorized">Das Token für Home Assistant ist ungültig oder abgelaufen.</string>

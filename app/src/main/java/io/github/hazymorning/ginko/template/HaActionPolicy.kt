@@ -1,7 +1,6 @@
 package io.github.hazymorning.ginko.template
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
+import io.github.hazymorning.ginko.data.jsonObjectOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -38,7 +37,6 @@ object HaActionPolicy {
     private const val PREFIX = "ha-action:"
     private const val TARGETS = '@'
     private const val DATA = '#'
-    private val ENTITY_ID = Regex("""[a-z0-9_]+\.[a-z0-9_]+""")
 
     private val ANY = JsonPrimitive("*")
     private val JSON_NUMBER = Regex("""-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?""")
@@ -54,7 +52,7 @@ object HaActionPolicy {
         val entities: List<String>,
         val data: String?,
         val anyValue: AnyValue? = null,
-    )
+    ) : TemplatePermissions.Kind
 
     data class Inspected(val deviceClass: String, val members: List<String>)
 
@@ -136,13 +134,7 @@ object HaActionPolicy {
     fun approvalOf(key: String): Approval? {
         if (!key.startsWith(PREFIX)) return null
         val call = key.removePrefix(PREFIX).substringBefore(DATA)
-        val restText = key.substringAfter(DATA, "").ifEmpty { null }
-        val rest =
-            try {
-                restText?.let { Json.parseToJsonElement(it) as? JsonObject ?: return null } ?: JsonObject(emptyMap())
-            } catch (_: SerializationException) {
-                return null
-            }
+        val rest = jsonObjectOrNull(key.substringAfter(DATA, "{}")) ?: return null
         val service = call.substringBefore(TARGETS)
         val entities = call.substringAfter(TARGETS, "")
         val data = JsonObject(rest + ("entity_id" to JsonPrimitive(entities)))
@@ -166,7 +158,7 @@ object HaActionPolicy {
 
     /** Also ids in keys and inside text; HA strips what surrounds an id. */
     private fun mentioned(data: JsonObject): Set<String> = buildSet {
-        fun addIds(text: String) = ENTITY_ID.findAll(text.lowercase()).mapTo(this) { it.value }
+        fun addIds(text: String) = HA_NAME.findAll(text.lowercase()).mapTo(this) { it.value }
         fun visit(element: JsonElement) {
             when (element) {
                 is JsonObject -> element.forEach { (name, value) ->

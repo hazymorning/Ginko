@@ -1,10 +1,15 @@
 package io.github.hazymorning.ginko.render
 
 import android.graphics.Bitmap
+import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.sources.WidgetData
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-data class WidgetSize(val widthDp: Float, val heightDp: Float)
+@Serializable
+data class WidgetSize(val widthDp: Float, val heightDp: Float) {
+    val area: Float get() = widthDp * heightDp
+}
 
 data class RenderPermissions(
     val internetHosts: Set<String> = emptySet(),
@@ -14,20 +19,18 @@ data class RenderPermissions(
 )
 
 data class RenderRequest(
-    val html: String,
+    val document: HaDocument,
     val size: WidgetSize,
     val dark: Boolean,
     val async: Boolean,
     val permissions: RenderPermissions = RenderPermissions(),
-    val inspect: Boolean = false,
     val data: WidgetData = WidgetData.NONE,
-    val homeAssistant: Boolean = false,
+    val inspect: Boolean = false,
 )
 
 sealed interface RenderResult {
     val messages: List<PageMessage>
 
-    /** Missing permissions, as TemplatePermissions keys. */
     val blocked: Set<String>
 
     data class Success(
@@ -36,7 +39,6 @@ sealed interface RenderResult {
         override val messages: List<PageMessage>,
         override val blocked: Set<String> = emptySet(),
         val nodes: List<SourceNode> = emptyList(),
-        /** Sides at which visible text is cut off; checked only with [RenderRequest.inspect]. */
         val cut: Set<Side> = emptySet(),
     ) : RenderResult
 
@@ -59,21 +61,28 @@ sealed interface RenderError {
     data class WebViewUnavailable(val detail: String) : RenderError
 }
 
-enum class Side { LEFT, TOP, RIGHT, BOTTOM }
+@Serializable
+enum class Side {
+    @SerialName("left")
+    LEFT,
 
-data class PageMessage(val level: Level, val text: String, val source: String, val line: Int) {
+    @SerialName("top")
+    TOP,
+
+    @SerialName("right")
+    RIGHT,
+
+    @SerialName("bottom")
+    BOTTOM,
+}
+
+data class PageMessage(val level: Level, val text: String, val line: Int) {
     enum class Level { LOG, WARNING, ERROR }
 }
 
 data class ActionElement(val bounds: PxRect, val label: String?, val data: Map<String, String>)
 
-data class SourceNode(
-    /** Index into `SourceElements.Annotated.tags`. */
-    val source: Int,
-    val parent: Int?,
-    val bounds: PxRect,
-    val inline: Boolean,
-)
+data class SourceNode(val tagIndex: Int, val parentTagIndex: Int?, val bounds: PxRect, val inline: Boolean)
 
 data class PxRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width: Int get() = right - left
@@ -93,7 +102,7 @@ internal data class ReadyReport(
     val blocked: List<String> = emptyList(),
     val nodes: List<MeasuredNode> = emptyList(),
     val viewport: MeasuredViewport = MeasuredViewport(),
-    val cut: List<String> = emptyList(),
+    val cut: Set<Side> = emptySet(),
 )
 
 @Serializable
@@ -101,8 +110,8 @@ internal data class MeasuredViewport(val width: Float = 0f, val height: Float = 
 
 @Serializable
 internal data class MeasuredNode(
-    val source: Int,
-    val parent: Int = -1,
+    val tagIndex: Int,
+    val parentTagIndex: Int?,
     val x: Float,
     val y: Float,
     val width: Float,
