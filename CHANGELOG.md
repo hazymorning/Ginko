@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.0] - 2026-12-27
+
+### New
+
+- **Design** in the editor changes colors, corners, spacing and tap actions without code.
+- **Code** in the editor has the whole screen for itself, with search and replace.
+- **Insert** adds values and buttons from a list, like the time, the weather or your next event.
+- **Bluetooth devices** and their battery levels, for templates you allow to see them.
+- **Charging, storage, connection and ringer mode** for your templates.
+- **Earlier versions** of each template to go back to.
+
+### Better
+
+- **Tap actions** you choose now count in every built-in widget.
+- **Weather** refreshes with a tap instead of opening a web search.
+- **Next up** shows when an event starts, as a countdown had to be redrawn every minute.
+- **Clock & Apps** no longer comes with the app. The ones you have keep working.
+
+### Fixed
+
+- **Template names** are readable in the dark theme.
+- **Script errors** name the right line of the template.
+- **Home Assistant images** no longer stay away until the app restarts.
+- **Templates** can no longer read each other's cookies.
+
 ## [0.4.0] - 2026-12-21
 
 ### New
