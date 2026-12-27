@@ -32,6 +32,11 @@ body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
   font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .badge svg { width: 64%; height: 64%; fill: currentColor; }
+/* What the editor puts in stands on the wallpaper. */
+body > div:not(.tile) {
+  place-self: center; font-size: 13px; text-align: center;
+  color: var(--sys-on-wallpaper); text-shadow: 0 1px 3px var(--sys-wallpaper-shadow);
+}
 </style>
 </head>
 <body>
@@ -45,7 +50,7 @@ body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 <div class="tile" id="notes" data-action="app:com.google.android.keep" aria-label="Notes">
   <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M634-780v332l77 68q5 5 7 10.6 2 5.59 2 11.56v17.16q0 12.68-8.62 21.18-8.63 8.5-21.38 8.5H510v236q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q450-62.25 450-75v-236H270q-12.75 0-21.37-8.58-8.63-8.59-8.63-21.28v-17.17q0-5.97 2-11.47 2-5.5 7-10.5l71-68v-332h-20q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h354q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-20Z"/></svg>
 </div>
-<div class="tile" id="weather" data-action="url:ginko://settings/location" aria-label="Weather">
+<div class="tile" id="weather" data-action="refresh" aria-label="Weather">
   <svg viewBox="0 -960 960 960" aria-hidden="true"><path id="sky" d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z"/></svg>
   <span class="badge"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z"/></svg></span>
 </div>
@@ -57,9 +62,9 @@ body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
 <script>
 const TEXTS = {
   en: { clock: 'Clock', calendar: (day) => `Calendar, today the ${day}.`, notes: 'Notes', open: (n) => `Notes, ${n} open`,
-    weather: (what) => `Weather: ${what}`, setLocation: 'Set the location for the weather', search: 'weather' },
+    weather: 'Weather', setLocation: 'Set the location for the weather' },
   de: { clock: 'Uhr', calendar: (day) => `Kalender, heute der ${day}.`, notes: 'Notizen', open: (n) => `Notizen, ${n} offen`,
-    weather: (what) => `Wetter: ${what}`, setLocation: 'Ort für das Wetter wählen', search: 'wetter' },
+    weather: 'Wetter', setLocation: 'Ort für das Wetter wählen' },
 };
 const T = TEXTS[widget.locale.split('-')[0]] || TEXTS.en;
 document.documentElement.lang = widget.locale;
@@ -77,10 +82,12 @@ Object.assign(document.body.style, {
 
 $('clock').setAttribute('aria-label', T.clock);
 
-if ($('calendar')) {
+const calendar = $('calendar');
+if (calendar) {
   $('day').textContent = now.getDate();
-  $('calendar').dataset.action += now.getTime();
-  $('calendar').setAttribute('aria-label', T.calendar(now.getDate()));
+  // The calendar app wants a time in its address. Another action chosen in the editor stays as it is.
+  if (calendar.dataset.action === 'url:content://com.android.calendar/time/') calendar.dataset.action += now.getTime();
+  calendar.setAttribute('aria-label', T.calendar(now.getDate()));
 }
 
 let notes = 0;
@@ -118,15 +125,17 @@ const SKY = {
   rain: ['rainy'], 'heavy-rain': ['rainy_heavy'], 'freezing-rain': ['weather_mix'], showers: ['rainy'], snow: ['weather_snowy'],
   'heavy-snow': ['snowing_heavy'], 'snow-showers': ['weather_snowy'], thunderstorm: ['thunderstorm'],
 };
-if (widget.weather && $('weather')) {
-  const { current, place } = widget.weather;
-  const [byDay, byNight = byDay] = SKY[current.condition] || ['cloud'];
-  $('sky').setAttribute('d', SKY_ICONS[current.isDay ? byDay : byNight]);
-  $('weather').dataset.action = 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${place}`);
-  $('weather').setAttribute('aria-label', T.weather(current.label));
-} else if ($('weather')) {
-  $('weather').classList.add('none');
-  $('weather').setAttribute('aria-label', T.setLocation);
+const weather = $('weather');
+if (weather) {
+  const current = widget.weather?.current;
+  const [byDay, byNight = byDay] = SKY[current?.condition] || ['cloud'];
+  $('sky').setAttribute('d', SKY_ICONS[current?.isDay ? byDay : byNight]);
+  weather.classList.toggle('none', !current);
+  weather.setAttribute('aria-label', current ? `${T.weather}: ${current.label}` : T.weather);
+  if (!widget.location && weather.dataset.action === 'refresh') {
+    weather.dataset.action = 'url:ginko://settings/location';
+    weather.setAttribute('aria-label', T.setLocation);
+  }
 }
 </script>
 </body>

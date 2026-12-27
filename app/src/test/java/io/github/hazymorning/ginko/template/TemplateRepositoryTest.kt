@@ -51,9 +51,76 @@ class TemplateRepositoryTest {
     }
 
     @Test
+    fun `saving keeps what it replaces`() = runBlocking {
+        val template = templates.create("Mine", "<p>1</p>")
+        templates.save(template.id, "<p>1</p>")
+        assertThat(templates.versions(template.id).map { it.source }).containsExactly("<p>1</p>")
+
+        val firstSaved = templates.info(template.id)?.updatedAt
+        templates.save(template.id, "<p>2</p>")
+        val (current, earlier) = templates.versions(template.id)
+        assertThat(current.source).isEqualTo("<p>2</p>")
+        assertThat(current.savedAt).isEqualTo(templates.info(template.id)?.updatedAt)
+        assertThat(earlier).isEqualTo(TemplateVersion(firstSaved!!, "<p>1</p>"))
+    }
+
+    @Test
+    fun `an update keeps the edited code`() = runBlocking {
+        val changed = oldTiles + "<p>mine</p>"
+        val copy = templates.create("Kacheln", changed)
+        templates.updateToBuiltIn(copy.id, BuiltInTemplate.TILES)
+        assertThat(templates.versions(copy.id).map { it.source }).containsExactly(tiles, changed).inOrder()
+    }
+
+    @Test
+    fun `a deleted template takes its versions along at the next start`() = runBlocking {
+        val template = templates.create("Mine", "<p>1</p>")
+        templates.save(template.id, "<p>2</p>")
+        val info = templates.info(template.id)!!
+        templates.delete(template.id)
+        assertThat(templates.versions(template.id)).isEmpty()
+
+        // Undo brings them back, a start of the app in between does not.
+        templates.restore(info, "<p>2</p>")
+        assertThat(templates.versions(template.id)).hasSize(2)
+        templates.delete(template.id)
+        templates.prepare()
+        templates.restore(info, "<p>2</p>")
+        assertThat(templates.versions(template.id)).hasSize(1)
+    }
+
+    @Test
+    fun `a template reset to the original gets updates again`() = runBlocking {
+        val template = templates.createFromBuiltIn(BuiltInTemplate.TILES)
+        assertThat(templates.original(template.id)).isEqualTo(tiles)
+        val edited = tiles + "<p>mine</p>"
+        templates.save(template.id, edited)
+        assertThat(templates.original(template.id)).isEqualTo(tiles)
+
+        // Made from an earlier version that the app has replaced since.
+        val old = templates.create("Kacheln", oldTiles)
+        templates.save(old.id, templates.original(old.id)!!)
+        assertThat(templates.info(old.id)?.builtIn).isEqualTo(BuiltInTemplate.TILES.assetPath)
+        assertThat(templates.info(old.id)?.builtInHash).isEqualTo(sha256(tiles))
+
+        assertThat(templates.original(templates.create("Mine", "<p>1</p>").id)).isNull()
+    }
+
+    @Test
     fun `a template of the user's own has no newer version`() = runBlocking {
         val own = templates.create("Mine", """<div id="status">Hello</div>""")
         assertThat(templates.newerBuiltIn(own)).isNull()
+    }
+
+    @Test
+    fun `a copy of a built-in that the app no longer has stays as it is`() = runBlocking {
+        val clock = "<p>12:00</p>"
+        val copy = templates.create("Clock", clock)
+        templates.restore(copy.copy(builtIn = "templates/clock.html", builtInHash = sha256(clock)), clock)
+        assertThat(templates.prepare()).doesNotContain(copy.id)
+        assertThat(templates.source(copy.id)).isEqualTo(clock)
+        assertThat(templates.newerBuiltIn(templates.info(copy.id)!!)).isNull()
+        assertThat(templates.original(copy.id)).isNull()
     }
 
     @Test

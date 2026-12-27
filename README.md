@@ -23,11 +23,14 @@ Ginko lets you turn HTML, CSS, and JavaScript into home screen widgets. Since a 
 <br>
 
 - Editor with a live preview at the sizes your widgets really have, and a warning when text gets cut off
+- Code view with syntax colors, search and replace, and errors that lead you to the line
+- Colors, corners, and spacing to change without code, and a list of values and buttons to insert, like the time, the weather, or your next event
 - Tap something in the preview to choose what it does on your home screen, like opening an app, a link, or a phone number, or running a Home Assistant action
 - Weather for a place you pick, your next events, battery, and alarm
 - Colors from your wallpaper and dark mode
 - Home Assistant: finds your server on your network, signs in with your account, and shows live states
 - Import templates from a file or a link, and share your own
+- Earlier versions of each template to go back to
 - Sample data in the template list until weather, calendar, or Home Assistant are set up
 - English and German
 
@@ -47,7 +50,7 @@ The date and weather widgets in the picture:
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="widget-refresh" content="60">
+<meta name="widget-refresh" content="900">
 <meta name="widget-async">
 <style>
 :root {
@@ -695,7 +698,6 @@ function corner(el, svg, right, top) {
   Object.assign(art.style, { left: right - (b.x + b.width) * k + 'px', top: top - (b.y + 960) * k + 'px' });
 }
 
-const forecast = () => 'url:https://www.google.com/search?q=' + encodeURIComponent(`wetter ${widget.weather.place}`);
 // The coming 24 hours; a cached forecast can start hours ago.
 const HOURS = (widget.weather?.hourly || []).map((h) => ({ t: new Date(h.time), temp: h.temperature }))
   .filter((h) => Number.isFinite(h.temp) && h.t > NOW - 3600e3).slice(0, 24);
@@ -769,7 +771,7 @@ function weather(rect, opt) {
   }
   const cur = w.current, day = today();
   const range = day && `${deg(day.max)} / ${deg(day.min)}`;
-  act(el, forecast(), join('Wetter', cur.label, deg(cur.temperature), day && `heute bis ${deg(day.max)}, nachts ${deg(day.min)}`));
+  act(el, 'refresh', join('Wetter', cur.label, deg(cur.temperature), day && `heute bis ${deg(day.max)}, nachts ${deg(day.min)}`));
   if (rect.cols < 2) {
     text(el, deg(cur.temperature), 'value', rect.w / 2, (rect.h + FIG * 22) / 2, 'center');
     return;
@@ -812,7 +814,7 @@ function column(el, rect, i, html) {
 function days(rect) {
   const list = AHEAD.slice(0, rect.cols);
   if (!list.length) return;
-  const el = tile(rect, 'fog strip', forecast(),
+  const el = tile(rect, 'fog strip', 'refresh',
     join('Wetter', ...list.map((d) => [WEEKDAYS[d.day.getDay()], d.label, deg(d.max)].filter(Boolean).join(' '))));
   list.forEach((d, i) => column(el, rect, i, `<span class="name dim">${DAYS[d.day.getDay()]}</span>` +
     `${skyArt(d.condition, true, 22)}<span class="hi">${deg(d.max)}</span>`));

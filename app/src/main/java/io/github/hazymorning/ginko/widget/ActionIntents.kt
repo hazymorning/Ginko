@@ -42,7 +42,7 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
                     openWithOtherApp(view, Hint.NO_APP_FOR_LINK, action.uri)
                 }
 
-            is WidgetAction.SendIntent -> openWithOtherApp(intentOf(action), Hint.NO_APP_FOR_INTENT, action.action)
+            is WidgetAction.SendIntent -> openWithOtherApp(action.toIntent(), Hint.NO_APP_FOR_INTENT, action.action)
 
             WidgetAction.Refresh -> broadcast(identifier, ActionReceiver.refresh(context, widgetId))
 
@@ -87,16 +87,6 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
         return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
     }
 
-    private fun intentOf(action: WidgetAction.SendIntent): Intent {
-        val intent = Intent(action.action).putExtras(action.extras)
-        action.data?.let { intent.data = it.toUri() }
-        action.packageName?.let { packageName ->
-            intent.setPackage(packageName)
-            action.className?.let { intent.setClassName(packageName, it) }
-        }
-        return intent
-    }
-
     enum class HaRoute { NOT_CONFIGURED, DIRECT, CONFIRM }
 
     internal companion object {
@@ -116,6 +106,16 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
             else -> null
         }
     }
+}
+
+internal fun WidgetAction.SendIntent.toIntent(): Intent {
+    val intent = Intent(action).putExtras(extras)
+    data?.let { intent.data = it.toUri() }
+    if (packageName != null) {
+        intent.setPackage(packageName)
+        className?.let { intent.setClassName(packageName, it) }
+    }
+    return intent
 }
 
 internal fun Intent.putExtras(extras: Map<String, Serializable?>): Intent = apply {

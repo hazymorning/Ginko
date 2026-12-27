@@ -85,7 +85,6 @@ appassets.androidplatform.net  # WebViewAssetLoader origin, never on the network
 github.com                     # Home Assistant client id, font license; never loaded
 example.com                    # default-browser probe, never loaded
 homeassistant.local            # settings placeholder
-www.google.com                 # weather widget tap: forecast web search
 schemas.android.com            # XML namespace
 www.apache.org                 # library licenses
 openfontlicense.org            # font license

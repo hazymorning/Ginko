@@ -74,8 +74,9 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 
 | Location in app storage | Contents | Backup |
 |---|---|---|
-| `files/datastore/settings.json` | Live updates on or off; looking for updates at start on or off; Home Assistant: URL, encrypted token, account name; weather location (name, coordinates, region) | never |
+| `files/datastore/settings.json` | Live updates on or off; looking for updates at start on or off; the view the editor was last in; Home Assistant: URL, encrypted token, account name; weather location (name, coordinates, region) | never |
 | `files/templates/*.html` | Template sources | cloud backup, only end-to-end encrypted; device transfer |
+| `files/versions/<template id>/` | Up to ten earlier versions of each template's source, for "Earlier versions" in the editor | never; versions of a deleted template are deleted at the next start of the app |
 | `files/datastore/templates.json` | Names, source URLs, modification times and permissions of the templates | like the templates |
 | `files/datastore/widgets.json` | Which widget shows which template, checksum of the last render inputs | like the templates |
 | `files/weather.json` | Last forecast with its location, used for at most 24 hours | never |
@@ -128,7 +129,7 @@ The other 12 components are not exported, among them `ActionReceiver`, `UpdateRe
 
 - All PendingIntents of tap areas are immutable (`FLAG_IMMUTABLE`) and unique per widget and area. Only the callback of "Add to home screen" is mutable, because the launcher fills in the new widget's ID; it goes explicitly to the non-exported `ActionReceiver`, which only binds widgets of this app that do not have a template yet.
 - `url:` and `intent` only start activities of other apps; if they lead to Ginko itself, the tap only shows a hint.
-- A tap on the built-in Weather widget, or on the weather tile of the Tiles widget, opens a web search for the weather at its place (`www.google.com`) in the browser; a tap on an outdated forecast in the Weather widget loads it again instead. The app itself sends nothing to Google.
+- The built-in templates open no web pages. A tap on the Weather widget, or on the weather tile of the Tiles widget, refreshes it, or opens the location setting while no location is set, unless you choose another action in the editor.
 - The app turns `ginko://` links into explicit intents; no intent filter declares the scheme.
 - `ha:` actions ask for confirmation before they run, unless the template has been allowed exactly this call: action, entities and data (only for `climate.set_temperature` and `cover.set_cover_position`, any number as temperature or position). The permission is checked again at the tap. Only actions on individually named entities of their own domain can be allowed, and `all` only for lights and similar entities that open nothing; cross-domain actions, integration actions and actions on devices, areas, floors or labels always ask.
 - Locks, alarm panels, valves, groups and covers that are not blinds or similar ask on every tap and cannot be allowed, even if they only appear in the data or are members of a scene or cover group. The app looks up covers and scenes in Home Assistant right before running the call (at most twelve; with more, the call counts as security-relevant). If Home Assistant cannot be reached at that point, a direct tap does not run, and the permission stays. Targets that Home Assistant could read differently from the app (such as a JSON object as `entity_id`) make an action invalid.

@@ -7,8 +7,8 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 - **1 CSS pixel = 1 dp.** The viewport is exactly the size of the widget, so a widget of 250 × 110 dp is a page of 250 × 110 px. `<meta name="viewport">` is ignored, and the system font size has no effect. For size decisions in JavaScript, read `widget.width` and `widget.height` (the size in dp, always set when scripts run); in pure CSS, use media queries or container queries.
 - **The background is transparent.** Without a background of its own, the widget shows the home screen wallpaper; the built-in templates are made this way. For a card, give an element a `background` and a `border-radius`. Rounded corners on the `body` are kept: the app prevents the browser from extending the background of the `body` to the whole area.
 - **Browser defaults apply.** The `body` has the usual 8 px margin; the built-in templates set `html, body { margin: 0; height: 100%; }`.
-- **Sizes in the editor:** the preview opens at the size of the widget the editor was opened for, else of the smallest widget with this template, else of a new widget (2 × 2 cells). Below it, you can pick other sizes in cells: those of Ginko's widgets on the home screen, one for each number of cells, and common ones. Once the widgets have shown the grid in landscape, the same sizes are there in landscape too.
-- **Text that does not fit:** if text runs past the edge of the widget, or of an element that clips it, the editor warns below the preview and names the size and the sides. Text shortened on purpose does not count: an ellipsis (`text-overflow: ellipsis` on the element that holds the text), a line clamp (`display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden`), lines that a clipping element hides whole while it shows others (a list that shows as many items as fit), text that fades out under a `mask-image`, and text placed far outside the widget or in a box too small to show anything, such as a label for screen readers.
+- **Sizes in the editor:** the preview opens at the size of the widget the editor was opened for, else of the smallest widget with this template, else of a new widget (2 × 2 cells). In "Design", you can pick other sizes in cells: those of Ginko's widgets on the home screen, one for each number of cells, and common ones. Once the widgets have shown the grid in landscape, the same sizes are there in landscape too.
+- **Text that does not fit:** if text runs past the edge of the widget, or of an element that clips it, the editor warns and names the size and the sides. Text shortened on purpose does not count: an ellipsis (`text-overflow: ellipsis` on the element that holds the text), a line clamp (`display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden`), lines that a clipping element hides whole while it shows others (a list that shows as many items as fit), text that fades out under a `mask-image`, and text placed far outside the widget or in a box too small to show anything, such as a label for screen readers.
 - **System colors** are available as CSS variables, computed from the device's dynamic colors (Material You), with the same roles as in the app:
   `--sys-primary`, `--sys-on-primary`, `--sys-primary-container`, `--sys-on-primary-container`, the same four for `secondary` and `tertiary`, `--sys-error`, `--sys-on-error`, `--sys-surface`, `--sys-on-surface`, `--sys-surface-variant`, `--sys-on-surface-variant`, `--sys-surface-container-lowest`, `--sys-surface-container-low`, `--sys-surface-container`, `--sys-surface-container-high`, `--sys-surface-container-highest`, `--sys-outline`, `--sys-outline-variant`.
   When the wallpaper or the theme changes, the app renders the widgets again.
@@ -46,6 +46,27 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
     new Date(widget.now).toLocaleTimeString(widget.locale, { hour: '2-digit', minute: '2-digit' });
 </script>
 ```
+
+### Without JavaScript: `data-widget-value`
+
+An element with `data-widget-value` shows a value, in the language and the formats of the device:
+
+```html
+<div data-widget-value="time">00:00</div>
+<p>Battery: <b data-widget-value="battery"></b></p>
+<p data-widget-value="event">No events</p>
+```
+
+| `data-widget-value` | Shows, for example |
+|---|---|
+| `time` | `14:05` |
+| `date` | `Sun, December 27` |
+| `battery` | `80%` |
+| `alarm` | The next alarm: `06:30`, on another day `Mon, 06:30` |
+| `weather` | `4°, Partly cloudy`; `weather.temperature` and `weather.condition` show one of the two |
+| `event` | The next event: `Dentist, 08:30`, on another day `Dentist, Mon, 08:30`; `event.title` and `event.time` show one of the two |
+
+The value replaces everything the element has in it, before the template's scripts run. As long as there is none (no alarm set, no weather yet), the element keeps what the template has there. The next event is the next one to start, else one that has started, else one that lasts all day. The `weather` values need the same permission as `widget.weather`, the `event` values the same as `widget.events`. The attribute must be in the source literally, not set by a script or by Jinja; the editor warns about values the app does not know.
 
 ### The home screen grid: `widget.grid`
 
@@ -85,15 +106,15 @@ The events of the visible calendars from now until 7 days from now that have not
 
 All-day events have dates instead of times (the end is exclusive). A tap on `url:content://com.android.calendar/events/<id>` opens the event, `url:content://com.android.calendar/time/<milliseconds>` the calendar at that time.
 
-Templates that use `widget.location`, `widget.weather` or `widget.events` are updated regularly, like clocks, but only redrawn when their data has changed. The app reads from the source which data a template uses, so these names must appear in it literally (`widget.weather`, not `const { weather } = widget`).
+Templates that use `widget.location`, `widget.weather`, `widget.events` or a `data-widget-value` are updated regularly, like clocks, but only redrawn when their data has changed. The app reads from the source which data a template uses, so these names must appear in it literally (`widget.weather`, not `const { weather } = widget`).
 
 In the template list, a template gets made-up data while no location is chosen ("Your place" with a forecast) or the calendar is not allowed (a few events this week), and its card is marked "Sample". Widgets on the home screen never get it: they get `null` and show how to set things up.
 
 ## Actions: `data-action`
 
-Elements with `data-action` become tappable. The tap area has exactly the size of the element (`getBoundingClientRect`). `aria-label` becomes the description for accessibility services. A widget has at most 24 tap areas; the editor shows a warning for any further elements.
+Elements with `data-action` become tappable. The tap area has exactly the size of the element (`getBoundingClientRect`). `aria-label` becomes the description for accessibility services, and the name of the tap area in the editor. A widget has at most 24 tap areas; the editor shows a warning for any further elements.
 
-**Without code:** in the editor, tap an area of the preview (or a row in the list of tap areas) and choose what it should do: open an app, a link, a phone number or an email address, Home Assistant (switch or display only, see [Home Assistant](#home-assistant-optional)), refresh the widget, or send an intent. The app writes the matching attributes into the element's start tag; "Undo" takes this back, and saving works as usual. A tap on an element without an action (such as an icon in a tile) selects the smallest element at that spot, "Select a larger area" the one around it. Elements whose tag contains Jinja, or that only a script creates, are changed in the code.
+**Without code:** in "Design" in the editor, tap an area of the preview (or a row in the list "When tapped") and choose what it should do: open an app, a link, a phone number or an email address, Home Assistant (switch or display only, see [Home Assistant](#home-assistant-optional)), refresh the widget, or send an intent. The app writes the matching attributes into the element's start tag; "Undo" takes this back, and saving works as usual. A tap on an element without an action (such as an icon in a tile) selects the smallest element at that spot, "Select a larger area" the one around it. Elements whose tag contains Jinja, or that only a script creates, are changed in the code. So write an action into the tag where you can: one that a script sets there overrides what is picked in the editor. "Insert" adds a value (see [`data-widget-value`](#without-javascript-data-widget-value)) or a button: in "Code" at the cursor, else at the end of the element that fills the widget.
 
 | `data-action` | Effect |
 |---|---|
@@ -134,6 +155,27 @@ Elements with `data-action` become tappable. The tap area has exactly the size o
 `app:`, `url:` and `intent` are resolved at render time. If that is not possible (app not installed, no default app, no app for the link, Home Assistant not set up), a tap shows a short hint and the widget is rendered again, so that an app installed in the meantime works on the next tap.
 
 `url:` and `intent` only start activities of other apps. If a link or intent leads to Ginko itself (such as `data-intent-package="io.github.hazymorning.ginko"`), a tap only shows a hint: the tap acts on behalf of the app and could otherwise also open its internal screens with extras of the template's choosing, for example the confirmation before a Home Assistant action. A template reaches the app's screens through the `ginko://` links, and the app itself through `app:io.github.hazymorning.ginko`.
+
+## Colors and sizes to change without code
+
+"Design" in the editor lists the colors and sizes that a template keeps in CSS variables: those its `:root` rules define and the template uses with `var()`, as far as they are colors or lengths.
+
+```css
+:root {
+  --background: var(--sys-surface-container-high);
+  --text: var(--sys-on-surface);
+  --radius: 24px;
+  --pad: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --background: #202124; }
+}
+```
+
+- **Names:** common ones get a label in the app's language: `--background` (also `--bg`, `--panel`, `--card`, `--surface`), `--text` (`--ink`, `--foreground`, `--fg`), `--accent`, `--control` (`--button`), `--tile`, `--symbol` (`--icon`), `--muted`, `--line`, `--border`, and the sizes `--radius`, `--pad`, `--gap`, `--title`, `--body` and `--label`. Any other variable goes by its own name: `--card-width` appears as "Card width".
+- **Text on a color:** `--on-accent` is the color of what stands on `--accent`. If a new background makes such a color or the text hard to read, the app replaces it with a readable one, unless you chose it yourself.
+- **Light and dark:** a system color applies to both themes as long as they share the variable. A color of your own applies only to the theme shown; for that, the app adds a `:root` rule in `@media (prefers-color-scheme: …)`.
+- **Left to the code:** variables that Home Assistant fills in, and sizes that something else in the template decides at the size shown, such as a media query.
 
 ## Meta tags
 
@@ -211,15 +253,18 @@ Because of autoescape, the JSON arrives HTML-escaped; inside `<template>` the HT
 
 ## Built-in templates
 
-The app comes with five templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each picks a layout from `widget.width` and `widget.height`: below 110, 220 or 300 dp wide counts as 1, 2 or 3 columns, below 100 (Next up: 120), 230 or 300 dp high as 1, 2 or 3 rows. They use the system's corner radius, 16 dp margins around text and 12 dp around tiles and buttons, the Material 3 type scale and Material Symbols, and come in English and German.
+The app comes with four templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each picks a layout from `widget.width` and `widget.height`: below 110, 220 or 300 dp wide counts as 1, 2 or 3 columns, below 100 (Next up: 120), 230 or 300 dp high as 1, 2 or 3 rows. They use the system's corner radius, 16 dp margins around text and 12 dp around tiles and buttons, the Material 3 type scale and Material Symbols, and come in English and German.
 
-- **Clock & Apps** (`clock.html`): time, date, next alarm, battery and up to four app buttons (`app:@phone`, `@messages`, `@camera`, `@browser`). The time opens the clock app, the date the calendar. With Home Assistant, a room temperature.
-- **Weather** (`weather.html`): temperature, sky and high and low, the next hours at 2 × 2, a chart of the next 12 to 24 hours from 4 × 1, and the next days in tall sizes. A tap opens the forecast.
-- **Next up** (`next.html`): the next event with a countdown and the ones after it, from 3 × 3 a timeline of the next 12 hours and from 4 × 4 the week. The "+" button creates an event.
-- **Smart Home** (`home.html`, Home Assistant optional): finds rooms, lights, temperatures, windows, doors and speakers on its own. Shows the climate inside, which rooms have lights on, what is open and what is playing; a room tile switches that room's lights. The buttons at the bottom can be given an entity in the editor. Shows a sample flat until Home Assistant is connected.
+- **Weather** (`weather.html`): temperature, sky and high and low, the next hours at 2 × 2, a chart of the next 12 to 24 hours from 4 × 1, and the next days in tall sizes. A tap refreshes it.
+- **Next up** (`next.html`): the next event and the ones after it, from 3 × 3 a timeline of the next 12 hours and from 4 × 4 the week. A tap opens the event, the "+" button creates one.
+- **Smart Home** (`home.html`, Home Assistant optional): finds rooms, lights, temperatures, windows, doors and speakers on its own. Shows the climate inside, which rooms have lights on, what is open and what is playing; a room tile switches that room's lights. The buttons at the bottom can be given an entity or another action in the editor. Shows a sample flat until Home Assistant is connected.
 - **Tiles** (`tiles.html`, Home Assistant optional): app tiles that fill the cells of the home screen grid (`widget.grid`): clock, calendar, notes and weather. A to-do list set at the top of the template shows its open items on the notes tile.
 
-Unchanged copies get the new design with app updates. Edited copies stay as they are and show “New version” in the template list, where they can be updated.
+The tap actions in their code are only defaults: what you pick under "When tapped" in the editor takes their place, and the scripts leave it alone.
+
+Unchanged copies get the new design with app updates. Edited copies stay as they are and show “New version” in the template list, where they can be updated. "Reset to original" in the editor's menu brings back the design that comes with the app.
+
+What saving, updating or reloading a template replaces stays under "Earlier versions" in the editor's menu, up to ten versions for each template.
 
 ## Limits
 
@@ -232,6 +277,6 @@ Unchanged copies get the new design with app updates. Edited copies stay as they
 
 ## Security
 
-Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location and events. Below the preview, the editor shows what each tap area does.
+Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location and events. In "Design", the editor lists what each tap area does.
 
 A template is still not fully isolated: a tap can open any other app and send it any intent. So only import templates from sources you trust; imports from a URL work over https only. What the app processes overall and where data goes is described in [PRIVACY.md](PRIVACY.md).

@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.hazymorning.ginko.R
@@ -81,7 +82,7 @@ internal fun ActionDialog(
     }
 }
 
-private data class LaunchableApp(val label: String, val packageName: String)
+internal data class LaunchableApp(val label: String, val packageName: String)
 
 @Composable
 private fun AppPickerDialog(title: String, onChoose: (ActionChoice) -> Unit, onDismiss: () -> Unit) {
@@ -102,7 +103,7 @@ private fun AppPickerDialog(title: String, onChoose: (ActionChoice) -> Unit, onD
 }
 
 @Composable
-private fun AppIcon(packageName: String) {
+internal fun AppIcon(packageName: String, size: Dp = 40.dp) {
     val context = LocalContext.current
     val icon by produceState<ImageBitmap?>(null, packageName) {
         value =
@@ -117,10 +118,10 @@ private fun AppIcon(packageName: String) {
                 }
             }
     }
-    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(40.dp)) }
+    icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(size)) }
 }
 
-private suspend fun launchableApps(context: Context): List<LaunchableApp> = withContext(Dispatchers.IO) {
+internal suspend fun launchableApps(context: Context): List<LaunchableApp> = withContext(Dispatchers.IO) {
     context
         .getSystemService(LauncherApps::class.java)
         .getActivityList(null, Process.myUserHandle())
@@ -145,11 +146,18 @@ private fun LinkDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LineField(input, { input = it }, stringResource(R.string.link_input_label)) {
-                    if (uri != null && uri != input.trim()) Text(stringResource(R.string.link_input_result, uri))
+                LineField(input, { input = it }, stringResource(R.string.link_input_label), Modifier.fillMaxWidth()) {
+                    Text(
+                        if (uri == null || uri == input.trim()) {
+                            stringResource(R.string.insert_link_hint)
+                        } else {
+                            stringResource(R.string.hotspot_opens, uri)
+                        },
+                    )
                 }
-                if (askLabel) LineField(label, { label = it }, stringResource(R.string.insert_label))
-                Hint(stringResource(R.string.insert_link_hint))
+                if (askLabel) {
+                    LineField(label, { label = it }, stringResource(R.string.insert_label), Modifier.fillMaxWidth())
+                }
             }
         },
         confirmButton = {
@@ -182,17 +190,19 @@ private fun IntentDialog(
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LineField(action, { action = it }, stringResource(R.string.intent_attribute_action))
-                LineField(data, { data = it }, stringResource(R.string.intent_attribute_data))
-                LineField(packageName, { packageName = it }, stringResource(R.string.intent_attribute_package))
-                LineField(className, { className = it }, stringResource(R.string.intent_attribute_class))
+                val wide = Modifier.fillMaxWidth()
+                LineField(action, { action = it }, stringResource(R.string.intent_attribute_action), wide)
+                LineField(data, { data = it }, stringResource(R.string.intent_attribute_data), wide)
+                LineField(packageName, { packageName = it }, stringResource(R.string.intent_attribute_package), wide)
+                LineField(className, { className = it }, stringResource(R.string.intent_attribute_class), wide)
                 OutlinedTextField(
                     extras,
                     { extras = it },
+                    wide,
                     label = { Text(stringResource(R.string.intent_attribute_extras)) },
                     shape = FieldShape,
                 )
-                LineField(label, { label = it }, stringResource(R.string.insert_label))
+                LineField(label, { label = it }, stringResource(R.string.insert_label), wide)
             }
         },
         confirmButton = {

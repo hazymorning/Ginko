@@ -56,6 +56,8 @@ class TemplatePermissionsTest {
         assertThat(TemplatePermissions.requestedBy("<script>show(widget.location.name)</script>"))
             .containsExactly(TemplatePermissions.LOCATION)
         assertThat(TemplatePermissions.requestedBy(eventsSource)).containsExactly(TemplatePermissions.CALENDAR)
+        assertThat(TemplatePermissions.requestedBy("""<b data-widget-value="event"></b>"""))
+            .containsExactly(TemplatePermissions.CALENDAR)
         assertThat(weather.needsPeriodicUpdates).isTrue()
         assertThat(events.needsPeriodicUpdates).isTrue()
 

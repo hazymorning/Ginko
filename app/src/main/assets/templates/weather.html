@@ -168,7 +168,7 @@ body {
 </style>
 </head>
 <body>
-<main class="panel" data-action="refresh" aria-label="Refresh weather">
+<main class="panel" data-action="refresh" aria-label="Weather">
   <div class="content" id="content">
     <div class="now">
       <svg class="icon" id="now-icon" viewBox="0 -960 960 960" aria-hidden="true"><path/></svg>
@@ -223,16 +223,14 @@ const locale = widget.locale;
 const now = new Date(widget.now);
 const TEXTS = {
   en: {
-    refresh: 'Refresh weather', forecast: (place) => `Forecast for ${place}`, search: 'weather',
-    setLocation: 'Set location', location: 'Place', forWeather: 'for the weather', setLocationLabel: 'Set location for the weather',
+    weather: 'Weather', setLocation: 'Set location', location: 'Place', forWeather: 'for the weather', setLocationLabel: 'Set location for the weather',
     noData: 'No weather data yet', load: 'Load', loadLabel: 'Load weather', asOf: (time) => `As of ${time}`, now: 'Now',
     rain: 'Rain', snow: 'Snow', allDay: (what) => `${what} all day`,
     until: (what, time, tomorrow) => `${what} until ${time}${tomorrow ? ' tomorrow' : ''}`,
     from: (what, time, tomorrow) => `${what} from ${time}${tomorrow ? ' tomorrow' : ''}`,
   },
   de: {
-    refresh: 'Wetter aktualisieren', forecast: (place) => `Vorhersage für ${place}`, search: 'wetter',
-    setLocation: 'Ort wählen', location: 'Ort', forWeather: 'für das Wetter', setLocationLabel: 'Ort für das Wetter wählen',
+    weather: 'Wetter', setLocation: 'Ort wählen', location: 'Ort', forWeather: 'für das Wetter', setLocationLabel: 'Ort für das Wetter wählen',
     noData: 'Noch keine Wetterdaten', load: 'Laden', loadLabel: 'Wetter laden', asOf: (time) => `Stand ${time}`, now: 'Jetzt',
     rain: 'Regen', snow: 'Schnee', allDay: (what) => `Den ganzen Tag ${what}`,
     until: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}bis ${time}`,
@@ -273,6 +271,7 @@ const mode =
 content.dataset.layout = mode;
 const HOURS = { row: 13, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
 const panel = document.querySelector('.panel');
+panel.setAttribute('aria-label', T.weather);
 
 function message(icon, title, short, detail, action, label) {
   const box = make('div', 'empty'), words = make('div');
@@ -281,8 +280,8 @@ function message(icon, title, short, detail, action, label) {
   words.append(heading, more);
   box.append(words);
   content.replaceChildren(box);
-  panel.dataset.action = action;
-  panel.setAttribute('aria-label', label);
+  box.dataset.action = action;
+  box.setAttribute('aria-label', label);
   if (WC === 1) return;
   const glyph = box.firstChild;
   fonts.then(() => {
@@ -318,13 +317,12 @@ function render({ current, hourly, daily, place: placeName, updated: updatedAt }
   icon.firstElementChild.setAttribute('d', ICONS[iconOf(current.condition, current.isDay)]);
   temp.append(make('span', '', degrees(current.temperature)));
   condition.textContent = current.label;
+  panel.setAttribute('aria-label', `${T.weather}: ${degrees(current.temperature)}, ${current.label}`);
   const [today] = daily;
   if (today) range.innerHTML = `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
 
   const updated = new Date(updatedAt), age = (now - updated) / 3600000;
   const stale = age > 3;
-  panel.dataset.action = stale ? 'refresh' : 'url:https://www.google.com/search?q=' + encodeURIComponent(`${T.search} ${placeName}`);
-  panel.setAttribute('aria-label', stale ? T.refresh : T.forecast(placeName));
   const day = age > 20 ? weekday.format(updated) : '';
   const time = clock.format(updated), when = day ? `${day} ${time}` : time;
   const staleForms = [T.asOf(when), when, day || when];

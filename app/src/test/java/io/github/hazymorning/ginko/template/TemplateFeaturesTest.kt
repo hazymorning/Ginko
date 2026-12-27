@@ -93,6 +93,25 @@ class TemplateFeaturesTest {
     }
 
     @Test
+    fun `values say what a template needs`() {
+        val clock = TemplateFeatures.of("""<b data-widget-value="time"></b><i data-widget-value='battery'></i>""")
+        assertThat(clock.values).containsExactly(WidgetValue.TIME, WidgetValue.BATTERY)
+        assertThat(clock.needsPeriodicUpdates).isTrue()
+        assertThat(clock.usesLocation).isFalse()
+        assertThat(clock.usesCalendar).isFalse()
+        assertThat(TemplateFeatures.of("""<b data-widget-value="weather.temperature"></b>""").usesLocation).isTrue()
+        assertThat(TemplateFeatures.of("<b data-widget-value=event.title></b>").usesCalendar).isTrue()
+    }
+
+    @Test
+    fun `unknown values are reported, those of Home Assistant are not`() {
+        val features =
+            TemplateFeatures.of("""<b data-widget-value="tide"></b><b data-widget-value="{{ 'time' }}"></b>""")
+        assertThat(features.values).isEmpty()
+        assertThat(features.unknownValues).containsExactly("tide")
+    }
+
+    @Test
     fun `theme and home assistant markers`() {
         assertThat(TemplateFeatures.of("color: var(--sys-primary)").themed).isTrue()
         assertThat(TemplateFeatures.of("@media (prefers-color-scheme: dark) {}").themed).isTrue()

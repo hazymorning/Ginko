@@ -6,6 +6,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,7 +32,10 @@ private val LocalWallpaperShown = staticCompositionLocalOf { false }
 @Composable
 fun WallpaperScreen(content: @Composable () -> Unit) {
     val shown = wallpaperShown()
-    CompositionLocalProvider(LocalWallpaperShown provides shown) {
+    CompositionLocalProvider(
+        LocalWallpaperShown provides shown,
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -73,8 +77,9 @@ private fun wallpaperShown(): Boolean {
     return shown
 }
 
+/** The wallpaper's colors, also for sheets and dialogs, where a window would show the screen below them. */
 @Composable
-private fun Modifier.wallpaperBackdrop(shape: Shape): Modifier {
+fun Modifier.wallpaperBackdrop(shape: Shape): Modifier {
     val context = LocalContext.current
     val fallback = MaterialTheme.colorScheme.surfaceContainerHighest
     val colors by produceState<List<Color>>(emptyList()) {

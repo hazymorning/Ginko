@@ -1,47 +1,30 @@
 package io.github.hazymorning.ginko.ui.editor
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -49,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,31 +43,36 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.ginko.R
-import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
 import io.github.hazymorning.ginko.ui.common.BackButton
+import io.github.hazymorning.ginko.ui.common.CancelButton
 import io.github.hazymorning.ginko.ui.common.ConfirmDialog
+import io.github.hazymorning.ginko.ui.common.DelayedLoader
+import io.github.hazymorning.ginko.ui.common.LineField
 import io.github.hazymorning.ginko.ui.common.PermissionsSheet
+import io.github.hazymorning.ginko.ui.common.PillSwitch
+import io.github.hazymorning.ginko.ui.common.PillText
 import io.github.hazymorning.ginko.ui.common.WallpaperScreen
 import io.github.hazymorning.ginko.ui.common.copy
 import io.github.hazymorning.ginko.ui.common.offer
-import io.github.hazymorning.ginko.ui.common.permissionText
 import io.github.hazymorning.ginko.ui.common.screenBarColors
-import io.github.hazymorning.ginko.ui.common.withoutBottom
 import io.github.hazymorning.ginko.ui.theme.AppColors
 import kotlinx.coroutines.launch
+
+private enum class EditorDialog { LEAVE, PERMISSIONS, ALLOW, NOTICES, LINE, INSERT, VERSIONS }
 
 @Composable
 fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScreen: Boolean = false) {
     val snackbar = remember { SnackbarHostState() }
-    var confirmLeave by rememberSaveable { mutableStateOf(false) }
-    var permissionsOpen by rememberSaveable { mutableStateOf(false) }
+    var dialog by rememberSaveable { mutableStateOf<EditorDialog?>(null) }
     LaunchedEffect(viewModel.closeRequested) {
         if (viewModel.closeRequested) onBack()
     }
@@ -92,55 +81,64 @@ fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScr
         onPauseOrDispose {}
     }
     EditorMessages(viewModel, snackbar)
-    BackHandler(enabled = viewModel.hasChanges) { confirmLeave = true }
+    val search = viewModel.search
+    BackHandler(enabled = viewModel.hasChanges) { dialog = EditorDialog.LEAVE }
+    BackHandler(enabled = search.open, onBack = search::close)
 
+    val homeAssistantReady by viewModel.homeAssistantReady.collectAsStateWithLifecycle()
+    val entities: EntitySource? = if (homeAssistantReady) viewModel::entities else null
+    val ready = viewModel.loaded && !viewModel.missing
+    val showsCode = ready && viewModel.view == EditorView.CODE
     WallpaperScreen {
         Scaffold(
+            modifier = Modifier.imePadding(),
             containerColor = Color.Transparent,
             topBar = {
-                EditorBar(
-                    viewModel = viewModel,
-                    snackbar = snackbar,
-                    canAddToHomeScreen = canAddToHomeScreen,
-                    onBack = { if (viewModel.hasChanges) confirmLeave = true else onBack() },
-                    onOpenPermissions = { permissionsOpen = true },
-                )
+                if (search.open) {
+                    SearchBar(search, onReplacedAll = viewModel::reportReplaced)
+                } else {
+                    Column {
+                        EditorBar(
+                            viewModel = viewModel,
+                            snackbar = snackbar,
+                            canAddToHomeScreen = canAddToHomeScreen,
+                            onBack = { if (viewModel.hasChanges) dialog = EditorDialog.LEAVE else onBack() },
+                            onOpen = { dialog = it },
+                        )
+                        if (ready && !(showsCode && typing())) ViewSwitch(viewModel.view, viewModel::show)
+                    }
+                }
             },
-        ) { padding ->
-            if (viewModel.missing) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.template_missing),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            bottomBar = {
+                val keys = @Composable { CodeKeys(viewModel::type) }
+                if (ready) {
+                    EditBar(
+                        viewModel.text.undoState,
+                        onInsert = { dialog = EditorDialog.INSERT },
+                        keys = keys.takeIf { showsCode },
                     )
                 }
-            } else {
-                Workspace(viewModel, snackbar, Modifier.fillMaxSize().padding(padding.withoutBottom()).imePadding())
-            }
+            },
+            snackbarHost = { AppSnackbarHost(snackbar) },
+        ) { padding ->
+            Workspace(
+                viewModel,
+                snackbar,
+                entities,
+                onStatus = {
+                    val only = viewModel.notices.singleOrNull()?.line
+                    when {
+                        viewModel.missingPermissions.isNotEmpty() -> dialog = EditorDialog.ALLOW
+                        viewModel.widgetError == null && only != null -> viewModel.goToLine(only)
+                        else -> dialog = EditorDialog.NOTICES
+                    }
+                },
+                padding,
+            )
         }
     }
-
-    if (permissionsOpen) {
-        PermissionsSheet(
-            templateName = viewModel.name,
-            granted = viewModel.granted,
-            onRevoke = viewModel::revoke,
-            onDismiss = { permissionsOpen = false },
-        )
-    }
-    if (confirmLeave) {
-        LeaveDialog(
-            onSave = {
-                confirmLeave = false
-                viewModel.save(close = true)
-            },
-            onDiscard = {
-                confirmLeave = false
-                onBack()
-            },
-            onDismiss = { confirmLeave = false },
-        )
+    dialog?.let { open ->
+        Dialog(open, viewModel, entities, onLeave = onBack, onOpen = { dialog = it })
     }
     if (viewModel.conflict != null) {
         ConfirmDialog(
@@ -153,9 +151,75 @@ fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScr
 }
 
 @Composable
+private fun typing(): Boolean {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return typing
+}
+
+@Composable
+private fun Dialog(
+    open: EditorDialog,
+    viewModel: EditorViewModel,
+    entities: EntitySource?,
+    onLeave: () -> Unit,
+    onOpen: (EditorDialog?) -> Unit,
+) {
+    val onDismiss = { onOpen(null) }
+    when (open) {
+        EditorDialog.LEAVE ->
+            LeaveDialog(
+                onSave = {
+                    onDismiss()
+                    viewModel.save(close = true)
+                },
+                onDiscard = {
+                    onDismiss()
+                    onLeave()
+                },
+                onDismiss = onDismiss,
+            )
+
+        EditorDialog.PERMISSIONS ->
+            PermissionsSheet(
+                templateName = viewModel.name,
+                granted = viewModel.granted,
+                onRevoke = viewModel::revoke,
+                onDismiss = onDismiss,
+            )
+
+        EditorDialog.ALLOW -> AllowDialog(viewModel, onDismiss)
+
+        EditorDialog.NOTICES -> NoticesDialog(viewModel, onDismiss)
+
+        EditorDialog.LINE ->
+            LineDialog(
+                lineCount = viewModel.lineCount,
+                onGo = {
+                    onDismiss()
+                    viewModel.goToLine(it)
+                },
+                onDismiss = onDismiss,
+            )
+
+        EditorDialog.INSERT ->
+            InsertSheet(
+                values = viewModel::values,
+                entities = entities,
+                onInsert = { onOpen(if (viewModel.insert(it)) EditorDialog.ALLOW else null) },
+                onDismiss = onDismiss,
+            )
+
+        EditorDialog.VERSIONS -> VersionsSheet(viewModel, onDismiss)
+    }
+}
+
+@Composable
 private fun EditorMessages(viewModel: EditorViewModel, snackbar: SnackbarHostState) {
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
+        val undo = resources.getString(R.string.action_undo)
         viewModel.eventFlow.collect { event ->
             launch {
                 when (event) {
@@ -177,6 +241,26 @@ private fun EditorMessages(viewModel: EditorViewModel, snackbar: SnackbarHostSta
                             resources.getString(R.string.action_save),
                         ) { viewModel.save() }
 
+                    is EditorEvent.SetByScript -> {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val code = resources.getString(R.string.editor_code)
+                        snackbar.offer(resources.getString(R.string.tap_set_by_script), code) {
+                            viewModel.goTo(event.start)
+                        }
+                    }
+
+                    EditorEvent.Inserted ->
+                        snackbar.offer(resources.getString(R.string.editor_inserted), undo, viewModel::undo)
+
+                    is EditorEvent.Loaded ->
+                        snackbar.offer(resources.getString(event.message), undo, viewModel::undo)
+
+                    is EditorEvent.Replaced -> {
+                        val count = event.count
+                        val text = resources.getQuantityString(R.plurals.search_replaced, count, count)
+                        snackbar.offer(text, undo, viewModel::undo)
+                    }
+
                     EditorEvent.PinUnsupported -> snackbar.showSnackbar(resources.getString(R.string.pin_unsupported))
 
                     EditorEvent.PreviewOutdated -> snackbar.showSnackbar(resources.getString(R.string.tap_outdated))
@@ -192,90 +276,176 @@ private fun EditorBar(
     snackbar: SnackbarHostState,
     canAddToHomeScreen: Boolean,
     onBack: () -> Unit,
-    onOpenPermissions: () -> Unit,
+    onOpen: (EditorDialog) -> Unit,
 ) {
+    val changed = viewModel.hasChanges
     TopAppBar(
         title = { Text(viewModel.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         subtitle = {
-            val changed = viewModel.hasChanges
-            Text(stringResource(if (changed) R.string.editor_unsaved_short else R.string.editor_saved_short))
+            Text(
+                stringResource(if (changed) R.string.editor_unsaved_short else R.string.editor_saved_short),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         navigationIcon = { BackButton(onBack) },
         actions = {
-            if (viewModel.missing) return@TopAppBar
-            ClipboardActions(viewModel, snackbar)
-            IconButton(onClick = onOpenPermissions) {
-                Icon(painterResource(R.drawable.ic_shield), stringResource(R.string.permissions_title))
-            }
-            if (canAddToHomeScreen) {
-                IconButton(onClick = viewModel::addToHomeScreen) {
-                    Icon(
-                        painterResource(R.drawable.ic_add_to_home_screen),
-                        stringResource(R.string.template_add_to_home),
-                    )
+            if (viewModel.missing || !viewModel.loaded) return@TopAppBar
+            if (viewModel.view == EditorView.CODE) {
+                IconButton(onClick = viewModel.search::open) {
+                    Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_open))
                 }
             }
+            Button(
+                onClick = { viewModel.save() },
+                enabled = changed,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.action_save), maxLines = 1) }
+            EditorMenu(viewModel, snackbar, canAddToHomeScreen, onOpen)
         },
         colors = screenBarColors(),
     )
 }
 
 @Composable
-private fun Workspace(viewModel: EditorViewModel, snackbar: SnackbarHostState, modifier: Modifier = Modifier) {
+private fun EditorMenu(
+    viewModel: EditorViewModel,
+    snackbar: SnackbarHostState,
+    canAddToHomeScreen: Boolean,
+    onOpen: (EditorDialog) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+
+    @Composable
+    fun Entry(label: Int, icon: Int, onClick: () -> Unit) = DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+        onClick = {
+            expanded = false
+            onClick()
+        },
+    )
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.editor_menu))
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = AppColors.raised,
+        ) {
+            if (canAddToHomeScreen) {
+                Entry(R.string.template_add_to_home, R.drawable.ic_add_to_home_screen, viewModel::addToHomeScreen)
+            }
+            Entry(R.string.permissions_title, R.drawable.ic_shield) { onOpen(EditorDialog.PERMISSIONS) }
+            if (viewModel.view == EditorView.CODE) {
+                Entry(R.string.line_title, R.drawable.ic_format_list_numbered) { onOpen(EditorDialog.LINE) }
+            }
+            Entry(R.string.versions_title, R.drawable.ic_history) { onOpen(EditorDialog.VERSIONS) }
+            if (viewModel.canReset) Entry(R.string.editor_reset, R.drawable.ic_restore, viewModel::reset)
+            Entry(R.string.editor_copy, R.drawable.ic_content_copy) {
+                scope.launch {
+                    val code = viewModel.text.text.toString()
+                    clipboard.copy(viewModel.name, code, snackbar, resources.getString(R.string.editor_copied))
+                }
+            }
+            Entry(R.string.editor_paste, R.drawable.ic_content_paste) {
+                scope.launch {
+                    val clip = clipboard.getClipEntry()?.clipData
+                    val code = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                    if (code.isNullOrBlank()) {
+                        snackbar.showSnackbar(resources.getString(R.string.editor_paste_empty))
+                    } else {
+                        viewModel.load(code, R.string.editor_pasted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewSwitch(view: EditorView, onSelect: (EditorView) -> Unit) {
+    PillSwitch(
+        EditorView.entries,
+        view,
+        onSelect,
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+        role = Role.Tab,
+        height = 48.dp,
+    ) { option ->
+        val (label, icon) =
+            when (option) {
+                EditorView.DESIGN -> R.string.editor_design to R.drawable.ic_palette
+                EditorView.CODE -> R.string.editor_code to R.drawable.ic_code
+            }
+        Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+        PillText(stringResource(label))
+    }
+}
+
+@Composable
+private fun Workspace(
+    viewModel: EditorViewModel,
+    snackbar: SnackbarHostState,
+    entities: EntitySource?,
+    onStatus: () -> Unit,
+    padding: PaddingValues,
+) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    val homeAssistantReady by viewModel.homeAssistantReady.collectAsStateWithLifecycle()
-    val entities: EntitySource? = if (homeAssistantReady) viewModel::entities else null
-    var largePreview by rememberSaveable { mutableStateOf(false) }
+    val views = rememberSaveableStateHolder()
     var target by remember { mutableStateOf<PreviewTarget?>(null) }
-    Box(modifier) {
-        val ime = WindowInsets.ime
-        val density = LocalDensity.current
-        val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-        val previewWeight = if (typing) TYPING_PREVIEW_WEIGHT else PREVIEW_WEIGHT
-        Column(Modifier.fillMaxSize()) {
-            Banners(viewModel)
-            PreviewPane(
-                viewModel = viewModel,
-                onTarget = { found ->
-                    val problem =
-                        when {
-                            found == null -> R.string.tap_nothing
-                            viewModel.statusOf(found) == TargetStatus.OUTDATED -> R.string.tap_outdated
-                            else -> null
+    when {
+        viewModel.missing ->
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.template_missing),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+        !viewModel.loaded ->
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { DelayedLoader() }
+
+        viewModel.view == EditorView.CODE ->
+            views.SaveableStateProvider(EditorView.CODE) {
+                CodeView(viewModel, onStatus, Modifier.fillMaxSize().padding(padding))
+            }
+
+        else ->
+            views.SaveableStateProvider(EditorView.DESIGN) {
+                DesignView(
+                    viewModel,
+                    onTarget = { found ->
+                        val problem =
+                            when {
+                                found == null -> R.string.tap_nothing
+                                viewModel.statusOf(found) == TargetStatus.OUTDATED -> R.string.tap_outdated
+                                else -> null
+                            }
+                        if (problem == null) {
+                            target = found
+                        } else {
+                            scope.launch { snackbar.showSnackbar(resources.getString(problem)) }
                         }
-                    if (problem == null) {
-                        target = found
-                    } else {
-                        scope.launch { snackbar.showSnackbar(resources.getString(problem)) }
-                    }
-                },
-                highlight = target?.bounds,
-                typing = typing,
-                reachesBottom = largePreview,
-                modifier =
-                    Modifier
-                        .weight(if (largePreview) 1f else previewWeight)
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-            )
-            if (!largePreview) CodeSheet(viewModel, entities, Modifier.weight(1f - previewWeight).fillMaxWidth())
-        }
-        EditorToolbar(
-            viewModel = viewModel,
-            largePreview = largePreview,
-            onLargePreviewChange = { largePreview = it },
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
-        )
-        AppSnackbarHost(
-            snackbar,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = TOOLBAR_SPACE),
-        )
+                    },
+                    highlight = target?.bounds,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+            }
     }
     target?.let { current ->
-        TapActionDialog(
+        TapActionSheet(
             target = current,
             editable = viewModel.statusOf(current) == TargetStatus.EDITABLE,
+            effect = remember(current) { viewModel.effectOf(current) },
             shownEntity = viewModel.shownEntityOf(current),
             entities = entities,
             onChoose = { choice ->
@@ -284,7 +454,7 @@ private fun Workspace(viewModel: EditorViewModel, snackbar: SnackbarHostState, m
             },
             onLarger = { target = it },
             onDismiss = { target = null },
-        )
+        ) { (viewModel.preview as? PreviewState.Rendered)?.let { AreaPicture(it, current.bounds) } }
     }
 }
 
@@ -299,213 +469,25 @@ private fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: ()
 }
 
 @Composable
-private fun Banners(viewModel: EditorViewModel) {
-    val context = LocalContext.current
-    val askCalendar =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            // The template is allowed even if Android's own permission is denied.
-            viewModel.allowRequested()
-        }
-    val missing = viewModel.missingPermissions
-    if (missing.isNotEmpty()) {
-        Banner(
-            icon = R.drawable.ic_shield,
-            title = stringResource(R.string.permission_title),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            body = {
-                for (permission in missing) {
-                    Text(stringResource(R.string.permission_item, permissionText(permission)))
-                }
-                Text(
-                    stringResource(R.string.permission_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            },
-            action = {
-                Button(
-                    onClick = {
-                        val calendar = Manifest.permission.READ_CALENDAR
-                        if (TemplatePermissions.CALENDAR in missing &&
-                            context.checkSelfPermission(calendar) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            askCalendar.launch(calendar)
-                        } else {
-                            viewModel.allowRequested()
-                        }
-                    },
-                ) { Text(stringResource(R.string.permission_allow)) }
-            },
-        )
-    }
-    viewModel.widgetError?.let { error ->
-        Banner(
-            icon = R.drawable.ic_error_circle,
-            title = stringResource(R.string.editor_widget_error_title),
-            color = MaterialTheme.colorScheme.errorContainer,
-            body = { Text(error) },
-            action = {
-                TextButton(onClick = viewModel::dismissWidgetError) { Text(stringResource(R.string.action_dismiss)) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun Banner(
-    icon: Int,
-    title: String,
-    color: Color,
-    body: @Composable () -> Unit,
-    action: @Composable () -> Unit,
-) {
-    Surface(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = color,
-    ) {
-        Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(title, style = MaterialTheme.typography.titleSmall)
-            }
-            Column(
-                Modifier.padding(start = 32.dp, end = 8.dp, top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyMedium) { body() }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) { action() }
-        }
-    }
-}
-
-@Composable
-private fun CodeSheet(viewModel: EditorViewModel, entities: EntitySource?, modifier: Modifier = Modifier) {
-    Surface(
-        modifier,
-        shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
-        color = AppColors.raised,
-    ) {
-        Column {
-            InsertBar(
-                onInsert = viewModel::insert,
-                entities = entities,
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+private fun LineDialog(lineCount: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+    var input by rememberSaveable { mutableStateOf("") }
+    val line = input.toIntOrNull()?.takeIf { it in 1..lineCount }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.line_title)) },
+        text = {
+            LineField(
+                input,
+                { input = it.filter(Char::isDigit) },
+                stringResource(R.string.line_label, lineCount),
+                keyboardType = KeyboardType.Number,
             )
-            SymbolKeys(onInsert = viewModel::insert)
-            CodeEditor(viewModel.text, Modifier.weight(1f).fillMaxWidth())
-            Spacer(Modifier.navigationBarsPadding().height(TOOLBAR_SPACE))
-        }
-    }
-}
-
-@Composable
-private fun ClipboardActions(viewModel: EditorViewModel, snackbar: SnackbarHostState) {
-    val clipboard = LocalClipboard.current
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
-    IconButton(onClick = {
-        scope.launch {
-            val code = viewModel.text.text.toString()
-            clipboard.copy(viewModel.name, code, snackbar, resources.getString(R.string.editor_copied))
-        }
-    }) {
-        Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.editor_copy))
-    }
-    IconButton(onClick = {
-        scope.launch {
-            val clip = clipboard.getClipEntry()?.clipData
-            val code = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-            if (code.isNullOrBlank()) {
-                snackbar.showSnackbar(resources.getString(R.string.editor_paste_empty))
-                return@launch
+        },
+        confirmButton = {
+            TextButton(onClick = { line?.let(onGo) }, enabled = line != null) {
+                Text(stringResource(R.string.line_go))
             }
-            viewModel.replaceAll(code)
-            snackbar.offer(resources.getString(R.string.editor_pasted), resources.getString(R.string.action_undo)) {
-                viewModel.text.undoState.undo()
-            }
-        }
-    }) {
-        Icon(painterResource(R.drawable.ic_content_paste), stringResource(R.string.editor_paste))
-    }
+        },
+        dismissButton = { CancelButton(onDismiss) },
+    )
 }
-
-@Composable
-private fun SymbolKeys(onInsert: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        IconButton(onClick = { onInsert("  ") }, modifier = Modifier.size(KEY_WIDTH, KEY_HEIGHT)) {
-            Icon(painterResource(R.drawable.ic_keyboard_tab), stringResource(R.string.editor_indent))
-        }
-        for (symbol in SYMBOLS) {
-            TextButton(
-                onClick = { onInsert(symbol) },
-                modifier = Modifier.size(KEY_WIDTH, KEY_HEIGHT),
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                Text(symbol, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
-}
-
-private val SYMBOLS =
-    listOf("<", ">", "/", "\"", "'", "=", "{", "}", "(", ")", "[", "]", ";", ":", "#", ".", "-", "$", "`")
-private val KEY_WIDTH = 40.dp
-private val KEY_HEIGHT = 40.dp
-
-@Composable
-private fun EditorToolbar(
-    viewModel: EditorViewModel,
-    largePreview: Boolean,
-    onLargePreviewChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val undo = viewModel.text.undoState
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        colors =
-            FloatingToolbarDefaults.standardFloatingToolbarColors(
-                toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
-        expandedShadowElevation = 3.dp,
-    ) {
-        IconButton(onClick = undo::undo, enabled = undo.canUndo) {
-            Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.action_undo))
-        }
-        IconButton(onClick = undo::redo, enabled = undo.canRedo) {
-            Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.action_redo))
-        }
-        IconToggleButton(checked = largePreview, onCheckedChange = onLargePreviewChange) {
-            Icon(
-                painterResource(if (largePreview) R.drawable.ic_close_fullscreen else R.drawable.ic_open_in_full),
-                stringResource(R.string.preview_large),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Button(
-            onClick = { viewModel.save() },
-            enabled = viewModel.hasChanges,
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_save),
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.action_save))
-        }
-    }
-}
-
-private const val PREVIEW_WEIGHT = 0.5f
-private const val TYPING_PREVIEW_WEIGHT = 0.35f
-private val SHEET_CORNER = 28.dp
-
-internal val TOOLBAR_SPACE = 88.dp

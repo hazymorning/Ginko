@@ -38,8 +38,8 @@ class AppIconTargetsTest {
     }
 
     @Test
-    fun `the built-in clock gets the icons its script makes of its tap actions`() {
-        val clock =
+    fun `a template gets the icons its script makes of its tap actions`() {
+        val template =
             """
             <div class="app" data-action="app:@phone" aria-label="Phone"></div>
             <div class="app" data-action="app:@messages" aria-label="Messages"></div>
@@ -58,7 +58,7 @@ class AppIconTargetsTest {
                 charging = false,
                 nextAlarm = null,
             )
-        val request = RenderRequest(HaDocument(clock), WidgetSize(250f, 110f), dark = false, async = false)
+        val request = RenderRequest(HaDocument(template), WidgetSize(250f, 110f), dark = false, async = false)
         val document = PageDocument.compose(request, device, emptyMap(), 1)
         assertThat(AppIconTargets.of(document)).containsExactly("@phone", "@messages", "@camera", "@browser")
     }

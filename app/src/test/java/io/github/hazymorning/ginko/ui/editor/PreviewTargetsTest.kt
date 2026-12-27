@@ -43,6 +43,16 @@ class PreviewTargetsTest {
     }
 
     @Test
+    fun `an area acts as before if a script sets its old action again`() {
+        val before = hotspot(PxRect(0, 0, 100, 100), tagIndex = 1)
+        val picked = before.copy(action = ParsedAction.Valid(WidgetAction.OpenApp("com.example.picked")))
+        val other = hotspot(PxRect(0, 0, 400, 100), tagIndex = 0)
+        assertThat(PreviewTargets.actsAsBefore(before, listOf(other, before.copy(label = "New")))).isTrue()
+        assertThat(PreviewTargets.actsAsBefore(before, listOf(other, picked))).isFalse()
+        assertThat(PreviewTargets.actsAsBefore(before, listOf(other))).isFalse()
+    }
+
+    @Test
     fun `text inside an element means the element, empty space means nothing`() {
         assertThat(PreviewTargets.at(20, 85, emptyList(), nodes)?.tagIndex).isEqualTo(1)
         assertThat(PreviewTargets.at(500, 50, emptyList(), nodes)).isNull()

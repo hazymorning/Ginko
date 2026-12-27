@@ -1,5 +1,6 @@
 package io.github.hazymorning.ginko.render
 
+import io.github.hazymorning.ginko.template.WidgetValue
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -12,7 +13,8 @@ object PageDocument {
         Regex("""\A(?:\s+|<!--[\s\S]*?-->)*+<!doctype\s[^>]*>""", RegexOption.IGNORE_CASE)
 
     fun compose(request: RenderRequest, device: DeviceData, cssVariables: Map<String, String>, token: Long): String {
-        val source = PageGuard.markup(request.document.html.removePrefix(BYTE_ORDER_MARK))
+        val html = WidgetValue.fillIn(request.document.html.removePrefix(BYTE_ORDER_MARK), request.data.texts)
+        val source = PageGuard.markup(html)
         val doctype = leadingDoctype.find(source)?.value.orEmpty()
         return doctype.ifEmpty { "<!DOCTYPE html>" } + head(request, device, cssVariables, token) +
             source.removePrefix(doctype)

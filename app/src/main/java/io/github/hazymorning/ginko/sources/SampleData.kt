@@ -6,6 +6,7 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.template.BuiltInTemplate
 import io.github.hazymorning.ginko.template.TemplateFeatures
+import io.github.hazymorning.ginko.template.WidgetValue
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -29,20 +30,30 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 class SampleData(private val context: Context) {
+    private val texts = ValueTexts(context)
+
     class Filled(val data: WidgetData, val sample: Boolean)
 
     fun fillIn(features: TemplateFeatures, data: WidgetData, now: ZonedDateTime): Filled {
         val noPlace = features.usesLocation && data.location == JsonNull
         val noCalendar = features.usesCalendar && data.events == JsonNull
         if (!noPlace && !noCalendar) return Filled(data, sample = false)
+        val weather = if (noPlace) weather(now) else data.weather
+        val events = if (noCalendar) events(now) else data.events
         val filled =
             WidgetData(
                 location = if (noPlace) location() else data.location,
-                weather = if (noPlace) weather(now) else data.weather,
-                events = if (noCalendar) events(now) else data.events,
+                weather = weather,
+                events = events,
+                texts = texts.of(features.values, weather, events, now),
             )
         return Filled(filled, sample = true)
     }
+
+    /** What values show where nothing is set up. */
+    fun texts(now: ZonedDateTime): Map<WidgetValue, String> =
+        texts.of(WidgetValue.entries.toSet(), weather(now), events(now), now) +
+            (WidgetValue.ALARM to texts.time(now.with(ALARM)))
 
     suspend fun smartHome(source: String, now: ZonedDateTime): HaDocument? {
         val data = DATA_PART.find(source)?.groups?.get(1) ?: return null
@@ -237,6 +248,7 @@ class SampleData(private val context: Context) {
         const val LATITUDE = 50.11
         const val LONGITUDE = 8.68
 
+        val ALARM: LocalTime = LocalTime.of(6, 30)
         val SUNRISE: LocalTime = LocalTime.of(7, 30)
         val SUNSET: LocalTime = LocalTime.of(17, 30)
 

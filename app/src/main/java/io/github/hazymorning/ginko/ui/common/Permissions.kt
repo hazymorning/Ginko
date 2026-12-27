@@ -1,25 +1,12 @@
 package io.github.hazymorning.ginko.ui.common
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.template.HaActionPolicy
 import io.github.hazymorning.ginko.template.HaTargets
@@ -64,71 +51,39 @@ private fun permissionIcon(permission: String): Int = when (TemplatePermissions.
     null -> R.drawable.ic_shield
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionsSheet(templateName: String, granted: Set<String>, onRevoke: (String) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        containerColor = MaterialTheme.colorScheme.background,
+    val listed = TemplatePermissions.ordered(granted)
+    ListSheet(
+        stringResource(R.string.permissions_title),
+        templateName,
+        onDismiss,
+        hint = if (listed.isEmpty()) null else stringResource(R.string.permissions_hint),
     ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.permissions_title), style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    templateName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            val listed = TemplatePermissions.ordered(granted)
-            if (listed.isEmpty()) {
-                Text(
-                    stringResource(R.string.permissions_none),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-                )
-                return@Column
-            }
-            Group(Modifier.padding(top = 20.dp)) {
-                listed.forEachIndexed { index, permission ->
-                    val label = permissionText(permission)
-                    val revokeLabel = stringResource(R.string.permissions_revoke_one, label)
-                    GroupItem(
-                        index = index,
-                        count = listed.size,
-                        headline = label,
-                        supporting =
-                            if (TemplatePermissions.kindOf(permission) is HaActionPolicy.Approval) {
-                                stringResource(R.string.permissions_action_direct)
-                            } else {
-                                null
-                            },
-                        icon = permissionIcon(permission),
-                        trailing = {
-                            TextButton(
-                                onClick = { onRevoke(permission) },
-                                modifier = Modifier.semantics { contentDescription = revokeLabel },
-                            ) { Text(stringResource(R.string.permissions_revoke)) }
+        if (listed.isEmpty()) NothingListed(stringResource(R.string.permissions_none))
+        Group {
+            listed.forEachIndexed { index, permission ->
+                val label = permissionText(permission)
+                val revokeLabel = stringResource(R.string.permissions_revoke_one, label)
+                GroupItem(
+                    index = index,
+                    count = listed.size,
+                    headline = label,
+                    supporting =
+                        if (TemplatePermissions.kindOf(permission) is HaActionPolicy.Approval) {
+                            stringResource(R.string.permissions_action_direct)
+                        } else {
+                            null
                         },
-                    )
-                }
+                    icon = permissionIcon(permission),
+                    trailing = {
+                        TextButton(
+                            onClick = { onRevoke(permission) },
+                            modifier = Modifier.semantics { contentDescription = revokeLabel },
+                        ) { Text(stringResource(R.string.permissions_revoke)) }
+                    },
+                )
             }
-            Text(
-                stringResource(R.string.permissions_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
-            )
         }
     }
 }

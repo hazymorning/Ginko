@@ -13,6 +13,8 @@ data class Settings(
     val homeAssistant: HomeAssistantSettings? = null,
     val place: Place? = null,
     val lookForUpdates: Boolean = true,
+    /** Whether the editor opens with the code, as it was last left. */
+    val editorShowsCode: Boolean = false,
 )
 
 @Serializable
@@ -44,5 +46,9 @@ class SettingsStore(context: Context) {
 
     suspend fun setLookForUpdates(enabled: Boolean) {
         store.updateData { it.copy(lookForUpdates = enabled) }
+    }
+
+    suspend fun setEditorShowsCode(code: Boolean) {
+        store.updateData { it.copy(editorShowsCode = code) }
     }
 }

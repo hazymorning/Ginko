@@ -147,15 +147,16 @@ class WidgetRenderer(
             elements =
                 report.elements.mapNotNull { element ->
                     bounds(element.x, element.y, element.width, element.height)
-                        ?.let { ActionElement(it, element.label, element.data) }
+                        ?.let { ActionElement(it, element.label, element.data, element.text) }
                 },
             messages = messages,
             blocked = session.blocked(report),
             nodes =
                 report.nodes.mapNotNull { node ->
                     bounds(node.x, node.y, node.width, node.height)
-                        ?.let { SourceNode(node.tagIndex, node.parentTagIndex, it, node.inline) }
+                        ?.let { SourceNode(node.tagIndex, node.parentTagIndex, it, node.inline, node.holds) }
                 },
+            styles = report.styles,
             cut = report.cut,
         )
     }

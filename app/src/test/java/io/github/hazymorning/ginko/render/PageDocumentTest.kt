@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.render
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.sources.WidgetData
+import io.github.hazymorning.ginko.template.WidgetValue
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Test
@@ -51,6 +52,14 @@ class PageDocumentTest {
         val data = WidgetData(location = buildJsonObject { put("name", "L'Aquila & <Roma>") })
         assertThat(compose("<p>x</p>", data = data))
             .contains(""""location":{"name":"L\u0027Aquila \u0026 <Roma>"}""")
+    }
+
+    @Test
+    fun `values stand in the page from the start`() {
+        val page = """<b data-widget-value="time">00:00</b>"""
+        assertThat(compose(page, data = WidgetData(texts = mapOf(WidgetValue.TIME to "14:05"))))
+            .endsWith("""<b data-widget-value="time">14:05</b>""")
+        assertThat(compose(page)).endsWith(page)
     }
 
     @Test

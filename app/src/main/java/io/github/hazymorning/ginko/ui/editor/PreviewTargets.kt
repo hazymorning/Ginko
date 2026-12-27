@@ -10,10 +10,15 @@ object PreviewTargets {
     fun at(x: Int, y: Int, hotspots: List<Hotspot>, nodes: List<SourceNode>): PreviewTarget? {
         val hit = hotspots.filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.area }
         if (hit != null) return of(hit)
-        val innermost =
-            nodes.asReversed().filter { !it.inline && it.bounds.contains(x, y) }.minByOrNull { it.bounds.area }
-        return innermost?.let { ofNode(it, nodes) }
+        return innermost(x, y, nodes.filterNot { it.inline })?.let { ofNode(it, nodes) }
     }
+
+    fun innermost(x: Int, y: Int, nodes: List<SourceNode>): SourceNode? =
+        nodes.asReversed().filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.area }
+
+    /** Whether the element of [before] still does the same in a preview with these [hotspots]. */
+    fun actsAsBefore(before: Hotspot, hotspots: List<Hotspot>): Boolean =
+        hotspots.any { it.tagIndex == before.tagIndex && it.action == before.action }
 
     fun of(hotspot: Hotspot) = PreviewTarget(hotspot.bounds, hotspot.tagIndex, hotspot, larger = null)
 

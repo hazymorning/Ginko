@@ -24,7 +24,7 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
 
     suspend fun forecast(place: Place, retryNow: Boolean = false): Forecast? = mutex.withLock {
         val now = System.currentTimeMillis()
-        val previous = kept()?.takeIf { it.place == place && now - it.fetchedAt < MAX_AGE_MILLIS }
+        val previous = usable(place, now)
         if (previous != null && now - previous.fetchedAt < FRESH_MILLIS) return previous
         if (!retryNow && kept()?.place == place && now - lastAttempt < RETRY_MILLIS) return previous
         lastAttempt = now
@@ -33,6 +33,12 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
             write(fresh)
         } ?: previous
     }
+
+    /** What [forecast] returns when there is nothing to download. */
+    suspend fun known(place: Place): Forecast? = mutex.withLock { usable(place, System.currentTimeMillis()) }
+
+    private suspend fun usable(place: Place, now: Long): Forecast? =
+        kept()?.takeIf { it.place == place && now - it.fetchedAt < MAX_AGE_MILLIS }
 
     private suspend fun download(place: Place, now: Long): Forecast? = withContext(Dispatchers.IO) {
         try {

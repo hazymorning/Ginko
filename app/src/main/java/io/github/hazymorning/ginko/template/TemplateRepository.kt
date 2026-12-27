@@ -37,6 +37,7 @@ internal data class TemplateCatalog(
 class TemplateRepository(private val context: Context) {
     private val store = jsonDataStore(context, "templates.json", TemplateCatalog.serializer(), TemplateCatalog())
     private val directory = File(context.filesDir, "templates")
+    private val history = TemplateVersions(File(context.filesDir, "versions"))
 
     private val sources = ConcurrentHashMap<String, String>()
     private val assetHashes = ConcurrentHashMap<BuiltInTemplate, String>()
@@ -65,10 +66,41 @@ class TemplateRepository(private val context: Context) {
         return info
     }
 
-    suspend fun save(id: String, source: String) {
+    /** What replaces the code keeps the code there was as an earlier version. */
+    private suspend fun replaceSource(id: String, source: String, change: (TemplateInfo) -> TemplateInfo) {
+        val replaced = source(id)
+        if (replaced != null && replaced != source) {
+            info(id)?.let { info ->
+                withContext(Dispatchers.IO) { history.keep(id, TemplateVersion(info.updatedAt, replaced)) }
+            }
+        }
         writeSource(id, source)
-        update(id) { it.copy(updatedAt = System.currentTimeMillis()) }
+        update(id) { change(it).copy(updatedAt = System.currentTimeMillis()) }
     }
+
+    suspend fun save(id: String, source: String) {
+        val original = info(id)?.let { origin(it, source) }?.takeIf { assetHash(it) == sha256(source) }
+        // Code that is the built-in one again gets its updates again.
+        replaceSource(id, source) { info ->
+            if (original == null) info else info.copy(builtIn = original.assetPath, builtInHash = sha256(source))
+        }
+    }
+
+    /** Everything that was saved of a template and is still there, the newest first. */
+    suspend fun versions(id: String): List<TemplateVersion> {
+        val current = TemplateVersion(info(id)?.updatedAt ?: return emptyList(), source(id) ?: return emptyList())
+        return listOf(current) + withContext(Dispatchers.IO) { history.of(id) }
+    }
+
+    /** The code the app ships for the built-in template that [id] started from, null if it did not. */
+    suspend fun original(id: String): String? {
+        val info = info(id) ?: return null
+        val source = source(id) ?: return null
+        return origin(info, source)?.let { asset(it.assetPath) }
+    }
+
+    private fun origin(info: TemplateInfo, source: String): BuiltInTemplate? =
+        BuiltInTemplate.entries.firstOrNull { it.assetPath == info.builtIn } ?: BuiltInTemplate.recognize(source)
 
     suspend fun rename(id: String, name: String) {
         val shown = TemplateNames.clean(name)
@@ -120,18 +152,14 @@ class TemplateRepository(private val context: Context) {
 
     suspend fun newerBuiltIn(info: TemplateInfo): BuiltInTemplate? {
         val source = source(info.id) ?: return null
-        val origin =
-            BuiltInTemplate.entries.firstOrNull { it.assetPath == info.builtIn }
-                ?: BuiltInTemplate.recognize(source)
-                ?: return null
+        val origin = origin(info, source) ?: return null
         val current = assetHash(origin)
         return origin.takeIf { current != sha256(source) && current != info.builtInHash }
     }
 
     suspend fun updateToBuiltIn(id: String, builtIn: BuiltInTemplate): String {
         val current = asset(builtIn.assetPath)
-        writeSource(id, current)
-        update(id) { it.comingFrom(builtIn, current).copy(updatedAt = System.currentTimeMillis()) }
+        replaceSource(id, current) { it.comingFrom(builtIn, current) }
         return current
     }
 
@@ -150,12 +178,14 @@ class TemplateRepository(private val context: Context) {
         store.updateData { it.copy(installedBuiltIns = it.installedBuiltIns + missing.map(BuiltInTemplate::assetPath)) }
     }
 
-    /** Updates unedited built-in copies; run before any widget renders. */
+    /** Updates unedited built-in copies and forgets versions of deleted templates; run before any widget renders. */
     suspend fun prepare(): List<String> = prepare(earlierVersions())
 
     internal suspend fun prepare(earlier: Map<String, BuiltInTemplate>): List<String> {
         val upgraded = mutableListOf<String>()
-        for (info in store.data.first().templates) {
+        val templates = store.data.first().templates
+        withContext(Dispatchers.IO) { history.removeAllBut(templates.mapTo(mutableSetOf(), TemplateInfo::id)) }
+        for (info in templates) {
             val source = source(info.id) ?: continue
             val hash = sha256(source)
             val builtIn =
@@ -212,9 +242,8 @@ enum class BuiltInTemplate(
     @param:StringRes val nameRes: Int,
     private val markers: List<String>,
 ) {
-    CLOCK("templates/clock.html", R.string.template_clock, listOf("id=\"apps\"", "id=\"time\"", "id=\"battery\"")),
     WEATHER("templates/weather.html", R.string.template_weather, listOf("id=\"now-icon\"", "id=\"condition\"")),
-    NEXT("templates/next.html", R.string.template_next, listOf("function compactCountdown")),
+    NEXT("templates/next.html", R.string.template_next, listOf("startOf(event)", "T.afterThat")),
     HOME("templates/home.html", R.string.template_home, listOf("id=\"status\"", "<template id=\"ha\">")),
     TILES("templates/tiles.html", R.string.template_tiles, listOf("id=\"calendar\"", "id=\"notes\"", "id=\"sky\"")),
     ;
