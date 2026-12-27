@@ -9,15 +9,14 @@ data class TemplateFeatures(
     val homeAssistant: Boolean,
     val homeAssistantImages: Boolean,
     val invalidRefresh: String?,
-    val usesLocation: Boolean = false,
-    val usesCalendar: Boolean = false,
+    val data: Set<DataKind> = emptySet(),
     val usesGrid: Boolean = false,
     val homeAssistantOptional: Boolean = false,
     val values: Set<WidgetValue> = emptySet(),
     val unknownValues: List<String> = emptyList(),
 ) {
     val needsPeriodicUpdates: Boolean
-        get() = refreshMinutes != null || homeAssistant || usesLocation || usesCalendar || values.isNotEmpty()
+        get() = refreshMinutes != null || homeAssistant || data.isNotEmpty() || values.isNotEmpty()
 
     companion object {
         private const val MIN_REFRESH_SECONDS = 60
@@ -52,10 +51,7 @@ data class TemplateFeatures(
                 homeAssistant = source.contains("{{") || source.contains("{%"),
                 homeAssistantImages = source.contains("/ha/"),
                 invalidRefresh = refresh?.takeIf { refreshMinutes == null },
-                usesLocation =
-                    source.contains("widget.location") || source.contains("widget.weather") ||
-                        values.any { it.usesLocation },
-                usesCalendar = source.contains("widget.events") || values.any { it.usesCalendar },
+                data = DataKind.entries.filterTo(mutableSetOf()) { it.isIn(source) } + values.mapNotNull { it.data },
                 usesGrid = source.contains("widget.grid"),
                 homeAssistantOptional = homeAssistantOptional,
                 values = values,

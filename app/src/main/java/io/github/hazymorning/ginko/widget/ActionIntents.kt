@@ -65,16 +65,9 @@ class ActionIntents(private val context: Context, private val defaultApps: Defau
     fun forAppScreen(widgetId: Int, purpose: String, intent: Intent): PendingIntent =
         activity("widget/$widgetId/$purpose", intent)
 
-    private fun appLinkIntent(link: AppLink): Intent = when (link) {
-        AppLink.SETTINGS, AppLink.PLACE -> Intent(
-            Intent.ACTION_VIEW,
-            link.uri.toUri(),
-            context,
-            MainActivity::class.java,
-        )
-
-        AppLink.CALENDAR_ACCESS -> CalendarAccessActivity.intent(context)
-    }
+    private fun appLinkIntent(link: AppLink): Intent =
+        link.access?.androidPermission?.let { AccessActivity.intent(context, it) }
+            ?: Intent(Intent.ACTION_VIEW, link.uri.toUri(), context, MainActivity::class.java)
 
     private fun activity(identifier: String, intent: Intent): PendingIntent {
         intent.identifier = identifier

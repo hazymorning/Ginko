@@ -36,6 +36,7 @@ import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.sources.SampleData
 import io.github.hazymorning.ginko.sources.WidgetData
+import io.github.hazymorning.ginko.template.DataKind
 import io.github.hazymorning.ginko.template.SourceElements
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.TemplatePermissions
@@ -709,8 +710,15 @@ class EditorViewModel(
 
     private fun warnings(features: TemplateFeatures, data: WidgetData): List<String> = buildList {
         features.unknownValues.forEach { add(application.getString(R.string.warning_unknown_value, it)) }
-        if (features.values.any { it.usesLocation } && data.location == JsonNull) {
+        val needed = features.values.mapNotNull { it.data }
+        if (DataKind.LOCATION in needed && data.location == JsonNull) {
             add(application.getString(R.string.warning_no_place))
+        }
+        if (DataKind.CALENDAR in needed && data.events == JsonNull) {
+            add(application.getString(R.string.warning_no_calendar))
+        }
+        if (DataKind.BLUETOOTH in needed && data.bluetooth == JsonNull) {
+            add(application.getString(R.string.warning_no_bluetooth))
         }
     }
 

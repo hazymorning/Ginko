@@ -97,10 +97,20 @@ class TemplateFeaturesTest {
         val clock = TemplateFeatures.of("""<b data-widget-value="time"></b><i data-widget-value='battery'></i>""")
         assertThat(clock.values).containsExactly(WidgetValue.TIME, WidgetValue.BATTERY)
         assertThat(clock.needsPeriodicUpdates).isTrue()
-        assertThat(clock.usesLocation).isFalse()
-        assertThat(clock.usesCalendar).isFalse()
-        assertThat(TemplateFeatures.of("""<b data-widget-value="weather.temperature"></b>""").usesLocation).isTrue()
-        assertThat(TemplateFeatures.of("<b data-widget-value=event.title></b>").usesCalendar).isTrue()
+        assertThat(clock.data).isEmpty()
+        assertThat(TemplateFeatures.of("""<b data-widget-value="weather.temperature"></b>""").data)
+            .containsExactly(DataKind.LOCATION)
+        assertThat(TemplateFeatures.of("<b data-widget-value=event.title></b>").data).containsExactly(DataKind.CALENDAR)
+    }
+
+    @Test
+    fun `the source names the data a template gets`() {
+        val source = "<script>show(widget.bluetooth, widget.storage, widget.network, widget.sound)</script>"
+        val features = TemplateFeatures.of(source)
+        assertThat(features.data)
+            .containsExactly(DataKind.BLUETOOTH, DataKind.STORAGE, DataKind.NETWORK, DataKind.SOUND)
+        assertThat(features.needsPeriodicUpdates).isTrue()
+        assertThat(TemplateFeatures.of("<script>show(widget.battery)</script>").needsPeriodicUpdates).isFalse()
     }
 
     @Test

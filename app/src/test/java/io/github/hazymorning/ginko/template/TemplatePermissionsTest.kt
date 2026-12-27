@@ -1,7 +1,6 @@
 package io.github.hazymorning.ginko.template
 
 import com.google.common.truth.Truth.assertThat
-import io.github.hazymorning.ginko.render.RenderPermissions
 import org.junit.Test
 
 class TemplatePermissionsTest {
@@ -47,17 +46,20 @@ class TemplatePermissionsTest {
     }
 
     @Test
-    fun `place, weather and events are permissions of their own`() {
+    fun `place and weather, events, and Bluetooth devices are permissions of their own`() {
         val weatherSource = "<script>show(widget.weather)</script>"
         val eventsSource = "<script>for (const e of widget.events || []) {}</script>"
         val weather = TemplateFeatures.of(weatherSource)
         val events = TemplateFeatures.of(eventsSource)
+        val devices = TemplateFeatures.of("""<b data-widget-value="bluetooth.battery"></b>""")
         assertThat(TemplatePermissions.requestedBy(weatherSource)).containsExactly(TemplatePermissions.LOCATION)
         assertThat(TemplatePermissions.requestedBy("<script>show(widget.location.name)</script>"))
             .containsExactly(TemplatePermissions.LOCATION)
         assertThat(TemplatePermissions.requestedBy(eventsSource)).containsExactly(TemplatePermissions.CALENDAR)
         assertThat(TemplatePermissions.requestedBy("""<b data-widget-value="event"></b>"""))
             .containsExactly(TemplatePermissions.CALENDAR)
+        assertThat(TemplatePermissions.requestedBy("<script>show(widget.bluetooth)</script>"))
+            .containsExactly(TemplatePermissions.BLUETOOTH)
         assertThat(weather.needsPeriodicUpdates).isTrue()
         assertThat(events.needsPeriodicUpdates).isTrue()
 
@@ -67,6 +69,9 @@ class TemplatePermissionsTest {
         assertThat(TemplatePermissions.lacksDataPermission(events, none)).isTrue()
         assertThat(TemplatePermissions.lacksDataPermission(weather, both)).isFalse()
         assertThat(TemplatePermissions.lacksDataPermission(events, both)).isFalse()
+        assertThat(TemplatePermissions.lacksDataPermission(devices, both)).isTrue()
+        val bluetooth = TemplatePermissions.forRender(setOf(TemplatePermissions.BLUETOOTH))
+        assertThat(TemplatePermissions.lacksDataPermission(devices, bluetooth)).isFalse()
         assertThat(TemplatePermissions.lacksDataPermission(TemplateFeatures.of("<p>x</p>"), none)).isFalse()
         assertThat(
             TemplatePermissions.kindOf(TemplatePermissions.LOCATION),
@@ -74,8 +79,20 @@ class TemplatePermissionsTest {
         assertThat(
             TemplatePermissions.kindOf(TemplatePermissions.CALENDAR),
         ).isEqualTo(TemplatePermissions.Kind.Calendar)
-        assertThat(TemplatePermissions.keptOnReload(setOf(TemplatePermissions.LOCATION, TemplatePermissions.CALENDAR)))
-            .isEmpty()
+        assertThat(
+            TemplatePermissions.kindOf(TemplatePermissions.BLUETOOTH),
+        ).isEqualTo(TemplatePermissions.Kind.Bluetooth)
+        val data = setOf(TemplatePermissions.LOCATION, TemplatePermissions.CALENDAR, TemplatePermissions.BLUETOOTH)
+        assertThat(TemplatePermissions.keptOnReload(data)).isEmpty()
+    }
+
+    @Test
+    fun `what Android tells every app takes no permission`() {
+        val source = """<b data-widget-value="storage"></b><script>show(widget.network, widget.sound)</script>"""
+        assertThat(TemplatePermissions.requestedBy(source)).isEmpty()
+        val none = TemplatePermissions.forRender(emptySet())
+        assertThat(none.data).containsExactly(DataKind.STORAGE, DataKind.NETWORK, DataKind.SOUND)
+        assertThat(TemplatePermissions.lacksDataPermission(TemplateFeatures.of(source), none)).isFalse()
     }
 
     @Test
@@ -110,9 +127,9 @@ class TemplatePermissionsTest {
                 TemplatePermissions.internet("evil.example; script-src *"),
                 action("light.toggle", "light.a"),
             )
-        assertThat(TemplatePermissions.forRender(granted)).isEqualTo(
-            RenderPermissions(internetHosts = setOf("api.example.com", "cdn.example.com:8443"), homeAssistant = true),
-        )
+        val permissions = TemplatePermissions.forRender(granted)
+        assertThat(permissions.internetHosts).containsExactly("api.example.com", "cdn.example.com:8443")
+        assertThat(permissions.homeAssistant).isTrue()
     }
 
     @Test
@@ -157,6 +174,7 @@ class TemplatePermissionsTest {
                     action("switch.toggle", "switch.a"),
                     "something",
                     TemplatePermissions.internet("cdn.example.com"),
+                    TemplatePermissions.BLUETOOTH,
                     TemplatePermissions.CALENDAR,
                     action("light.toggle", "light.a"),
                     TemplatePermissions.internet("api.example.com"),
@@ -169,6 +187,7 @@ class TemplatePermissionsTest {
                 TemplatePermissions.HOME_ASSISTANT,
                 TemplatePermissions.LOCATION,
                 TemplatePermissions.CALENDAR,
+                TemplatePermissions.BLUETOOTH,
                 TemplatePermissions.internet("api.example.com"),
                 TemplatePermissions.internet("cdn.example.com"),
                 action("light.toggle", "light.a"),

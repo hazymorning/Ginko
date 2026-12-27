@@ -25,10 +25,11 @@ expected() { sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d'; }
 
 expected_permissions="$(expected <<'EOF'
 android.permission.INTERNET                        # weather, place search, Home Assistant, template hosts
-android.permission.ACCESS_NETWORK_STATE            # WorkManager network constraints
+android.permission.ACCESS_NETWORK_STATE            # widget.network; WorkManager network constraints
 android.permission.ACCESS_LOCAL_NETWORK            # Android 17: Home Assistant in the local network
 android.permission.ACCESS_COARSE_LOCATION          # "use current location" for the weather place
 android.permission.READ_CALENDAR                   # widget.events
+android.permission.BLUETOOTH_CONNECT               # widget.bluetooth
 android.permission.QUERY_ALL_PACKAGES              # app: taps and /app-icon/ for any installed app
 android.permission.POST_NOTIFICATIONS              # notification of the live-update service
 android.permission.HIDE_OVERLAY_WINDOWS            # tapjacking guard for the Home Assistant confirmation
@@ -45,7 +46,7 @@ expected_exported="$(expected <<'EOF'
 activity io.github.hazymorning.ginko.ui.MainActivity permission=- filters=action=android.intent.action.MAIN,category=android.intent.category.LAUNCHER
 activity io.github.hazymorning.ginko.widget.ConfigureActivity permission=- filters=action=android.appwidget.action.APPWIDGET_CONFIGURE
 receiver io.github.hazymorning.ginko.widget.WidgetProvider permission=- filters=action=android.appwidget.action.APPWIDGET_UPDATE
-receiver io.github.hazymorning.ginko.update.SystemEventReceiver permission=- filters=action=android.intent.action.BOOT_COMPLETED,action=android.intent.action.LOCALE_CHANGED,action=android.intent.action.MY_PACKAGE_REPLACED,action=android.intent.action.TIMEZONE_CHANGED,action=android.intent.action.TIME_SET | action=android.intent.action.PACKAGE_FULLY_REMOVED,data.scheme=package
+receiver io.github.hazymorning.ginko.update.SystemEventReceiver permission=- filters=action=android.bluetooth.device.action.ACL_CONNECTED,action=android.bluetooth.device.action.ACL_DISCONNECTED,action=android.intent.action.BOOT_COMPLETED,action=android.intent.action.LOCALE_CHANGED,action=android.intent.action.MY_PACKAGE_REPLACED,action=android.intent.action.TIMEZONE_CHANGED,action=android.intent.action.TIME_SET | action=android.intent.action.PACKAGE_FULLY_REMOVED,data.scheme=package
 service androidx.work.impl.background.systemjob.SystemJobService permission=android.permission.BIND_JOB_SERVICE filters=-
 receiver androidx.work.impl.diagnostics.DiagnosticsReceiver permission=android.permission.DUMP filters=action=androidx.work.diagnostics.REQUEST_DIAGNOSTICS
 receiver androidx.profileinstaller.ProfileInstallReceiver permission=android.permission.DUMP filters=action=androidx.profileinstaller.action.BENCHMARK_OPERATION | action=androidx.profileinstaller.action.INSTALL_PROFILE | action=androidx.profileinstaller.action.SAVE_PROFILE | action=androidx.profileinstaller.action.SKIP_FILE

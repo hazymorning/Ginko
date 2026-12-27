@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -43,7 +44,7 @@ class LiveUpdateService : Service() {
                 when (intent.action) {
                     Intent.ACTION_SCREEN_ON -> resume()
                     Intent.ACTION_SCREEN_OFF -> pause()
-                    Intent.ACTION_TIME_TICK -> if (active) whileScreenOn.launch { update(tick = true) }
+                    else -> if (active) whileScreenOn.launch { update(tick = true) }
                 }
             }
         }
@@ -63,6 +64,10 @@ class LiveUpdateService : Service() {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_TIME_TICK)
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+                addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+                addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             }
         ContextCompat.registerReceiver(this, events, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         if (getSystemService(PowerManager::class.java).isInteractive) resume()

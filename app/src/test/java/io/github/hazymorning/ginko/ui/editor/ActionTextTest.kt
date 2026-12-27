@@ -66,6 +66,7 @@ class ActionTextTest {
                 "ginko://settings" to "Opens the settings of this app",
                 "ginko://settings/location" to "Opens the weather location in this app",
                 "ginko://permission/calendar" to "Asks for access to your calendar",
+                "ginko://permission/bluetooth" to "Asks for access to your Bluetooth devices",
                 "unknown:thing" to "Opens unknown:thing",
             )
         for ((uri, text) in links) assertThat(effect(WidgetAction.OpenUri(uri))).isEqualTo(text)

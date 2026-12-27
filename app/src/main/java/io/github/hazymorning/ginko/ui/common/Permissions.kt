@@ -19,6 +19,7 @@ fun permissionText(permission: String): String = when (val kind = TemplatePermis
     is HaActionPolicy.Approval -> actionText(kind)
     TemplatePermissions.Kind.Location -> stringResource(R.string.permission_location)
     TemplatePermissions.Kind.Calendar -> stringResource(R.string.permission_calendar)
+    TemplatePermissions.Kind.Bluetooth -> stringResource(R.string.permission_bluetooth)
     null -> permission
 }
 
@@ -48,6 +49,7 @@ private fun permissionIcon(permission: String): Int = when (TemplatePermissions.
     is HaActionPolicy.Approval -> R.drawable.ic_touch_app
     TemplatePermissions.Kind.Location -> R.drawable.ic_location
     TemplatePermissions.Kind.Calendar -> R.drawable.ic_event
+    TemplatePermissions.Kind.Bluetooth -> R.drawable.ic_bluetooth
     null -> R.drawable.ic_shield
 }
 

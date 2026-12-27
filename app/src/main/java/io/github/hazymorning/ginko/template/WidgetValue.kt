@@ -1,21 +1,25 @@
 package io.github.hazymorning.ginko.template
 
-/** What an element with `data-widget-value` can show, without any JavaScript. */
-enum class WidgetValue(val key: String) {
+/** What an element with `data-widget-value` can show, without any JavaScript, and the [data] it takes. */
+enum class WidgetValue(val key: String, val data: DataKind? = null) {
     TIME("time"),
     DATE("date"),
     BATTERY("battery"),
+    BATTERY_CHARGING("battery.charging"),
     ALARM("alarm"),
-    WEATHER("weather"),
-    WEATHER_TEMPERATURE("weather.temperature"),
-    WEATHER_CONDITION("weather.condition"),
-    EVENT("event"),
-    EVENT_TITLE("event.title"),
-    EVENT_TIME("event.time"),
+    WEATHER("weather", DataKind.LOCATION),
+    WEATHER_TEMPERATURE("weather.temperature", DataKind.LOCATION),
+    WEATHER_CONDITION("weather.condition", DataKind.LOCATION),
+    EVENT("event", DataKind.CALENDAR),
+    EVENT_TITLE("event.title", DataKind.CALENDAR),
+    EVENT_TIME("event.time", DataKind.CALENDAR),
+    BLUETOOTH("bluetooth", DataKind.BLUETOOTH),
+    BLUETOOTH_NAME("bluetooth.name", DataKind.BLUETOOTH),
+    BLUETOOTH_BATTERY("bluetooth.battery", DataKind.BLUETOOTH),
+    STORAGE("storage", DataKind.STORAGE),
+    NETWORK("network", DataKind.NETWORK),
+    SOUND("sound", DataKind.SOUND),
     ;
-
-    val usesLocation: Boolean get() = this == WEATHER || this == WEATHER_TEMPERATURE || this == WEATHER_CONDITION
-    val usesCalendar: Boolean get() = this == EVENT || this == EVENT_TITLE || this == EVENT_TIME
 
     companion object {
         const val ATTRIBUTE = "data-widget-value"

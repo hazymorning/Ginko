@@ -36,6 +36,15 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 - The app passes them only to templates with the events permission (`widget.events`) and does not store them separately; they are part of the last rendered widget image (see [On the device](#on-the-device)).
 - They reach the network only if a template with this permission has also been allowed an internet host, or through the paths under [What remains possible](#what-remains-possible).
 
+### Bluetooth devices
+
+- Permission `BLUETOOTH_CONNECT`, which Android calls "Nearby devices". Android asks for it when you give a template the permission for Bluetooth devices in the editor, or tap an area of a widget with the link `ginko://permission/bluetooth`.
+- The app reads the paired devices that are connected: name, kind (such as headphones or watch) and battery level. It does not search for devices, does not connect to any, and does not pass on their addresses.
+- Whether a device is connected and how full its battery is, Android tells only through functions it keeps for its own apps (`BluetoothDevice.isConnected()` and `getBatteryLevel()`). They need the same permission, and the app reads nothing else through them.
+- With the permission, Android also tells the app when a device connects or disconnects. The app then updates the widgets that show devices.
+- The app passes the devices only to templates with the permission (`widget.bluetooth`) and does not store them separately; they are part of the last rendered widget image (see [On the device](#on-the-device)).
+- They reach the network in the same ways as events.
+
 ### Home Assistant (optional)
 
 - **Stored:** URL, token (encrypted, see [Safeguards](#safeguards)), and the account name if you signed in on the login page.
@@ -80,7 +89,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 | `files/datastore/templates.json` | Names, source URLs, modification times and permissions of the templates | like the templates |
 | `files/datastore/widgets.json` | Which widget shows which template, checksum of the last render inputs | like the templates |
 | `files/weather.json` | Last forecast with its location, used for at most 24 hours | never |
-| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events or values from Home Assistant | never; deleted when the widget is removed |
+| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events, Bluetooth devices or values from Home Assistant | never; deleted when the widget is removed |
 | `cache/shared/` | Shared templates | never; the system clears the cache when storage runs low |
 | `cache/update/` | The downloaded update (APK) | never; deleted at the next start of the app |
 | `databases/` (WorkManager) | Pending work, for Home Assistant actions with service, entity and data | never |
@@ -98,10 +107,11 @@ The list is complete; `scripts/privacy-check.sh` fails as soon as the release AP
 | Permission | Purpose | When requested |
 |---|---|---|
 | `INTERNET` | Weather, location search, Home Assistant, hosts allowed for templates, import, updates | at install |
-| `ACCESS_NETWORK_STATE` | WorkManager (library for background work) | at install |
+| `ACCESS_NETWORK_STATE` | Kind of connection for templates (`widget.network`), WorkManager (library for background work) | at install |
 | `ACCESS_LOCAL_NETWORK` | Android 17: Home Assistant and its discovery in the local network | at runtime, in Settings when searching, testing or signing in |
 | `ACCESS_COARSE_LOCATION` | Approximate location as the weather location | at runtime, after a tap on "Use current location" |
 | `READ_CALENDAR` | Events for templates with the permission | at runtime, when allowing events in the editor or after a tap on "Allow calendar access" |
+| `BLUETOOTH_CONNECT` | Connected Bluetooth devices for templates with the permission | at runtime, when allowing Bluetooth devices in the editor or after a tap on a link `ginko://permission/bluetooth` |
 | `QUERY_ALL_PACKAGES` | `app:` actions and `/app-icon/` for any installed app, default apps for phone, SMS, camera and browser | at install |
 | `HIDE_OVERLAY_WINDOWS` | Hide other apps' overlays over the confirmation for Home Assistant actions | at install |
 | `REQUEST_INSTALL_PACKAGES` | Hand a downloaded update to Android's installer, which asks before it installs | at the first update, Android asks you to allow installing unknown apps from Ginko |
@@ -111,7 +121,7 @@ The list is complete; `scripts/privacy-check.sh` fails as soon as the release AP
 | `WAKE_LOCK` | WorkManager | at install |
 | `io.github.hazymorning.ginko.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | androidx.core: signature permission that protects non-exported receivers registered at runtime | at install; only apps with the same signature get it |
 
-No permission for precise location, background location, contacts, storage, camera or microphone.
+No permission for precise location, background location, searching for Bluetooth devices, contacts, storage, camera or microphone.
 
 ## Exported components
 
@@ -120,10 +130,10 @@ Other apps can reach only these components:
 - `ui.MainActivity`: start from the launcher (`MAIN`/`LAUNCHER`), no other filters. Like any launchable activity, it accepts extras and data from any app: with them it opens the settings or, given the random ID (UUID) of a template, that template's editor with a supplied message.
 - `widget.ConfigureActivity`: `APPWIDGET_CONFIGURE` for the launcher; it accepts only widget IDs of this app.
 - `widget.WidgetProvider`: the system's widget broadcasts.
-- `update.SystemEventReceiver`: responds only to protected system broadcasts (reboot, app update, time, time zone, language, removed app), which only the system can send; it ignores other actions.
+- `update.SystemEventReceiver`: responds only to protected system broadcasts (reboot, app update, time, time zone, language, removed app, Bluetooth device connected or disconnected), which only the system can send; it ignores other actions.
 - `SystemJobService` (WorkManager), only for callers with `BIND_JOB_SERVICE`, that is, the system; `DiagnosticsReceiver` (WorkManager) and `ProfileInstallReceiver` (androidx.profileinstaller), only for callers with `DUMP`, that is, the system and adb.
 
-The other 12 components are not exported, among them `ActionReceiver`, `UpdateResultReceiver` (Android's answer to an update's installation), `WidgetErrorActivity`, `HaActionActivity`, `CalendarAccessActivity`, `LiveUpdateService` and the `FileProvider`.
+The other 12 components are not exported, among them `ActionReceiver`, `UpdateResultReceiver` (Android's answer to an update's installation), `WidgetErrorActivity`, `HaActionActivity`, `AccessActivity`, `LiveUpdateService` and the `FileProvider`.
 
 ## Tap actions
 
@@ -151,11 +161,11 @@ Templates run in an off-screen WebView:
 - Resource hints (`preconnect`, `dns-prefetch`, `prerender`) and speculation rules look up names, open connections or load pages without the policy or the request filter seeing them; a template could write data into such names. The app removes them from the markup (`PageGuard`) and from everything scripts insert: every HTML string passes through the only allowed Trusted Types policy, and the DOM functions that set `rel` or `type` are guarded. There are no frames, objects or embeds, because their new window would bring unguarded functions (`<iframe>` becomes `<xmp>`); `document.write` has no effect. In Chromium, whose Blink engine the WebView also uses, 39 of 43 tested techniques triggered a hint without this protection, and none with it.
 - Headers `X-DNS-Prefetch-Control: off`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`.
 - Before every render, the app deletes stored data and cookies of the page's origin.
-- Permissions per template: Home Assistant, location and weather, events, individual internet hosts, individual Home Assistant actions. The built-in templates get their permissions when they are installed. "Reload" from the URL keeps only Home Assistant.
+- Permissions per template: Home Assistant, location and weather, events, Bluetooth devices, individual internet hosts, individual Home Assistant actions. The built-in templates get their permissions when they are installed. "Reload" from the URL keeps only Home Assistant.
 
 ### What remains possible
 
-- With an allowed host, a template can send everything it sees: its source, the `widget.*` data it has been allowed, and what every template gets without a permission: time, language, battery level, next alarm, widget size, dark mode, and whether an app it names is installed (`/app-icon/` answers 404 for missing ones).
+- With an allowed host, a template can send everything it sees: its source, the `widget.*` data it has been allowed, and what every template gets without a permission: time, language, battery level and charging, next alarm, free storage, kind of connection, ringer mode, widget size, dark mode, and whether an app it names is installed (`/app-icon/` answers 404 for missing ones).
 - A tap can open any other app and send it any intent with extras.
 - Templates use the system WebView; WebView vulnerabilities are fixed by updates of the WebView, not of the app. A new way around the request filter that a future WebView version opens is only closed by an app update.
 
@@ -163,7 +173,7 @@ Templates run in an off-screen WebView:
 
 - **Token:** encrypted with AES-256-GCM, with the key in the Android Keystore, decrypted only off the main thread and then kept in memory. It never appears in URLs, only in the `Authorization` header and in the authentication message of the WebSocket API; `HaConnection.toString()` leaves it out; the app's code contains no log calls; error messages are built from status codes and the messages of the network library, which do not contain headers.
 - **Transport:** Open-Meteo, imports, updates and templates use https only (for templates enforced by the policy and the mixed-content block). Home Assistant over http only to addresses in the local network or on the device, checked on every connection right before it is established; Settings already reject http addresses outside the local network when they are entered. The Network Security Config allows cleartext (for Home Assistant in the local network) and trusts system and user certificates (for Home Assistant with its own CA); the app bundles no certificates or pins of its own.
-- **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events and the weather location only for templates with the permission.
+- **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events, Bluetooth devices and the weather location only for templates with the permission.
 - **No trackers:** no analytics, advertising or crash-reporting libraries; WebView metrics opted out; release build with R8, not debuggable.
 - **Components:** no exported deep links; `url:` and `intent` taps never start the app's own components.
 - **Backup:** only templates and widget assignments, to the cloud only end-to-end encrypted.
@@ -178,7 +188,8 @@ Templates run in an off-screen WebView:
 - **`MainActivity` extras:** other apps can open the settings and, with the ID of a template, its editor with a message.
 - **`widget.location`** contains the coordinates of the chosen location: the center of a place found by search, or the current location, already rounded.
 - **Calendar name in `widget.events`:** it can be an email address and goes only to templates with the events permission.
-- **Data without a permission:** every template gets the time, language, battery, next alarm and whether an app it names is installed (`/app-icon/`) for its basic functions; this data could reach the network only through an allowed host or the paths under [What remains possible](#what-remains-possible).
+- **Device names in `widget.bluetooth`:** they can contain a person's name and go only to templates with the permission for Bluetooth devices.
+- **Data without a permission:** every template gets the time, language, battery, next alarm, free storage, kind of connection (never the name of a Wi-Fi network), ringer mode and whether an app it names is installed (`/app-icon/`) for its basic functions; this data could reach the network only through an allowed host or the paths under [What remains possible](#what-remains-possible).
 - **Safe Browsing** stays on, because it also checks hosts that templates are allowed to load from.
 - **Shared copies in the cache** are not deleted right away, because the receiving app often reads them later, for an email draft, for example.
 - **The Home Assistant token is valid for ten years,** like Home Assistant's own long-lived tokens; "Sign out" deletes it.

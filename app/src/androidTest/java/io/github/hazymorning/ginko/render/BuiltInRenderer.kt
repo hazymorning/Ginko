@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import com.google.common.truth.Truth.assertWithMessage
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.ha.HaRender
+import io.github.hazymorning.ginko.sources.Battery
 import io.github.hazymorning.ginko.sources.SampleData
 import io.github.hazymorning.ginko.sources.WidgetData
 import io.github.hazymorning.ginko.template.BuiltInTemplate
@@ -29,8 +30,7 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
         DeviceData(
             now = NOW.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             locale = locale.toLanguageTag(),
-            batteryLevel = 80,
-            charging = false,
+            battery = Battery(level = 80),
             nextAlarm = ALARM.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             grid = grid,
         )
@@ -44,8 +44,7 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
         val permissions = TemplatePermissions.forRender(TemplatePermissions.requestedBy(source))
         val data =
             if (withData) {
-                val filled = samples.fillIn(features, WidgetData.NONE, NOW).data
-                WidgetData(filled.location, filled.weather, filled.events, samples.texts(NOW))
+                samples.fillIn(features, WidgetData.NONE, NOW).data.copy(texts = samples.texts(NOW))
             } else {
                 WidgetData.NONE
             }

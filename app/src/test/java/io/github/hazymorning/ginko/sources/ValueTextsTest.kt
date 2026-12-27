@@ -35,7 +35,9 @@ class ValueTextsTest {
     }
 
     private fun text(value: WidgetValue, weather: JsonElement = JsonNull, events: JsonElement = JsonNull): String? =
-        texts.of(setOf(value), weather, events, now)[value]
+        text(value, WidgetData(weather = weather, events = events))
+
+    private fun text(value: WidgetValue, data: WidgetData): String? = texts.of(setOf(value), data, now)[value]
 
     private fun events(vararg events: Pair<String, String>): JsonElement = Json.parseToJsonElement(
         events.joinToString(",", "[", "]") { (title, start) ->
@@ -95,6 +97,58 @@ class ValueTextsTest {
         assertThat(text(WidgetValue.EVENT_TITLE, events = events(coffee))).isEqualTo("Kaffee mit Sam")
         assertThat(text(WidgetValue.EVENT, events = events())).isNull()
         assertThat(text(WidgetValue.EVENT)).isNull()
+    }
+
+    @Test
+    fun `connected devices are listed with their battery levels, the first one also by its parts`() {
+        val devices = """[ { "name": "Kopfhörer", "battery": 80 }, { "name": "Tastatur", "battery": null } ]"""
+        val data = WidgetData(bluetooth = Json.parseToJsonElement(devices))
+        assertThat(text(WidgetValue.BLUETOOTH, data)).isEqualTo("Kopfhörer,\u00A080\u00A0%\u00A0· Tastatur")
+        assertThat(text(WidgetValue.BLUETOOTH_NAME, data)).isEqualTo("Kopfhörer")
+        assertThat(text(WidgetValue.BLUETOOTH_BATTERY, data)).isEqualTo("80\u00A0%")
+        val none = WidgetData(bluetooth = Json.parseToJsonElement("[]"))
+        assertThat(text(WidgetValue.BLUETOOTH, none)).isNull()
+        assertThat(text(WidgetValue.BLUETOOTH, WidgetData())).isNull()
+    }
+
+    @Test
+    fun `charging says how long it takes`() {
+        assertThat(texts.charging(Battery(level = 40))).isNull()
+        assertThat(texts.charging(Battery(level = 40, charging = true))).isEqualTo("Lädt")
+        val durations = mapOf(35 to "35 Min.", 65 to "1 Std., 5 Min.", 120 to "2 Std.")
+        for ((minutes, words) in durations) {
+            assertThat(texts.charging(Battery(level = 40, charging = true, minutesToFull = minutes)))
+                .isEqualTo("Voll in $words")
+        }
+        assertThat(texts.charging(Battery(level = 100, charging = true))).isEqualTo("Voll geladen")
+    }
+
+    @Test
+    fun `storage, connection and ringer mode are words`() {
+        fun data(json: String) = Json.parseToJsonElement(json)
+        assertThat(text(WidgetValue.STORAGE, WidgetData(storage = data("""{ "free": 42300000000 }"""))))
+            .isEqualTo("42\u00A0GB frei")
+        val networks =
+            mapOf(
+                """{ "type": "wifi", "online": true }""" to "WLAN",
+                """{ "type": "mobile", "online": true }""" to "Mobile Daten",
+                """{ "type": "other", "online": true }""" to "Verbunden",
+                """{ "type": "wifi", "online": false }""" to "Offline",
+                """{ "type": null, "online": false }""" to "Offline",
+            )
+        for ((json, words) in networks) {
+            assertThat(text(WidgetValue.NETWORK, WidgetData(network = data(json)))).isEqualTo(words)
+        }
+        val modes =
+            mapOf(
+                """{ "mode": "normal", "doNotDisturb": false }""" to "Ton an",
+                """{ "mode": "vibrate", "doNotDisturb": false }""" to "Vibration",
+                """{ "mode": "silent", "doNotDisturb": false }""" to "Lautlos",
+                """{ "mode": "silent", "doNotDisturb": true }""" to "Nicht stören",
+            )
+        for ((json, words) in modes) {
+            assertThat(text(WidgetValue.SOUND, WidgetData(sound = data(json)))).isEqualTo(words)
+        }
     }
 
     @Test

@@ -28,7 +28,7 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 |---|---|
 | `widget.now` | Time of the render, ISO 8601 with UTC offset, e.g. `2026-11-26T08:15:00+01:00` |
 | `widget.locale` | Language and region, e.g. `en-US` |
-| `widget.battery` | `{ level, charging }`: `level` from 0 to 100, `charging` is `true` or `false` |
+| `widget.battery` | `{ level, charging, source, minutesToFull, powerSave }`: `level` from 0 to 100; `charging` is `true` or `false`; `source` is what the phone is plugged into, `"ac"`, `"usb"`, `"wireless"`, `"dock"` or `null`; `minutesToFull` is Android's estimate while charging, or `null`; `powerSave` is `true` while battery saver is on |
 | `widget.nextAlarm` | Next alarm (ISO 8601) or `null` |
 | `widget.dark` | `true` while the dark variant is rendered |
 | `widget.width`, `widget.height` | Widget size in dp |
@@ -36,6 +36,10 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 | `widget.location` | The weather location chosen in Settings, `{ name, latitude, longitude }`, or `null` (no location or no permission) |
 | `widget.weather` | Weather for that location (see below) or `null` (no location, no permission, no data yet) |
 | `widget.events` | Upcoming events (see below) or `null` (no permission or no calendar access) |
+| `widget.bluetooth` | Connected Bluetooth devices (see below) or `null` (no permission) |
+| `widget.storage` | `{ free, total }` in bytes, `free` in steps of 100 MB, or `null` if Android does not say |
+| `widget.network` | `{ type, online }`: `type` is `"wifi"`, `"mobile"`, `"ethernet"`, `"other"` or `null` (no connection), `online` is `true` if Android reaches the internet over it |
+| `widget.sound` | `{ mode, doNotDisturb }`: `mode` is `"normal"`, `"vibrate"` or `"silent"`, `doNotDisturb` is `true` or `false` |
 | `widget.homeAssistant` | `true` if Home Assistant rendered this document (also for the last render of an optional template, see [Home Assistant](#home-assistant-optional)), otherwise `false` |
 | `widget.done()` | Reports "done" in asynchronous templates (see below) |
 
@@ -62,11 +66,16 @@ An element with `data-widget-value` shows a value, in the language and the forma
 | `time` | `14:05` |
 | `date` | `Sun, December 27` |
 | `battery` | `80%` |
+| `battery.charging` | While the phone is charging: `Full in 35 min`, `Charging` as long as Android has no estimate, or `Fully charged` |
 | `alarm` | The next alarm: `06:30`, on another day `Mon, 06:30` |
 | `weather` | `4°, Partly cloudy`; `weather.temperature` and `weather.condition` show one of the two |
 | `event` | The next event: `Dentist, 08:30`, on another day `Dentist, Mon, 08:30`; `event.title` and `event.time` show one of the two |
+| `bluetooth` | The connected Bluetooth devices: `Headphones, 80% · Watch, 55%`; `bluetooth.name` and `bluetooth.battery` show the name and the battery level of the first one |
+| `storage` | `42 GB free` |
+| `network` | `Wi-Fi`, `Mobile data`, `Ethernet`, `Connected` (any other way) or `Offline` |
+| `sound` | `Sound on`, `Vibrate`, `Silent` or `Do Not Disturb` |
 
-The value replaces everything the element has in it, before the template's scripts run. As long as there is none (no alarm set, no weather yet), the element keeps what the template has there. The next event is the next one to start, else one that has started, else one that lasts all day. The `weather` values need the same permission as `widget.weather`, the `event` values the same as `widget.events`. The attribute must be in the source literally, not set by a script or by Jinja; the editor warns about values the app does not know.
+The value replaces everything the element has in it, before the template's scripts run. As long as there is none (no alarm set, no weather yet), the element keeps what the template has there. The next event is the next one to start, else one that has started, else one that lasts all day. The `weather` values need the same permission as `widget.weather`, the `event` values the same as `widget.events`, the `bluetooth` values the same as `widget.bluetooth`. The attribute must be in the source literally, not set by a script or by Jinja; the editor warns about values the app does not know.
 
 ### The home screen grid: `widget.grid`
 
@@ -106,9 +115,40 @@ The events of the visible calendars from now until 7 days from now that have not
 
 All-day events have dates instead of times (the end is exclusive). A tap on `url:content://com.android.calendar/events/<id>` opens the event, `url:content://com.android.calendar/time/<milliseconds>` the calendar at that time.
 
-Templates that use `widget.location`, `widget.weather`, `widget.events` or a `data-widget-value` are updated regularly, like clocks, but only redrawn when their data has changed. The app reads from the source which data a template uses, so these names must appear in it literally (`widget.weather`, not `const { weather } = widget`).
+### Bluetooth devices: `widget.bluetooth`
 
-In the template list, a template gets made-up data while no location is chosen ("Your place" with a forecast) or the calendar is not allowed (a few events this week), and its card is marked "Sample". Widgets on the home screen never get it: they get `null` and show how to set things up.
+The paired devices that are connected, those with a known battery level first:
+
+```js
+[ { name: "WH-1000XM5", type: "headphones", battery: 80 },
+  { name: "Pixel Watch", type: "watch", battery: 55 },
+  { name: "K380", type: "keyboard", battery: null } ]
+```
+
+`name` is the one in Android's Bluetooth settings. `type` is what the device says it is: `headphones`, `speaker`, `watch`, `keyboard`, `mouse`, `gamepad`, `car`, `phone`, `computer` or `null`. The list is empty while nothing is connected or Bluetooth is off.
+
+`battery` is from 0 to 100, or `null` if the device does not tell Android its battery level; right after connecting, it can take some seconds. Earbuds are one device with one level: Android gives apps no levels for left, right and case. Android has no official way for apps to read battery levels of other devices, so a future version can end this; `battery` is `null` then.
+
+A widget with the battery levels of the phone and everything connected to it:
+
+```html
+<p>Phone: <b data-widget-value="battery"></b></p>
+<script>
+  for (const { name, battery } of widget.bluetooth || []) {
+    const row = document.createElement('p');
+    row.textContent = battery === null ? name : `${name}: ${battery}%`;
+    document.body.append(row);
+  }
+</script>
+```
+
+### When data changes
+
+Templates that use `widget.location`, `widget.weather`, `widget.events`, `widget.bluetooth`, `widget.storage`, `widget.network`, `widget.sound` or a `data-widget-value` are updated regularly, like clocks, but only redrawn when their data has changed. A Bluetooth device that connects or disconnects updates the widgets that show devices right away; with live updates, so do plugging in the phone and changing the ringer mode. `widget.now`, `widget.battery` and `widget.nextAlarm` alone do not do that; a template that shows them needs [`widget-refresh`](#meta-tags).
+
+The app reads from the source which data a template uses, so these names must appear in it literally (`widget.weather`, not `const { weather } = widget`).
+
+In the template list, a template gets made-up data while no location is chosen ("Your place" with a forecast), the calendar is not allowed (a few events this week) or Bluetooth is not allowed (headphones and a watch), and its card is marked "Sample". Widgets on the home screen never get it: they get `null` and show how to set things up.
 
 ## Actions: `data-action`
 
@@ -123,7 +163,7 @@ Elements with `data-action` become tappable. The tap area has exactly the size o
 | `url:<uri>` | Open a link or deep link: `https:`, `tel:`, `sms:`, `mailto:`, `geo:`, app schemes such as `spotify:` |
 | `intent` | Send any activity intent (see below) |
 | `refresh` | Render the widget again |
-| `url:ginko://settings` | Open the app's settings; `url:ginko://settings/location` opens the weather location dialog directly, `url:ginko://permission/calendar` asks for calendar access |
+| `url:ginko://settings` | Open the app's settings; `url:ginko://settings/location` opens the weather location dialog directly, `url:ginko://permission/calendar` asks for calendar access, `url:ginko://permission/bluetooth` for access to Bluetooth devices |
 | `ha:<domain>.<action>` | Home Assistant action, e.g. `ha:light.toggle` with `data-entity="light.kitchen"` |
 
 ```html
@@ -210,7 +250,7 @@ If a template contains `{{` or `{%`, the app has Home Assistant render it as a J
 - Values from Home Assistant are HTML-escaped automatically (`{% autoescape true %}`): a state `<b>x</b>` appears as text. Mark intended HTML with `|safe`.
 - If Home Assistant is not set up, such a template shows "Needs Home Assistant", unless it uses Home Assistant only optionally (see below).
 - Every template gets the variable `entities`: the `data-entity` values that appear literally in the source and are valid entity IDs (`domain.name` of lowercase letters, digits and `_`), each once, in source order. This is how a template uses the entity you give an element in the editor.
-- You allow Home Assistant data (`{{ }}`, `{% %}`, `/ha/…`) once per template in the editor, and likewise location and weather (`widget.location`, `widget.weather`) and events (`widget.events`; Android then asks once for calendar access). `ha:` actions ask for confirmation on the first tap. With "Run this action without asking from now on", exactly this call then runs directly: the same action on the same entities with the same data (`data-data`); if the template changes any of these, the next tap asks again. Only the number of a stepper may change: for `climate.set_temperature` the permission covers any number in `temperature`, `target_temp_low` and `target_temp_high`, for `cover.set_cover_position` any number in `position`; if anything other than a number is there, every tap asks. In the editor, calls written literally on an element can be allowed in advance. Only actions on individually named entities of their own domain can be allowed (`light.turn_on` on `light.…`), and `all` only for lights, fans, climate, humidifiers, water heaters, media players, vacuums and lawn mowers. These ask on every tap:
+- You allow Home Assistant data (`{{ }}`, `{% %}`, `/ha/…`) once per template in the editor, and likewise location and weather (`widget.location`, `widget.weather`), events (`widget.events`; Android then asks once for calendar access) and Bluetooth devices (`widget.bluetooth`; Android then asks once for access to nearby devices). `ha:` actions ask for confirmation on the first tap. With "Run this action without asking from now on", exactly this call then runs directly: the same action on the same entities with the same data (`data-data`); if the template changes any of these, the next tap asks again. Only the number of a stepper may change: for `climate.set_temperature` the permission covers any number in `temperature`, `target_temp_low` and `target_temp_high`, for `cover.set_cover_position` any number in `position`; if anything other than a number is there, every tap asks. In the editor, calls written literally on an element can be allowed in advance. Only actions on individually named entities of their own domain can be allowed (`light.turn_on` on `light.…`), and `all` only for lights, fans, climate, humidifiers, water heaters, media players, vacuums and lawn mowers. These ask on every tap:
   - Locks, alarm panels and valves, groups, and covers (`cover`) that are not blinds, shades, shutters, awnings, curtains or dampers (also when the device class cannot be determined), wherever they appear in the call; likewise scenes and cover groups that contain any of these. On every tap, the app looks up covers and scenes in Home Assistant before running the call.
   - Cross-domain actions (`homeassistant.toggle`), integration actions (`mqtt.publish`), `script.<name>`, and calls on devices, areas, floors, labels or (except for the domains listed above) `all`, whose members the app cannot see.
 
@@ -277,6 +317,6 @@ What saving, updating or reloading a template replaces stays under "Earlier vers
 
 ## Security
 
-Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location and events. In "Design", the editor lists what each tap area does.
+Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, Bluetooth devices, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location, events and Bluetooth devices. In "Design", the editor lists what each tap area does.
 
 A template is still not fully isolated: a tap can open any other app and send it any intent. So only import templates from sources you trust; imports from a URL work over https only. What the app processes overall and where data goes is described in [PRIVACY.md](PRIVACY.md).

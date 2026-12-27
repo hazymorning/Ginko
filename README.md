@@ -27,11 +27,12 @@ Ginko lets you turn HTML, CSS, and JavaScript into home screen widgets. Since a 
 - Colors, corners, and spacing to change without code, and a list of values and buttons to insert, like the time, the weather, or your next event
 - Tap something in the preview to choose what it does on your home screen, like opening an app, a link, or a phone number, or running a Home Assistant action
 - Weather for a place you pick, your next events, battery, and alarm
+- Connected Bluetooth devices with their battery levels, free storage, connection, and ringer mode
 - Colors from your wallpaper and dark mode
 - Home Assistant: finds your server on your network, signs in with your account, and shows live states
 - Import templates from a file or a link, and share your own
 - Earlier versions of each template to go back to
-- Sample data in the template list until weather, calendar, or Home Assistant are set up
+- Sample data in the template list until weather, calendar, Bluetooth, or Home Assistant are set up
 - English and German
 
 </details>
@@ -890,7 +891,7 @@ start(() => {
 
 <br>
 
-`widget` has the time, the widget's size, the language, battery, and next alarm, plus the weather and your events once you allow them. `data-action` makes an element tappable. Everything else is in the [template format](docs/WIDGET-FORMAT.md).
+`widget` has the time, the widget's size, the language, battery, and next alarm, plus the weather, your events, and your Bluetooth devices once you allow them. `data-action` makes an element tappable. Everything else is in the [template format](docs/WIDGET-FORMAT.md).
 
 </details>
 <details>
@@ -914,7 +915,7 @@ Download the APK from the [latest release](https://github.com/hazymorning/Ginko/
 
 <br>
 
-Ginko connects to Open-Meteo for the weather and place search, to your Home Assistant, to GitHub to check for updates, and to the hosts you allow a template to use. Templates only get your location, calendar, or Home Assistant data after you allow it. There are no ads and nothing is tracked. More in [PRIVACY.md](docs/PRIVACY.md).
+Ginko connects to Open-Meteo for the weather and place search, to your Home Assistant, to GitHub to check for updates, and to the hosts you allow a template to use. Templates only get your location, calendar, Bluetooth devices, or Home Assistant data after you allow it. There are no ads and nothing is tracked. More in [PRIVACY.md](docs/PRIVACY.md).
 
 </details>
 <details>

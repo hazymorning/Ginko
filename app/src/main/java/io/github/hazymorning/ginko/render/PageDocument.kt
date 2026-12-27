@@ -43,10 +43,7 @@ object PageDocument {
     private fun JsonObjectBuilder.widget(request: RenderRequest, device: DeviceData) {
         put("now", device.now)
         put("locale", device.locale)
-        putJsonObject("battery") {
-            put("level", device.batteryLevel)
-            put("charging", device.charging)
-        }
+        put("battery", device.battery.json())
         put("nextAlarm", device.nextAlarm)
         put("dark", request.dark)
         put("width", request.size.widthDp)
@@ -63,6 +60,10 @@ object PageDocument {
         put("location", request.data.location)
         put("weather", request.data.weather)
         put("events", request.data.events)
+        put("bluetooth", request.data.bluetooth)
+        put("storage", request.data.storage)
+        put("network", request.data.network)
+        put("sound", request.data.sound)
         put("homeAssistant", request.document.homeAssistant)
     }
 

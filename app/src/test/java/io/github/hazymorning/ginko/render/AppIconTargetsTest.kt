@@ -2,6 +2,7 @@ package io.github.hazymorning.ginko.render
 
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.ha.HaDocument
+import io.github.hazymorning.ginko.sources.Battery
 import org.junit.Test
 
 class AppIconTargetsTest {
@@ -54,8 +55,7 @@ class AppIconTargetsTest {
             DeviceData(
                 now = "2026-11-26T12:00:00Z",
                 locale = "en-US",
-                batteryLevel = 50,
-                charging = false,
+                battery = Battery(level = 50),
                 nextAlarm = null,
             )
         val request = RenderRequest(HaDocument(template), WidgetSize(250f, 110f), dark = false, async = false)

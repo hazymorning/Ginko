@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.template.BuiltInTemplate
+import io.github.hazymorning.ginko.template.DataKind
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.WidgetValue
 import java.time.LocalDate
@@ -35,25 +36,30 @@ class SampleData(private val context: Context) {
     class Filled(val data: WidgetData, val sample: Boolean)
 
     fun fillIn(features: TemplateFeatures, data: WidgetData, now: ZonedDateTime): Filled {
-        val noPlace = features.usesLocation && data.location == JsonNull
-        val noCalendar = features.usesCalendar && data.events == JsonNull
-        if (!noPlace && !noCalendar) return Filled(data, sample = false)
-        val weather = if (noPlace) weather(now) else data.weather
-        val events = if (noCalendar) events(now) else data.events
+        val noPlace = DataKind.LOCATION in features.data && data.location == JsonNull
+        val noCalendar = DataKind.CALENDAR in features.data && data.events == JsonNull
+        val noBluetooth = DataKind.BLUETOOTH in features.data && data.bluetooth == JsonNull
+        if (!noPlace && !noCalendar && !noBluetooth) return Filled(data, sample = false)
         val filled =
-            WidgetData(
+            data.copy(
                 location = if (noPlace) location() else data.location,
-                weather = weather,
-                events = events,
-                texts = texts.of(features.values, weather, events, now),
+                weather = if (noPlace) weather(now) else data.weather,
+                events = if (noCalendar) events(now) else data.events,
+                bluetooth = if (noBluetooth) bluetooth() else data.bluetooth,
             )
-        return Filled(filled, sample = true)
+        return Filled(filled.copy(texts = texts.of(features.values, filled, now)), sample = true)
     }
 
     /** What values show where nothing is set up. */
-    fun texts(now: ZonedDateTime): Map<WidgetValue, String> =
-        texts.of(WidgetValue.entries.toSet(), weather(now), events(now), now) +
-            (WidgetValue.ALARM to texts.time(now.with(ALARM)))
+    fun texts(now: ZonedDateTime): Map<WidgetValue, String> {
+        val oneDevice = JsonArray(bluetooth().take(1))
+        val data = WidgetData(weather = weather(now), events = events(now), bluetooth = oneDevice)
+        return texts.of(WidgetValue.entries.toSet(), data, now) +
+            mapOf(
+                WidgetValue.ALARM to texts.time(now.with(ALARM)),
+                WidgetValue.BATTERY_CHARGING to texts.charging(CHARGING_BATTERY).orEmpty(),
+            )
+    }
 
     suspend fun smartHome(source: String, now: ZonedDateTime): HaDocument? {
         val data = DATA_PART.find(source)?.groups?.get(1) ?: return null
@@ -165,6 +171,17 @@ class SampleData(private val context: Context) {
         put("calendar", calendar)
     }
 
+    private fun bluetooth(): JsonArray = buildJsonArray {
+        device(R.string.sample_headphones, "headphones", battery = 80)
+        device(R.string.sample_watch, "watch", battery = 55)
+    }
+
+    private fun JsonArrayBuilder.device(@StringRes name: Int, type: String, battery: Int) = addJsonObject {
+        put("name", context.getString(name))
+        put("type", type)
+        put("battery", battery)
+    }
+
     private fun smartHomeJson(now: ZonedDateTime): JsonObject = buildJsonObject {
         put("time", isoTime(now))
         putJsonArray("rooms") {
@@ -249,6 +266,7 @@ class SampleData(private val context: Context) {
         const val LONGITUDE = 8.68
 
         val ALARM: LocalTime = LocalTime.of(6, 30)
+        val CHARGING_BATTERY = Battery(level = 60, charging = true, minutesToFull = 35)
         val SUNRISE: LocalTime = LocalTime.of(7, 30)
         val SUNSET: LocalTime = LocalTime.of(17, 30)
 

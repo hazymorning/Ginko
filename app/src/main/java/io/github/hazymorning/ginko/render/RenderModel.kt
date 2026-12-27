@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.render
 import android.graphics.Bitmap
 import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.sources.WidgetData
+import io.github.hazymorning.ginko.template.DataKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,8 +15,7 @@ data class WidgetSize(val widthDp: Float, val heightDp: Float) {
 data class RenderPermissions(
     val internetHosts: Set<String> = emptySet(),
     val homeAssistant: Boolean = false,
-    val location: Boolean = false,
-    val calendar: Boolean = false,
+    val data: Set<DataKind> = emptySet(),
 )
 
 data class RenderRequest(

@@ -1,7 +1,5 @@
 package io.github.hazymorning.ginko.ui.editor
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -38,28 +36,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.render.PageMessage
-import io.github.hazymorning.ginko.template.TemplatePermissions
+import io.github.hazymorning.ginko.template.DataKind
 import io.github.hazymorning.ginko.ui.common.CancelButton
 import io.github.hazymorning.ginko.ui.common.permissionText
 
-/** Allows what the template asks for, after Android's own question where there is one. */
+/** Allows what the template asks for, after Android's own questions where there are some. */
 @Composable
 private fun allowRequested(viewModel: EditorViewModel): () -> Unit {
     val context = LocalContext.current
-    val askCalendar =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val askAndroid =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             // The template is allowed even if Android's own permission is denied.
             viewModel.allowRequested()
         }
     return {
-        val calendar = Manifest.permission.READ_CALENDAR
-        if (TemplatePermissions.CALENDAR in viewModel.missingPermissions &&
-            context.checkSelfPermission(calendar) != PackageManager.PERMISSION_GRANTED
-        ) {
-            askCalendar.launch(calendar)
-        } else {
-            viewModel.allowRequested()
-        }
+        val asked = DataKind.entries.filter { it.permission in viewModel.missingPermissions }
+        val missing = asked.filterNot { it.allowedByAndroid(context) }.mapNotNull { it.androidPermission }
+        if (missing.isEmpty()) viewModel.allowRequested() else askAndroid.launch(missing.toTypedArray())
     }
 }
 

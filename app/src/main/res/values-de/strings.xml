@@ -84,6 +84,8 @@
     <string name="settings_about_credits">Schriftart Google Sans Flex (SIL Open Font License) · Symbole aus Material Symbols (Apache License 2.0) · Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
     <string name="permission_location">Ort und Vorhersage für das Wetter nutzen</string>
     <string name="permission_calendar">Kalendertermine lesen</string>
+    <string name="permission_bluetooth">Verbundene Bluetooth-Geräte sehen</string>
+    <string name="device_unnamed">Unbenanntes Gerät</string>
     <string name="event_untitled">(Kein Titel)</string>
     <string name="weather_clear_day">Sonnig</string>
     <string name="weather_clear_night">Klar</string>
@@ -150,6 +152,8 @@
     <string name="sample_room_bedroom">Schlafzimmer</string>
     <string name="sample_room_office">Büro</string>
     <string name="sample_music">Lieblingssongs</string>
+    <string name="sample_headphones">Kopfhörer</string>
+    <string name="sample_watch">Uhr</string>
 
     <string name="import_choice_text">Wähle eine HTML-Datei auf deinem Gerät oder lade eine Vorlage von einer URL. Vorlagen führen JavaScript aus – importiere deshalb nur Vorlagen aus Quellen, denen du vertraust.</string>
     <string name="import_from_file">Datei</string>
@@ -246,6 +250,7 @@
     <string name="hotspot_own_settings">Öffnet die Einstellungen dieser App</string>
     <string name="hotspot_own_location">Öffnet den Ort für das Wetter in dieser App</string>
     <string name="hotspot_own_calendar">Fragt nach Zugriff auf deinen Kalender</string>
+    <string name="hotspot_own_bluetooth">Fragt nach Zugriff auf deine Bluetooth-Geräte</string>
     <string name="hotspot_call">Öffnet Telefon mit %1$s</string>
     <string name="hotspot_message">Nachricht an %1$s</string>
     <string name="hotspot_email">E-Mail an %1$s</string>
@@ -266,9 +271,29 @@
     <string name="value_weather_none">Keine Wetterdaten</string>
     <string name="value_event">Nächster Termin</string>
     <string name="value_event_none">Keine Termine</string>
+    <string name="value_bluetooth">Bluetooth-Geräte</string>
+    <string name="value_bluetooth_none">Kein Gerät verbunden</string>
     <string name="value_alarm">Wecker</string>
     <string name="value_alarm_none">Kein Wecker</string>
+    <string name="value_charging">Ladezeit</string>
+    <string name="value_charging_none">Lädt nicht</string>
+    <string name="value_storage">Freier Speicher</string>
+    <string name="value_network">Verbindung</string>
+    <string name="value_sound">Klingelmodus</string>
     <string name="value_today">heute</string>
+    <string name="charging_now">Lädt</string>
+    <string name="charging_full_in">Voll in %1$s</string>
+    <string name="charging_full">Voll geladen</string>
+    <string name="storage_free">%1$s frei</string>
+    <string name="network_wifi">WLAN</string>
+    <string name="network_mobile">Mobile Daten</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_other">Verbunden</string>
+    <string name="network_offline">Offline</string>
+    <string name="sound_on">Ton an</string>
+    <string name="sound_vibrate">Vibration</string>
+    <string name="sound_silent">Lautlos</string>
+    <string name="sound_do_not_disturb">Nicht stören</string>
     <string name="design_colors">Farben</string>
     <string name="design_sizes">Größen</string>
     <string name="design_only_code">Die Farben dieser Vorlage lassen sich nur im Code ändern.</string>
@@ -346,6 +371,8 @@
     <string name="warning_refresh_invalid">widget-refresh: „%1$s“ ist keine Angabe in Sekunden und wird ignoriert.</string>
     <string name="warning_unknown_value">data-widget-value: Den Wert „%1$s“ gibt es nicht.</string>
     <string name="warning_no_place">Für das Wetter ist noch kein Ort festgelegt. Das geht in den Einstellungen.</string>
+    <string name="warning_no_calendar">Um deine Termine zu lesen, braucht die App die Android-Berechtigung „Kalender“. Du kannst sie in den Android-Einstellungen dieser App erlauben.</string>
+    <string name="warning_no_bluetooth">Um deine Bluetooth-Geräte zu sehen, braucht die App die Android-Berechtigung „Geräte in der Nähe“. Du kannst sie in den Android-Einstellungen dieser App erlauben.</string>
     <string name="warning_cut_off">Bei %1$s wird Text %2$s abgeschnitten. Passe die Vorlage an oder vergrößere das Widget auf dem Startbildschirm.</string>
     <string name="side_left">links</string>
     <string name="side_right">rechts</string>
@@ -421,7 +448,7 @@
     <string name="privacy_no_tracking">Ginko enthält keine Werbung und keine Dienste für Analyse, Tracking oder Absturzberichte.</string>
     <string name="privacy_no_account">Die App braucht kein Konto und schickt keine Daten an den Entwickler.</string>
     <string name="privacy_sandbox">Vorlagen laufen abgeschottet: Sie können sich nur mit Servern im Internet verbinden, die du für jede Vorlage einzeln erlaubst.</string>
-    <string name="privacy_shared_data">Termine, Ort, Wetter und Daten aus Home Assistant gibt die App nur an Vorlagen weiter, die dafür eine Berechtigung haben.</string>
+    <string name="privacy_shared_data">Termine, Bluetooth-Geräte, Ort, Wetter und Daten aus Home Assistant gibt die App nur an Vorlagen weiter, die dafür eine Berechtigung haben.</string>
     <string name="privacy_location">Deinen ungefähren Standort ermittelt die App nur, wenn du auf „Aktuellen Standort verwenden“ tippst, nie im Hintergrund.</string>
     <string name="privacy_weather">Für das Wetter erhält Open-Meteo deinen Ort, auf etwa einen Kilometer gerundet.</string>
     <string name="privacy_updates">Für Updates fragt die App bei GitHub nach der neuesten Version, bei jedem Start, solange du das nicht ausschaltest. Ein Update lädt sie erst herunter, wenn du auf „Installieren“ tippst.</string>

@@ -1,10 +1,9 @@
 package io.github.hazymorning.ginko.sources
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.template.DataKind
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -17,11 +16,8 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 
 class CalendarEvents(private val context: Context) {
-    private fun accessGranted(): Boolean =
-        context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
-
     suspend fun upcoming(now: ZonedDateTime): JsonArray? = withContext(Dispatchers.IO) {
-        if (!accessGranted()) return@withContext null
+        if (!DataKind.CALENDAR.allowedByAndroid(context)) return@withContext null
         val begin = now.toInstant().toEpochMilli()
         val end = now.plusDays(DAYS).toInstant().toEpochMilli()
         val events = mutableListOf<CalendarEvent>()

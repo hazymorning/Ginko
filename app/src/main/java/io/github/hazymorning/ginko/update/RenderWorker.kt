@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.widget.WidgetProvider
+import java.time.Duration
 
 class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
@@ -32,13 +33,16 @@ class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         private const val KEY_WIDGET_IDS = "widgetIds"
         private const val KEY_FORCE = "force"
 
-        fun enqueue(context: Context, widgetIds: IntArray?, force: Boolean) {
+        fun enqueue(context: Context, widgetIds: IntArray?, force: Boolean, delay: Duration = Duration.ZERO) {
             val request =
                 OneTimeWorkRequestBuilder<RenderWorker>()
                     .setInputData(workDataOf(KEY_WIDGET_IDS to widgetIds, KEY_FORCE to force))
-                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                    .build()
-            WorkManager.getInstance(context).enqueue(request)
+            if (delay == Duration.ZERO) {
+                request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            } else {
+                request.setInitialDelay(delay)
+            }
+            WorkManager.getInstance(context).enqueue(request.build())
         }
     }
 }

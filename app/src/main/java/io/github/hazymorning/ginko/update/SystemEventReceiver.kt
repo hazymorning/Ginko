@@ -1,5 +1,6 @@
 package io.github.hazymorning.ginko.update
 
+import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,14 @@ class SystemEventReceiver : BroadcastReceiver() {
             Intent.ACTION_LOCALE_CHANGED,
             Intent.ACTION_PACKAGE_FULLY_REMOVED,
             -> RenderWorker.enqueue(context, widgetIds = null, force = true)
+
+            BluetoothDevice.ACTION_ACL_CONNECTED,
+            BluetoothDevice.ACTION_ACL_DISCONNECTED,
+            -> {
+                val connected = intent.action == BluetoothDevice.ACTION_ACL_CONNECTED
+                val graph = context.graph
+                launchAsync(graph.scope) { graph.bluetoothChanged(connected) }
+            }
         }
     }
 }

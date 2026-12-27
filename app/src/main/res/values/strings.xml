@@ -85,6 +85,8 @@
     <string name="settings_about_credits">Google Sans Flex font (SIL Open Font License) · Material Symbols icons (Apache License 2.0) · Weather data by Open-Meteo.com (CC BY 4.0)</string>
     <string name="permission_location">Use the weather location and forecast</string>
     <string name="permission_calendar">Read calendar events</string>
+    <string name="permission_bluetooth">See connected Bluetooth devices</string>
+    <string name="device_unnamed">Unnamed device</string>
     <string name="event_untitled">(No title)</string>
     <string name="weather_clear_day">Sunny</string>
     <string name="weather_clear_night">Clear</string>
@@ -151,6 +153,8 @@
     <string name="sample_room_bedroom">Bedroom</string>
     <string name="sample_room_office">Office</string>
     <string name="sample_music">Favorite songs</string>
+    <string name="sample_headphones">Headphones</string>
+    <string name="sample_watch">Watch</string>
 
     <string name="import_choice_text">Choose an HTML file on your device or load a template from a URL. Templates run JavaScript, so only import templates from sources you trust.</string>
     <string name="import_from_file">File</string>
@@ -251,6 +255,7 @@
     <string name="hotspot_own_settings">Opens the settings of this app</string>
     <string name="hotspot_own_location">Opens the weather location in this app</string>
     <string name="hotspot_own_calendar">Asks for access to your calendar</string>
+    <string name="hotspot_own_bluetooth">Asks for access to your Bluetooth devices</string>
     <string name="hotspot_call">Opens Phone with %1$s</string>
     <string name="hotspot_message">Message to %1$s</string>
     <string name="hotspot_email">Email to %1$s</string>
@@ -272,9 +277,29 @@
     <string name="value_weather_none">No weather data</string>
     <string name="value_event">Next event</string>
     <string name="value_event_none">No events</string>
+    <string name="value_bluetooth">Bluetooth devices</string>
+    <string name="value_bluetooth_none">No device connected</string>
     <string name="value_alarm">Alarm</string>
     <string name="value_alarm_none">No alarm</string>
+    <string name="value_charging">Charging time</string>
+    <string name="value_charging_none">Not charging</string>
+    <string name="value_storage">Free storage</string>
+    <string name="value_network">Connection</string>
+    <string name="value_sound">Ringer mode</string>
     <string name="value_today">today</string>
+    <string name="charging_now">Charging</string>
+    <string name="charging_full_in">Full in %1$s</string>
+    <string name="charging_full">Fully charged</string>
+    <string name="storage_free">%1$s free</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_mobile">Mobile data</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_other">Connected</string>
+    <string name="network_offline">Offline</string>
+    <string name="sound_on">Sound on</string>
+    <string name="sound_vibrate">Vibrate</string>
+    <string name="sound_silent">Silent</string>
+    <string name="sound_do_not_disturb">Do Not Disturb</string>
     <string name="design_colors">Colors</string>
     <string name="design_sizes">Sizes</string>
     <string name="design_only_code">The colors of this template can only be changed in the code.</string>
@@ -352,6 +377,8 @@
     <string name="warning_refresh_invalid">widget-refresh: “%1$s” isn’t a number of seconds, so it’s ignored.</string>
     <string name="warning_unknown_value">data-widget-value: there is no value “%1$s”.</string>
     <string name="warning_no_place">No place is set for the weather yet. You can choose one in the settings.</string>
+    <string name="warning_no_calendar">To read your events, the app needs Android’s “Calendar” permission. You can allow it in Android’s settings for this app.</string>
+    <string name="warning_no_bluetooth">To see your Bluetooth devices, the app needs Android’s “Nearby devices” permission. You can allow it in Android’s settings for this app.</string>
     <string name="warning_cut_off">At %1$s, text is cut off %2$s. Adjust the template, or make the widget bigger on your home screen.</string>
     <string name="side_left">on the left</string>
     <string name="side_right">on the right</string>
@@ -427,7 +454,7 @@
     <string name="privacy_no_tracking">Ginko has no ads and no analytics, tracking or crash reporting services.</string>
     <string name="privacy_no_account">The app doesn’t need an account and doesn’t send any data to the developer.</string>
     <string name="privacy_sandbox">Templates run in isolation: they can only connect to internet hosts you allow for each template.</string>
-    <string name="privacy_shared_data">The app shares events, location, weather and Home Assistant data only with templates that have permission for them.</string>
+    <string name="privacy_shared_data">The app shares events, Bluetooth devices, location, weather and Home Assistant data only with templates that have permission for them.</string>
     <string name="privacy_location">The app gets your approximate location only when you tap “Use current location”, never in the background.</string>
     <string name="privacy_weather">For the weather, Open-Meteo receives your location rounded to about a kilometer.</string>
     <string name="privacy_updates">For updates, the app asks GitHub for its newest version, at each start unless you turn that off. It downloads an update only when you tap “Install”.</string>

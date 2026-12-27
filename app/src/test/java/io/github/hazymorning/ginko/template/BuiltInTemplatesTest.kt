@@ -59,8 +59,7 @@ class BuiltInTemplatesTest {
         val features = TemplateFeatures.of(home)
         assertThat(features.homeAssistantOptional).isTrue()
         assertThat(features.needsPeriodicUpdates).isTrue()
-        assertThat(features.usesLocation).isFalse()
-        assertThat(features.usesCalendar).isFalse()
+        assertThat(features.data).isEmpty()
         assertThat(TemplateFeatures.entities(home)).isEmpty()
     }
 }

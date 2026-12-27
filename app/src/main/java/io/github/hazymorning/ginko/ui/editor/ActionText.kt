@@ -62,6 +62,7 @@ class ActionText(private val context: Context) {
         AppLink.SETTINGS -> text(R.string.hotspot_own_settings)
         AppLink.PLACE -> text(R.string.hotspot_own_location)
         AppLink.CALENDAR_ACCESS -> text(R.string.hotspot_own_calendar)
+        AppLink.BLUETOOTH_ACCESS -> text(R.string.hotspot_own_bluetooth)
         null -> text(R.string.hotspot_invalid, uri)
     }
 

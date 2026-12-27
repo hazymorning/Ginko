@@ -2,6 +2,7 @@ package io.github.hazymorning.ginko.render
 
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.ha.HaDocument
+import io.github.hazymorning.ginko.sources.Battery
 import io.github.hazymorning.ginko.sources.WidgetData
 import io.github.hazymorning.ginko.template.WidgetValue
 import kotlinx.serialization.json.buildJsonObject
@@ -13,8 +14,7 @@ class PageDocumentTest {
         DeviceData(
             now = "2026-11-26T12:00:00Z",
             locale = "en-US",
-            batteryLevel = 50,
-            charging = false,
+            battery = Battery(level = 50),
             nextAlarm = null,
         )
 
@@ -44,7 +44,10 @@ class PageDocumentTest {
         val document = compose("<p>x</p>")
         assertThat(document).contains("font-family:\"Google Sans Flex\"")
         assertThat(document).contains("/assets/fonts/google-sans-flex.woff2")
-        assertThat(document).contains(""""location":null,"weather":null,"events":null""")
+        assertThat(document).contains(
+            """"location":null,"weather":null,"events":null,""" +
+                """"bluetooth":null,"storage":null,"network":null,"sound":null""",
+        )
     }
 
     @Test
@@ -105,8 +108,8 @@ class PageDocumentTest {
 
     @Test
     fun `widget homeAssistant tells whether Home Assistant rendered the document`() {
-        assertThat(compose("<p>x</p>")).contains(""""events":null,"homeAssistant":false}""")
-        assertThat(compose("<p>x</p>", homeAssistant = true)).contains(""""events":null,"homeAssistant":true}""")
+        assertThat(compose("<p>x</p>")).contains(""""homeAssistant":false}""")
+        assertThat(compose("<p>x</p>", homeAssistant = true)).contains(""""homeAssistant":true}""")
     }
 
     @Test
