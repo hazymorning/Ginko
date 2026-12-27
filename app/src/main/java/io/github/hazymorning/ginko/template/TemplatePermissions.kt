@@ -9,6 +9,7 @@ object TemplatePermissions {
     const val HOME_ASSISTANT = "home-assistant"
     const val LOCATION = "location"
     const val CALENDAR = "calendar"
+    const val BLUETOOTH = "bluetooth"
     private const val INTERNET = "internet:"
     private const val HA_CALL = "ha:"
     private const val HTTPS_PORT = 443
@@ -34,8 +35,7 @@ object TemplatePermissions {
                 if (HaActionPolicy.toInspect(data).isNotEmpty()) continue
                 HaActionPolicy.approvalKey(domain, service, data)?.let(::add)
             }
-            if (features.usesLocation) add(LOCATION)
-            if (features.usesCalendar) add(CALENDAR)
+            addAll(features.data.mapNotNull(DataKind::permission))
         }
     }
 
@@ -58,14 +58,12 @@ object TemplatePermissions {
                 .filter(hostEntry::matches)
                 .toSet(),
         homeAssistant = HOME_ASSISTANT in granted,
-        location = LOCATION in granted,
-        calendar = CALENDAR in granted,
+        data = DataKind.entries.filterTo(mutableSetOf()) { it.permission == null || it.permission in granted },
     )
 
     fun lacksDataPermission(features: TemplateFeatures, permissions: RenderPermissions): Boolean =
         (features.homeAssistant && !features.homeAssistantOptional && !permissions.homeAssistant) ||
-            (features.usesLocation && !permissions.location) ||
-            (features.usesCalendar && !permissions.calendar)
+            !permissions.data.containsAll(features.data)
 
     /** Without the permission, the template's Jinja must not even reach Home Assistant. */
     fun rendersWithHomeAssistant(features: TemplateFeatures, permissions: RenderPermissions): Boolean =
@@ -80,8 +78,9 @@ object TemplatePermissions {
         Kind.HomeAssistant -> 0
         Kind.Location -> 1
         Kind.Calendar -> 2
-        is Kind.Internet -> 3
-        is HaActionPolicy.Approval -> 4
+        Kind.Bluetooth -> 3
+        is Kind.Internet -> 4
+        is HaActionPolicy.Approval -> 5
     }
 
     sealed interface Kind {
@@ -92,12 +91,15 @@ object TemplatePermissions {
         data object Location : Kind
 
         data object Calendar : Kind
+
+        data object Bluetooth : Kind
     }
 
     fun kindOf(permission: String): Kind? = when {
         permission == HOME_ASSISTANT -> Kind.HomeAssistant
         permission == LOCATION -> Kind.Location
         permission == CALENDAR -> Kind.Calendar
+        permission == BLUETOOTH -> Kind.Bluetooth
         permission.startsWith(INTERNET) -> Kind.Internet(permission.removePrefix(INTERNET))
         else -> HaActionPolicy.approvalOf(permission)
     }

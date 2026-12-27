@@ -47,30 +47,11 @@ object CodeTokens {
     }
 
     fun carryOver(tokens: List<Token>, scanned: CharSequence, text: CharSequence): List<Token> {
-        val shorter = minOf(scanned.length, text.length)
-        var prefix = 0
-        while (prefix < shorter && scanned[prefix] == text[prefix]) prefix++
-        if (prefix == scanned.length && prefix == text.length) return tokens
-        var suffix = 0
-        while (suffix < shorter - prefix && scanned[scanned.length - 1 - suffix] == text[text.length - 1 - suffix]) {
-            suffix++
-        }
-        val oldEnd = scanned.length - suffix
-        val newEnd = text.length - suffix
-        val shift = text.length - scanned.length
+        val change = TextChange(scanned, text)
+        if (change.nothing) return tokens
         return tokens.mapNotNull { token ->
-            val start =
-                when {
-                    token.start < prefix -> token.start
-                    token.start >= oldEnd -> token.start + shift
-                    else -> newEnd
-                }
-            val end =
-                when {
-                    token.end <= prefix -> token.end
-                    token.end >= oldEnd -> token.end + shift
-                    else -> prefix
-                }
+            val start = change.moved(token.start) ?: change.endAfter
+            val end = if (token.end <= change.start) token.end else change.moved(token.end) ?: change.start
             if (start in 0..<end && end <= text.length) token.copy(start = start, end = end) else null
         }
     }

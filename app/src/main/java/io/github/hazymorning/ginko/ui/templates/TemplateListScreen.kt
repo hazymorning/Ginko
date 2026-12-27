@@ -498,7 +498,6 @@ private fun NewTemplateMenu(
 private val BuiltInTemplate.icon: Int
     get() =
         when (this) {
-            BuiltInTemplate.CLOCK -> R.drawable.ic_schedule
             BuiltInTemplate.WEATHER -> R.drawable.ic_partly_cloudy
             BuiltInTemplate.NEXT -> R.drawable.ic_event
             BuiltInTemplate.HOME -> R.drawable.ic_home

@@ -4,11 +4,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.template.TemplateFeatures
+import io.github.hazymorning.ginko.template.WidgetValue
 import java.io.File
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -54,6 +56,30 @@ class SampleDataTest {
         assertThat(noPlace.sample).isTrue()
         assertThat(noPlace.data.weather.jsonObject.getValue("hourly").jsonArray).hasSize(24)
         assertThat(noPlace.data.events).isEqualTo(JsonNull)
+    }
+
+    @Test
+    fun `devices are made up only without access to Bluetooth`() {
+        val features = TemplateFeatures.of("""<b data-widget-value="bluetooth.name"></b>""")
+        val filled = samples.fillIn(features, WidgetData(), now)
+        assertThat(filled.sample).isTrue()
+        assertThat(filled.data.bluetooth.jsonArray).hasSize(2)
+        assertThat(filled.data.texts).containsExactly(WidgetValue.BLUETOOTH_NAME, "Headphones")
+        assertThat(samples.fillIn(features, WidgetData(bluetooth = JsonArray(emptyList())), now).sample).isFalse()
+    }
+
+    @Test
+    fun `every value has an example`() {
+        val alwaysKnown =
+            setOf(
+                WidgetValue.TIME,
+                WidgetValue.DATE,
+                WidgetValue.BATTERY,
+                WidgetValue.STORAGE,
+                WidgetValue.NETWORK,
+                WidgetValue.SOUND,
+            )
+        assertThat(samples.texts(now).keys).containsAtLeastElementsIn(WidgetValue.entries - alwaysKnown)
     }
 
     @Test

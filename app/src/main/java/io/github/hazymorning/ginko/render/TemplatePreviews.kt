@@ -42,18 +42,29 @@ class TemplatePreviews(
                 (value as? TemplatePreview.Image)?.bitmap?.allocationByteCount ?: 1
         }
 
-    suspend fun preview(templateId: String, size: WidgetSize, dark: Boolean): TemplatePreview? = try {
-        render(templateId, size, dark)
+    /** A picture of the template as it is, or as it was with [earlier] code. */
+    suspend fun preview(
+        templateId: String,
+        size: WidgetSize,
+        dark: Boolean,
+        earlier: String? = null,
+    ): TemplatePreview? = try {
+        render(templateId, earlier, size, dark)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (unexpected: RuntimeException) {
         TemplatePreview.Failed(context.getString(R.string.widget_fault, unexpected.toString()))
     }
 
-    private suspend fun render(templateId: String, size: WidgetSize, dark: Boolean): TemplatePreview? {
+    private suspend fun render(
+        templateId: String,
+        earlier: String?,
+        size: WidgetSize,
+        dark: Boolean,
+    ): TemplatePreview? {
         templatesPrepared.await()
         val info = templates.info(templateId) ?: return null
-        val source = templates.source(templateId) ?: return null
+        val source = earlier ?: templates.source(templateId) ?: return null
         val features = TemplateFeatures.of(source)
         val permissions = TemplatePermissions.forRender(info.permissions)
         if (TemplatePermissions.lacksDataPermission(features, permissions)) return TemplatePreview.NeedsPermission

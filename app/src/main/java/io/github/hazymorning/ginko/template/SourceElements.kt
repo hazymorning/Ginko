@@ -28,7 +28,7 @@ object SourceElements {
 
     private val FOREIGN = setOf("svg", "math")
 
-    private val NON_ELEMENT_TAGS = setOf('/', '!', '?')
+    private val NON_ELEMENT_TAGS = setOf('!', '?')
 
     private val NOT_MARKED = setOf("html", "head", "body", "meta", "link", "base", "br", "wbr", "template")
 
@@ -37,6 +37,13 @@ object SourceElements {
     }
 
     class Annotated(val html: String, val tags: List<Tag>)
+
+    data class Span(val start: Int, val end: Int)
+
+    private enum class PartKind { START, END, SKIPPED }
+
+    /** A piece of markup. What lies between two parts is text. */
+    private class Part(val kind: PartKind, val start: Int, val end: Int, val name: String = "")
 
     fun annotate(source: String): Annotated {
         val tags = tags(source)
@@ -51,46 +58,63 @@ object SourceElements {
         return Annotated(html.toString(), tags)
     }
 
-    fun tags(source: String): List<Tag> {
-        val tags = mutableListOf<Tag>()
-        var index = 0
-        while (index < source.length) {
-            index =
-                when {
-                    isJinjaStart(source, index) -> skipJinja(source, index)
+    fun tags(source: String): List<Tag> = parts(source)
+        .filter { it.kind == PartKind.START }
+        .filter { it.name !in NOT_MARKED && it.name !in FOREIGN && it.name !in RAW_TEXT }
+        .map { Tag(it.start, it.end, it.name, source.substring(it.start, it.end)) }
+        .toList()
 
-                    source.startsWith("<!--", index) -> skipPast(source, index + 4, "-->")
-
-                    source[index] == '<' && source.getOrNull(index + 1) in NON_ELEMENT_TAGS ->
-                        skipPast(source, index + 2, ">")
-
-                    source[index] == '<' && source.getOrNull(index + 1)?.isLetter() == true -> {
-                        val nameEnd = nameEnd(source, index + 1)
-                        val name = source.substring(index + 1, nameEnd).lowercase()
-                        val end = tagEnd(source, nameEnd)
-                        val selfClosing = source.startsWith("/>", end - 2)
-                        when {
-                            name in FOREIGN && !selfClosing -> closingTagEnd(source, end, name, nested = true)
-
-                            name in RAW_TEXT && !selfClosing -> closingTagEnd(source, end, name, nested = false)
-
-                            name in NOT_MARKED || name in FOREIGN || name in RAW_TEXT -> end
-
-                            else -> {
-                                tags += Tag(index, end, name, source.substring(index, end))
-                                end
-                            }
-                        }
-                    }
-
-                    else -> index + 1
-                }
+    /** Where the content of the element that starts with [tag] ends, null if nothing closes it. */
+    fun contentEnd(source: String, tag: Tag): Int? {
+        var depth = 1
+        for (part in parts(source, from = tag.end)) {
+            if (part.name != tag.name) continue
+            depth += if (part.kind == PartKind.START) 1 else -1
+            if (depth == 0) return part.start
         }
-        return tags
+        return null
     }
+
+    /** Where the page's own content is: behind the head and before the closing tags. */
+    fun body(source: String): Span {
+        var start = 0
+        var end = source.length
+        for (part in parts(source)) {
+            val opens =
+                when (part.kind) {
+                    PartKind.START -> part.name == "html" || part.name == "body"
+                    PartKind.END -> part.name == "head"
+                    PartKind.SKIPPED -> source.startsWith("<!doctype", part.start, ignoreCase = true)
+                }
+            if (opens) start = part.end
+            if (part.kind == PartKind.END && (part.name == "body" || part.name == "html")) {
+                end = part.start
+                break
+            }
+        }
+        return Span(start, end.coerceAtLeast(start))
+    }
+
+    /** The CSS of the style elements that always apply. */
+    fun styles(source: String): List<Span> = parts(source)
+        .filter { it.name == "style" && it.kind == PartKind.SKIPPED }
+        .mapNotNull { part ->
+            val start = tagEnd(source, part.start + 1 + part.name.length)
+            val conditional = "media" in attributesOf(source.substring(part.start, start))
+            val closing = source.lastIndexOf("</", part.end - 1).takeIf { it >= start } ?: part.end
+            if (conditional) null else Span(start, closing)
+        }.toList()
+
+    /** Whether [offset] is in a tag, a comment, a script or another place where no element can go. */
+    fun insideMarkup(source: String, offset: Int): Boolean =
+        parts(source).takeWhile { it.start < offset }.any { offset < it.end }
 
     fun attributesOf(tagText: String): Map<String, String> =
         attributeSpans(tagText, nameEnd(tagText, 1)).associate { it.name to unescape(valueOf(tagText, it)) }
+
+    fun sameAction(tagText: String, other: String): Boolean = actionOf(tagText) == actionOf(other)
+
+    private fun actionOf(tagText: String) = attributesOf(tagText).filterKeys { it in ACTION_ATTRIBUTES }
 
     /** `data-entity` is either part of an HA action or only displayed. */
     fun retag(tag: Tag, action: List<Pair<String, String>>, label: String?): String {
@@ -239,10 +263,50 @@ object SourceElements {
         return source.length
     }
 
-    private fun isJinjaStart(source: String, at: Int): Boolean =
+    private fun parts(source: String, from: Int = 0): Sequence<Part> = sequence {
+        var index = from
+        while (index < source.length) {
+            val part = partAt(source, index)
+            if (part != null) yield(part)
+            index = part?.end ?: (index + 1)
+        }
+    }
+
+    private fun partAt(source: String, start: Int): Part? = when {
+        isJinjaStart(source, start) -> Part(PartKind.SKIPPED, start, skipJinja(source, start))
+
+        source[start] != '<' -> null
+
+        source.startsWith("<!--", start) -> Part(PartKind.SKIPPED, start, skipPast(source, start + 4, "-->"))
+
+        source.startsWith("</", start) ->
+            Part(PartKind.END, start, skipPast(source, start + 2, ">"), nameAt(source, start + 2))
+
+        source.getOrNull(start + 1) in NON_ELEMENT_TAGS ->
+            Part(PartKind.SKIPPED, start, skipPast(source, start + 2, ">"))
+
+        source.getOrNull(start + 1)?.isLetter() == true -> elementAt(source, start)
+
+        else -> null
+    }
+
+    private fun elementAt(source: String, start: Int): Part {
+        val name = nameAt(source, start + 1)
+        val end = tagEnd(source, start + 1 + name.length)
+        val foreign = name in FOREIGN
+        return if ((foreign || name in RAW_TEXT) && !source.startsWith("/>", end - 2)) {
+            Part(PartKind.SKIPPED, start, closingTagEnd(source, end, name, nested = foreign), name)
+        } else {
+            Part(PartKind.START, start, end, name)
+        }
+    }
+
+    private fun nameAt(source: String, start: Int): String = source.substring(start, nameEnd(source, start)).lowercase()
+
+    internal fun isJinjaStart(source: String, at: Int): Boolean =
         source.startsWith("{{", at) || source.startsWith("{%", at) || source.startsWith("{#", at)
 
-    private fun skipJinja(source: String, from: Int): Int = when {
+    internal fun skipJinja(source: String, from: Int): Int = when {
         source.startsWith("{{", from) -> skipPast(source, from + 2, "}}")
         source.startsWith("{%", from) -> skipPast(source, from + 2, "%}")
         else -> skipPast(source, from + 2, "#}")
@@ -276,7 +340,7 @@ object SourceElements {
         return next.isWhitespace() || next == '>' || next == '/'
     }
 
-    private fun skipPast(source: String, from: Int, end: String): Int {
+    internal fun skipPast(source: String, from: Int, end: String): Int {
         val found = source.indexOf(end, from)
         return if (found < 0) source.length else found + end.length
     }

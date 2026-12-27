@@ -66,7 +66,8 @@ fun TemplateCard(
     ) {
         TemplateThumbnail(preview, previewSize, Modifier.padding(WINDOW_PADDING))
         if ((preview as? TemplatePreview.Image)?.sample == true) {
-            SampleBadge(Modifier.align(Alignment.TopStart).padding(10.dp))
+            // Over the lower edge of the widget, where it covers nothing that the widget shows.
+            SampleBadge(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
         }
         if (selected == true) SelectedBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
     }
@@ -152,7 +153,7 @@ private fun SampleBadge(modifier: Modifier = Modifier) {
             stringResource(R.string.thumbnail_sample),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
         )
     }
 }

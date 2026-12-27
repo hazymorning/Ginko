@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="widget-refresh" content="60">
+<meta name="widget-refresh" content="300">
 <style>
 :root {
   --panel: var(--sys-surface-container-low);
@@ -52,7 +52,6 @@ body {
   font-weight: 650;
   letter-spacing: -0.03em;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .label { font-size: var(--label); font-weight: 500; color: var(--ink-faint); }
@@ -63,10 +62,10 @@ body {
   .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; align-content: start; min-width: 0; }
   .next { display: contents; }
   .next > * { grid-column: 1 / -1; }
-  .next > .when, .next > .countdown { grid-column: 1; }
+  .next > .when, .next > .hero { grid-column: 1; }
   .when { font-size: var(--body); font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
-  .countdown { margin: 8px 0 calc(8px + var(--descent, 0px)); white-space: nowrap; }
-  .countdown span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
+  .next > .hero { margin: 8px 0 calc(8px + var(--descent, 0px)); }
+  .next > .hero span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
   .title { font-size: var(--title); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
   .meta { font-size: var(--body); font-weight: 500; color: var(--ink-soft); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -147,7 +146,7 @@ body {
 </style>
 </head>
 <body>
-<main class="panel">
+<main class="panel" data-action="url:content://com.android.calendar/time/" aria-label="Calendar">
   <div class="content" id="content"></div>
 </main>
 <script>
@@ -160,7 +159,7 @@ const ICONS = {
 };
 const VW = widget.width, VH = widget.height;
 const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
-// The two-row layouts need 120 dp for the countdown, the title and the time.
+// The two-row layouts need 120 dp for the day, the time and the title.
 const HC = VH < 120 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
 document.documentElement.dataset.w = WC;
 document.documentElement.dataset.h = HC;
@@ -168,21 +167,19 @@ const locale = widget.locale;
 const now = new Date(widget.now);
 const TEXTS = {
   en: {
-    noTitle: '(No title)', newEvent: 'New event', now: 'Now', allDay: 'All day', min: 'min', hr: 'hr',
-    inMinutes: (n) => `in ${n} min`, inHoursMinutes: (h, m) => `in ${h} hr ${m} min`, inHours: (n) => `in ${n} hr`,
+    noTitle: '(No title)', newEvent: 'New event', now: 'Now', allDay: 'All day',
     showEvents: 'Show events', calendar: 'Calendar', tapToAllow: 'Tap to allow calendar access', allowCalendar: 'Allow calendar access',
     noEvents: 'No events', free: 'Free', nextDays: 'in the next 7 days', openCalendar: 'Open calendar',
     openEvent: (title) => `Open event: ${title}`, showOnMap: 'Show location on map', afterThat: 'After that',
-    nowUntil: (title, time) => `Now: ${title} · until ${time}`, until: (time, title) => `Until ${time} · ${title}`,
+    nowUntil: (title, time) => `Now: ${title} · until ${time}`, until: (time) => `Until ${time}`,
     openCalendarOn: (day) => `Open calendar on ${day}`,
   },
   de: {
-    noTitle: '(Kein Titel)', newEvent: 'Neuer Termin', now: 'Jetzt', allDay: 'Ganztägig', min: 'Min.', hr: 'Std.',
-    inMinutes: (n) => `in ${n} Min.`, inHoursMinutes: (h, m) => `in ${h} Std. ${m} Min.`, inHours: (n) => `in ${n} Std.`,
+    noTitle: '(Kein Titel)', newEvent: 'Neuer Termin', now: 'Jetzt', allDay: 'Ganztägig',
     showEvents: 'Termine anzeigen', calendar: 'Kalender', tapToAllow: 'Zum Freigeben tippen', allowCalendar: 'Kalenderzugriff erlauben',
     noEvents: 'Keine Termine', free: 'Frei', nextDays: 'in den nächsten 7 Tagen', openCalendar: 'Kalender öffnen',
     openEvent: (title) => `Termin öffnen: ${title}`, showOnMap: 'Ort auf der Karte zeigen', afterThat: 'Danach',
-    nowUntil: (title, time) => `Jetzt: ${title} · bis ${time}`, until: (time, title) => `Bis ${time} · ${title}`,
+    nowUntil: (title, time) => `Jetzt: ${title} · bis ${time}`, until: (time) => `Bis ${time}`,
     openCalendarOn: (day) => `Kalender am ${day} öffnen`,
   },
 };
@@ -219,7 +216,6 @@ function fitSize(element, width, height) {
   return Math.max(8, size);
 }
 const content = document.getElementById('content');
-const panel = document.querySelector('.panel');
 let layout =
   HC === 1 ? (WC === 1 ? 'tiny' : 'bar')
   : WC === 1 ? 'column'
@@ -230,7 +226,8 @@ const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: 'long' });
 const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
 const shortDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
 const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' });
-const calendarAt = (date) => 'url:content://com.android.calendar/time/' + date.getTime();
+const CALENDAR = 'url:content://com.android.calendar/time/';
+const calendarAt = (date) => CALENDAR + date.getTime();
 const eventAction = (event) => 'url:content://com.android.calendar/events/' + event.id;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const startOf = (event) => {
@@ -265,14 +262,13 @@ function dropUntil(fits, parts) {
   }
 }
 
-function message(icon, title, short, detail, value, label, button) {
+function message(icon, title, short, detail, button) {
   const box = make('div', 'empty'), words = make('div');
   box.innerHTML = svg(icon);
   words.append(make('strong', '', WC === 1 ? short : title), make('span', '', detail));
   box.append(words);
   if (button) box.append(button);
   content.append(box);
-  action(panel, value, label);
   fonts.then(() => {
     const frame = box.getBoundingClientRect();
     const fits = () => [...box.children].every((part) => {
@@ -284,6 +280,7 @@ function message(icon, title, short, detail, value, label, button) {
     dropUntil(fits, [iconOnly, button, words.lastChild, symbol]);
     if (!fits()) box.replaceChildren(symbol);
   });
+  return box;
 }
 
 function clampLines(element, over, least = 1) {
@@ -313,41 +310,38 @@ const leaveRoomForDescenders = (element) => {
   element.style.setProperty('--descent', (ink > parseFloat(style.fontSize) * ROUND_LETTER_DIP ? ink : 0) + 'px');
 };
 
-const minutesUntil = (date) => Math.round((date - now) / 60000);
-const hoursAndMinutes = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
-function countdown(start, short = false) {
-  const minutes = minutesUntil(start);
-  if (daysFromToday(start) > 0) return short ? shortDay(start) : dayName(start);
-  if (minutes < 1) return T.now;
-  if (minutes < 60) return short ? `${minutes} ${T.min}` : T.inMinutes(minutes);
-  if (minutes < 180 && minutes % 60 > 0) {
-    return short ? `${hoursAndMinutes(minutes)} ${T.hr}` : T.inHoursMinutes(Math.floor(minutes / 60), minutes % 60);
-  }
-  const hours = Math.round(minutes / 60);
-  return short ? `${hours} ${T.hr}` : T.inHours(hours);
+// The large text and the small one. A countdown would have to be drawn again every minute.
+function largeAndSmall(event) {
+  const start = startOf(event), time = clock.format(start);
+  if (event.allDay) return [dayName(start), T.allDay];
+  return daysFromToday(start) === 0 ? [time, todayName] : [dayName(start), time];
 }
-function compactCountdown(event, short = false) {
-  const start = startOf(event);
-  const minutes = minutesUntil(start);
-  const days = daysFromToday(start);
-  if (event.allDay) return [shortWeekday(start), days === 0 ? todayName : dayMonth.format(start)];
-  if (days > 0) return days === 1 && !short ? [clock.format(start), tomorrowName] : [shortDay(start), clock.format(start)];
-  if (minutes < 1) return [T.now, clock.format(start)];
-  return minutes < 60 ? [String(minutes), T.min] : [hoursAndMinutes(minutes), T.hr];
+// The same for widgets too narrow for the name of a day.
+function narrowLargeAndSmall(event, short = false) {
+  const start = startOf(event), time = clock.format(start), days = daysFromToday(start);
+  if (event.allDay) return [shortWeekday(start), days === 0 && !short ? todayName : dayMonth.format(start)];
+  if (days === 0) return [time, short ? shortWeekday(start) : todayName];
+  return days === 1 && !short ? [time, tomorrowName] : [shortDay(start), time];
 }
+
+// Another action chosen in the editor stays as it is.
+const panel = document.querySelector('.panel');
+const opensCalendar = panel.dataset.action === CALENDAR;
+if (opensCalendar) action(panel, calendarAt(now), T.openCalendar);
 
 const events = widget.events;
 if (events === null) {
-  message('calendar_month', T.showEvents, T.calendar, T.tapToAllow, 'url:ginko://permission/calendar', T.allowCalendar);
+  const box = message('calendar_month', T.showEvents, T.calendar, T.tapToAllow);
+  action(box, 'url:ginko://permission/calendar', T.allowCalendar);
 } else {
   const lastsUntilToday = (event) => event.allDay && endOf(event) > dayStart(now);
   const upcoming = events.filter((event) => startOf(event) > now || lastsUntilToday(event));
   const next = upcoming.find((event) => !event.allDay) || upcoming[0];
   if (!next) {
     const button = HC >= 2 && WC >= 2 ? addButton('chip', `<span>${T.newEvent}</span>`) : null;
-    message('event_available', T.noEvents, T.free, T.nextDays, calendarAt(now), T.openCalendar, button);
+    message('event_available', T.noEvents, T.free, T.nextDays, button);
   } else {
-    action(panel, eventAction(next), T.openEvent(titleOf(next)));
+    if (opensCalendar) action(panel, eventAction(next), T.openEvent(titleOf(next)));
     const later = upcoming.filter((event) => event !== next);
     if (HC === 1 || WC === 1) renderCompact(next, later);
     else renderAgenda(next, later, events.filter((event) => !event.allDay && startOf(event) <= now && endOf(event) > now));
@@ -355,31 +349,26 @@ if (events === null) {
 }
 
 function renderCompact(next, later) {
-  const start = startOf(next), time = clock.format(start);
-  const today = !next.allDay && daysFromToday(start) === 0;
   const wide = WC === 4 && layout === 'bar';
-  const wideForm = next.allDay ? [dayName(start), T.allDay] : [countdown(start), today ? `${todayName} · ${time}` : time];
-  const [big, small] = wide ? wideForm : compactCountdown(next);
+  const [big, small] = wide ? largeAndSmall(next) : narrowLargeAndSmall(next);
   const compact = make('div', 'compact'), number = make('div', 'big hero'), label = make('small', '', small);
   number.append(make('span', '', big));
-  compact.append(number);
-  if (!wide || !today) compact.append(label);
+  compact.append(number, label);
   content.append(compact);
   const title = make('div', 'title', titleOf(next));
   if (layout === 'bar') {
-    const when = !today ? '' : wide ? small : time;
     const where = next.location?.trim();
     const side = make('div', 'side');
     side.append(title);
-    if (when || where) side.append(make('div', 'meta', [when, where].filter(Boolean).join(' · ')));
-    if (when && where) side.lastChild.dataset.short = when;
+    if (where) side.append(make('div', 'meta', where));
     content.append(side);
   }
   if (layout === 'column') {
     content.append(title);
     if (HC >= 3 && !next.allDay) {
-      content.append(make('div', 'meta', time + '–' + clock.format(endOf(next))));
-      content.lastChild.dataset.short = time;
+      const end = clock.format(endOf(next));
+      content.append(make('div', 'meta', T.until(end)));
+      content.lastChild.dataset.short = '–' + end;
     }
     const after = later.find((event) => !event.allDay);
     if (HC >= 4 && after) {
@@ -393,7 +382,7 @@ function renderCompact(next, later) {
     const style = getComputedStyle(content);
     const inner = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const innerHeight = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    // Beside the countdown the title keeps 48 dp; where the countdown would get smaller than the title, it stands alone.
+    // Beside the time the title keeps 48 dp; where the time would get smaller than the title, it stands alone.
     const room = inner - 12 - 48;
     const fit = (height) => {
       const width = layout !== 'bar' ? inner : wide ? box.width * 0.5 : Math.min(box.width * 0.42, 120, room);
@@ -402,8 +391,8 @@ function renderCompact(next, later) {
     };
     const compose = () => {
       for (const short of [false, true]) {
-        if (!wide) [number.firstChild.textContent, label.textContent] = compactCountdown(next, short);
-        fit(layout === 'bar' ? (wide && today ? 24 : 20) : layout === 'column' ? 46 : box.height * 0.4);
+        if (!wide) [number.firstChild.textContent, label.textContent] = narrowLargeAndSmall(next, short);
+        fit(layout === 'bar' ? 20 : layout === 'column' ? 46 : box.height * 0.4);
         if (wide || label.offsetWidth <= (layout === 'bar' ? number.offsetWidth : inner)) return;
       }
     };
@@ -436,21 +425,21 @@ function renderCompact(next, later) {
 
 function renderAgenda(next, later, running) {
   const start = startOf(next);
-  const head = make('div', 'head'), box = make('div', 'next'), hero = make('div', 'countdown hero');
-  const time = (daysFromToday(start) === 0 && WC > 2 ? todayName + ' · ' : '') + clock.format(start);
-  hero.append(make('span', '', next.allDay ? dayName(start) : countdown(start)));
-  box.append(make('div', 'when', next.allDay ? T.allDay : time), hero, make('div', 'title', titleOf(next)));
-  const span = next.allDay ? '' : clock.format(start) + '–' + clock.format(endOf(next));
+  const head = make('div', 'head'), box = make('div', 'next'), hero = make('div', 'hero');
+  const [large, small] = largeAndSmall(next);
+  hero.append(make('span', '', large));
+  box.append(make('div', 'when', small), hero, make('div', 'title', titleOf(next)));
+  const end = next.allDay ? '' : T.until(clock.format(endOf(next)));
   const location = next.location?.trim();
-  const meta = HC >= 3 ? span : [span, location].filter(Boolean).join(' · ');
+  const meta = HC >= 3 ? end : [end, location].filter(Boolean).join(' · ');
   if (meta) box.append(make('div', 'meta', meta));
   if (location && HC >= 3) {
     const place = action(make('div', 'meta place'), 'url:geo:0,0?q=' + encodeURIComponent(location), T.showOnMap);
     place.innerHTML = svg('location_on_fill');
     place.append(make('span', '', location));
     box.append(place);
-  } else if (location && span) {
-    box.lastChild.dataset.short = span;
+  } else if (location && end) {
+    box.lastChild.dataset.short = end;
   }
   head.append(box);
   if (layout !== 'square') head.append(addButton('add'));
@@ -467,7 +456,7 @@ function renderAgenda(next, later, running) {
   for (const part of content.querySelectorAll('.timeline:not(:has(.block)), .later:empty')) part.remove();
 
   fonts.then(() => {
-    const largest = { square: 44.7, tall: 44.7, wide: 50, large: HC === 3 ? 61.5 : 67 }[layout];
+    const largest = { square: 44.7, tall: 28, wide: 50, large: HC === 3 ? 46 : 60 }[layout];
     const least = parseFloat(getComputedStyle(content).getPropertyValue('--title'));
     const size = () => parseFloat(hero.style.fontSize);
     const fit = (most = largest) => {
@@ -481,8 +470,8 @@ function renderAgenda(next, later, running) {
       add.remove();
       fit();
     }
-    if (size() < least) {
-      hero.firstChild.textContent = next.allDay ? shortDay(start) : countdown(start, true);
+    if (size() < least && large === dayName(start)) {
+      hero.firstChild.textContent = shortDay(start);
       fit();
     }
     const limit = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
@@ -527,7 +516,7 @@ function runningLine(event) {
   const line = action(make('div', 'now'), eventAction(event), T.openEvent(titleOf(event)));
   const share = (now - startOf(event)) / (endOf(event) - startOf(event));
   const label = make('span', '', T.nowUntil(titleOf(event), clock.format(endOf(event))));
-  label.dataset.short = T.until(clock.format(endOf(event)), titleOf(event));
+  label.dataset.short = T.until(clock.format(endOf(event))) + ' · ' + titleOf(event);
   line.innerHTML = `<i><b style="width:${(share * 100).toFixed(0)}%"></b></i>`;
   line.append(label);
   return line;

@@ -2,7 +2,9 @@ package io.github.hazymorning.ginko.render
 
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.ha.HaDocument
+import io.github.hazymorning.ginko.sources.Battery
 import io.github.hazymorning.ginko.sources.WidgetData
+import io.github.hazymorning.ginko.template.WidgetValue
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Test
@@ -12,8 +14,7 @@ class PageDocumentTest {
         DeviceData(
             now = "2026-11-26T12:00:00Z",
             locale = "en-US",
-            batteryLevel = 50,
-            charging = false,
+            battery = Battery(level = 50),
             nextAlarm = null,
         )
 
@@ -43,7 +44,10 @@ class PageDocumentTest {
         val document = compose("<p>x</p>")
         assertThat(document).contains("font-family:\"Google Sans Flex\"")
         assertThat(document).contains("/assets/fonts/google-sans-flex.woff2")
-        assertThat(document).contains(""""location":null,"weather":null,"events":null""")
+        assertThat(document).contains(
+            """"location":null,"weather":null,"events":null,""" +
+                """"bluetooth":null,"storage":null,"network":null,"sound":null""",
+        )
     }
 
     @Test
@@ -51,6 +55,14 @@ class PageDocumentTest {
         val data = WidgetData(location = buildJsonObject { put("name", "L'Aquila & <Roma>") })
         assertThat(compose("<p>x</p>", data = data))
             .contains(""""location":{"name":"L\u0027Aquila \u0026 <Roma>"}""")
+    }
+
+    @Test
+    fun `values stand in the page from the start`() {
+        val page = """<b data-widget-value="time">00:00</b>"""
+        assertThat(compose(page, data = WidgetData(texts = mapOf(WidgetValue.TIME to "14:05"))))
+            .endsWith("""<b data-widget-value="time">14:05</b>""")
+        assertThat(compose(page)).endsWith(page)
     }
 
     @Test
@@ -96,8 +108,8 @@ class PageDocumentTest {
 
     @Test
     fun `widget homeAssistant tells whether Home Assistant rendered the document`() {
-        assertThat(compose("<p>x</p>")).contains(""""events":null,"homeAssistant":false}""")
-        assertThat(compose("<p>x</p>", homeAssistant = true)).contains(""""events":null,"homeAssistant":true}""")
+        assertThat(compose("<p>x</p>")).contains(""""homeAssistant":false}""")
+        assertThat(compose("<p>x</p>", homeAssistant = true)).contains(""""homeAssistant":true}""")
     }
 
     @Test

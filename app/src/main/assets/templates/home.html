@@ -219,7 +219,7 @@ body {
     <section class="media" id="media" hidden></section>
     <div class="dock" id="dock" hidden>
       <div class="action" id="all-lights" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
-      <div class="action" id="second"></div>
+      <div class="action" id="second" data-action="ha:light.turn_on" aria-label="Lights in a room"></div>
     </div>
   </div>
 </main>
@@ -308,6 +308,7 @@ const ICONS = {
   garage: 'M200-120q-17 0-28.5-11.5T160-160v-400q0-19 8.5-36t23.5-28l240-180q11-8 23-12t25-4q13 0 25 4t23 12l240 180q15 11 23.5 28t8.5 36v400q0 17-11.5 28.5T760-120h-40q-17 0-28.5-11.5T680-160v-320q0-17-11.5-28.5T640-520H320q-17 0-28.5 11.5T280-480v320q0 17-11.5 28.5T240-120h-40Zm200-80q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280h160q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200H400Zm0-160q-17 0-28.5-11.5T360-400q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400q0 17-11.5 28.5T560-360H400Z',
   link_off: 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
   toggle: 'M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm400-120q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z',
+  tap: 'M445-80q-29 0-56-12t-45-35L143-383q-7-9-7-20t8-19l4-4q14-15 34.5-18.5T221-438l99 53v-365q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v415q0 17-14.5 25.5t-29.5.5l-100-53 156 198q10 12 23.76 18 13.76 6 29.24 6h205q38 0 64-26t26-64v-170q0-25.5-17.25-42.75T680-460H490q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h190q50 0 85 35t35 85v170q0 63-43.5 106.5T650-80H445Zm43-250Zm-16.7-320q-13.3 0-21.8-8.63-8.5-8.62-8.5-21.37 0-1.5 4-15 7-12 11-26t4-29.48Q460-796 427.88-828q-32.12-32-78-32T272-827.92q-32 32.09-32 77.92 0 15 4 29t11 26q2 3 3 6.5t1 8.5q0 12.75-8.58 21.37-8.58 8.63-21.84 8.63-8.58 0-15.58-4t-11.17-11.84Q191-685 185.5-706.25q-5.5-21.25-5.5-44.2 0-70.55 49.5-120.05T350-920q71 0 120.5 49.5T520-750.31q0 22.99-5.7 44.28-5.71 21.29-16.3 40.03-4 8-11.04 12-7.05 4-15.66 4Z',
   fan: 'M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33 10t-33 4q-63 0-111.5-55T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55-112.5T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-22 14-35.5 36T539-606l12 6q6 3 11 7l92-34q17-6 32.5-9.5T719-640q81 0 121 67t40 149q0 51-32 77.5T777-320q-25 0-48.5-11.5T689-367q-14-22-36-35.5T606-421l-6 12q-3 6-7 11l33 92q6 16 10 30.5t4 30.5q1 65-54 115T424-80Zm56-340q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z',
   blinds: 'M160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v560h40q17 0 28.5 11.5T880-160q0 17-11.5 28.5T840-120H120q-17 0-28.5-11.5T80-160q0-17 11.5-28.5T120-200h40Zm80-480h320v-80H240v80Zm0 160h320v-80H240v80Zm0 320h480v-240h-80v73q14 10 22 25t8 32q0 29-20.5 49.5T600-240q-29 0-49.5-20.5T530-310q0-17 8-32t22-25v-73H240v240Zm400-480h80v-80h-80v80Zm0 160h80v-80h-80v80Z',
   play: 'M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z',
@@ -746,12 +747,16 @@ function showEntity(element, entity) {
   else if (domain === 'cover') act(element, 'ha:cover.toggle', entity.id, T.openClose(name));
 }
 
-function showAssigned(element, m) {
-  const assigned = element.dataset.entity;
-  if (!assigned || assigned === 'all') return false;
-  const entity = m.assigned.get(assigned);
-  if (entity) showEntity(element, entity);
-  return true;
+function showChosen(element) {
+  fill(element, 'tap', element.getAttribute('aria-label'));
+  const app = /^app:(\S+)$/.exec(element.dataset.action)?.[1];
+  if (!app) return;
+  const symbol = element.firstElementChild;
+  const image = make('img', 'icon');
+  image.alt = '';
+  image.onerror = () => image.replaceWith(symbol);
+  image.src = '/app-icon/' + app;
+  symbol.replaceWith(image);
 }
 
 function showMainRoom(element, m) {
@@ -762,10 +767,23 @@ function showMainRoom(element, m) {
   roomAction(element, room);
 }
 
+// What the editor assigned to a button counts. Only the default is filled in here, and without an action a button just shows its state.
+function showButton(element, m, standard, showStandard) {
+  const { action, entity } = element.dataset;
+  if (entity && entity !== 'all') {
+    if (m.assigned.has(entity)) showEntity(element, m.assigned.get(entity));
+  } else if (action && action !== standard) {
+    showChosen(element);
+  } else {
+    showStandard(element, m);
+    if (!action) delete element.dataset.action;
+  }
+}
+
 function renderDock(m, second) {
   $('dock').hidden = false;
-  if (!showAssigned($('all-lights'), m)) showLights($('all-lights'), m);
-  if (second && !showAssigned($('second'), m)) showMainRoom($('second'), m);
+  showButton($('all-lights'), m, 'ha:light.turn_off', showLights);
+  if (second) showButton($('second'), m, 'ha:light.turn_on', showMainRoom);
 }
 
 function renderBrief(m) {
@@ -887,7 +905,6 @@ function shorten() {
 }
 
 function message(symbol, title, short, detail, action, label) {
-  const content = $('content');
   const box = make('div', 'message');
   box.innerHTML = icon(symbol);
   const text = make('div');
@@ -895,8 +912,8 @@ function message(symbol, title, short, detail, action, label) {
   const note = make('span', '', detail);
   text.append(heading, note);
   box.append(text);
-  content.replaceChildren(box);
-  act(content, action, null, label);
+  act(box, action, null, label);
+  $('content').replaceChildren(box);
   const steps = [() => { note.hidden = true; }, () => { heading.textContent = short; }, () => box.classList.add('small'), () => { text.hidden = true; }];
   const LINE_BOX_DISTANCE = 6;
   const close = () => {
@@ -911,7 +928,6 @@ function message(symbol, title, short, detail, action, label) {
 
 function render(ha) {
   const m = model(ha);
-  act($('content'), APP, null, T.openApp);
   const later = [];
   if (MODE === 'mini') {
     renderBrief(m);
@@ -958,6 +974,7 @@ if (widget.homeAssistant) {
     console.warn('Home Assistant data unreadable: ' + error.message);
   }
 }
+if ($('content').dataset.action === APP) $('content').setAttribute('aria-label', T.openApp);
 if (!ha) message('link_off', T.connect, 'Home Assistant', T.tapToConnect, 'url:ginko://settings', T.connect);
 else render(ha);
 </script>

@@ -3,7 +3,8 @@ package io.github.hazymorning.ginko.ui.configure
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,7 +17,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.ginko.R
@@ -128,36 +129,54 @@ private fun ConfirmBar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (template != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.configure_edit)) }
-                    if (shared) {
-                        OutlinedButton(onClick = onEditCopy) { Text(stringResource(R.string.configure_edit_copy)) }
-                    }
-                }
+            // Large text wraps a button to the next row instead of breaking its words.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                maxItemsInEachRow = 2,
+            ) {
+                val share = Modifier.weight(1f)
+                if (template != null) BarButton(R.string.configure_edit, R.drawable.ic_edit, onEdit, share)
+                if (shared) BarButton(R.string.configure_edit_copy, R.drawable.ic_content_copy, onEditCopy, share)
+                BarButton(
+                    R.string.action_done,
+                    R.drawable.ic_check,
+                    onDone,
+                    share,
+                    main = true,
+                    enabled = template != null && !applying,
+                )
             }
-            DoneButton(enabled = template != null && !applying, onClick = onDone, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun DoneButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BarButton(
+    label: Int,
+    icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    main: Boolean = false,
+    enabled: Boolean = true,
+) {
     val height = ButtonDefaults.MediumContainerHeight
     Button(
         onClick = onClick,
         enabled = enabled,
-        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+        colors = if (main) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         modifier = modifier.heightIn(min = height),
     ) {
         Icon(
-            painterResource(R.drawable.ic_check),
+            painterResource(icon),
             contentDescription = null,
             modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
         )
         Text(
-            stringResource(R.string.action_done),
+            stringResource(label),
             style = ButtonDefaults.textStyleFor(height),
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(start = ButtonDefaults.iconSpacingFor(height)),
         )
     }

@@ -9,12 +9,14 @@ data class TemplateFeatures(
     val homeAssistant: Boolean,
     val homeAssistantImages: Boolean,
     val invalidRefresh: String?,
-    val usesLocation: Boolean = false,
-    val usesCalendar: Boolean = false,
+    val data: Set<DataKind> = emptySet(),
     val usesGrid: Boolean = false,
     val homeAssistantOptional: Boolean = false,
+    val values: Set<WidgetValue> = emptySet(),
+    val unknownValues: List<String> = emptyList(),
 ) {
-    val needsPeriodicUpdates: Boolean get() = refreshMinutes != null || homeAssistant || usesLocation || usesCalendar
+    val needsPeriodicUpdates: Boolean
+        get() = refreshMinutes != null || homeAssistant || data.isNotEmpty() || values.isNotEmpty()
 
     companion object {
         private const val MIN_REFRESH_SECONDS = 60
@@ -22,8 +24,8 @@ data class TemplateFeatures(
         private const val OPTIONAL = "optional"
         private val metaTag = Regex("""<meta\b[^>]*>""", RegexOption.IGNORE_CASE)
 
-        private val entityAttribute =
-            Regex("""(?<![\w-])data-entity\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", RegexOption.IGNORE_CASE)
+        private val entityAttribute = attribute("data-entity")
+        private val valueAttribute = attribute(WidgetValue.ATTRIBUTE)
 
         private val themeMarkers = listOf("color-scheme", "--sys-", "widget.dark")
 
@@ -40,6 +42,8 @@ data class TemplateFeatures(
                 }
             }
             val refreshMinutes = refresh?.let(::refreshMinutes)
+            val (known, unknown) = valueAttribute.valuesIn(source).partition { WidgetValue.of(it) != null }
+            val values = known.mapNotNull(WidgetValue::of).toSet()
             return TemplateFeatures(
                 refreshMinutes = refreshMinutes,
                 async = async,
@@ -47,20 +51,24 @@ data class TemplateFeatures(
                 homeAssistant = source.contains("{{") || source.contains("{%"),
                 homeAssistantImages = source.contains("/ha/"),
                 invalidRefresh = refresh?.takeIf { refreshMinutes == null },
-                usesLocation = source.contains("widget.location") || source.contains("widget.weather"),
-                usesCalendar = source.contains("widget.events"),
+                data = DataKind.entries.filterTo(mutableSetOf()) { it.isIn(source) } + values.mapNotNull { it.data },
                 usesGrid = source.contains("widget.grid"),
                 homeAssistantOptional = homeAssistantOptional,
+                values = values,
+                unknownValues = unknown.filterNot { it.startsWith("{{") },
             )
         }
 
-        fun entities(source: String): List<String> = entityAttribute
-            .findAll(source)
+        fun entities(source: String): List<String> = entityAttribute.valuesIn(source).filter(HA_NAME::matches)
+
+        private fun attribute(name: String) =
+            Regex("""(?<![\w-])$name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", RegexOption.IGNORE_CASE)
+
+        private fun Regex.valuesIn(source: String): List<String> = findAll(source)
             .map { match ->
                 val (doubleQuoted, singleQuoted, bare) = match.destructured
                 doubleQuoted.ifEmpty { singleQuoted.ifEmpty { bare } }.trim()
-            }.filter(HA_NAME::matches)
-            .distinct()
+            }.distinct()
             .toList()
 
         private fun isOptional(content: String?): Boolean = content.orEmpty().trim().equals(OPTIONAL, ignoreCase = true)

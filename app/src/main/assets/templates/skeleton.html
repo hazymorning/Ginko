@@ -3,6 +3,16 @@
 <head>
   <meta charset="utf-8">
   <style>
+    /* The editor offers these colors and sizes without code */
+    :root {
+      --background: var(--sys-primary-container);
+      --text: var(--sys-on-primary-container);
+      --radius: var(--sys-widget-radius, 28px);
+      --pad: 12px;
+      --title: 28px;
+      --body: 15px;
+    }
+
     html, body {
       margin: 0;
       height: 100%;
@@ -11,66 +21,52 @@
     body {
       box-sizing: border-box;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 12px;
-      font-family: system-ui, sans-serif;
-    }
-
-    .button {
-      padding: 12px 16px;
-      border-radius: 999px;
-      background: var(--sys-primary-container);
-      color: var(--sys-on-primary-container);
-      font-size: 15px;
-      font-weight: 500;
+      justify-content: safe center;
+      padding: var(--pad);
+      border-radius: var(--radius);
+      background: var(--background);
+      color: var(--text);
+      font: 500 var(--body) / 1.4 "Google Sans Flex", system-ui, sans-serif;
       text-align: center;
     }
 
-    #time {
-      white-space: nowrap;
+    .value {
+      font-size: var(--title);
+      line-height: 1.2;
     }
 
-    /* One row high: less space above and below */
+    /* One row high: everything a little closer */
     @media (height < 100px) {
       body {
-        padding-block: 0;
+        padding: 0 8px;
       }
 
-      .button {
-        padding-block: 6px;
+      .date {
+        font-size: min(var(--body), 12px);
       }
     }
 
-    /* One column wide: the time alone */
+    /* One column wide: the battery alone */
     @media (width < 110px) {
       body {
-        padding: 0;
+        padding-inline: 4px;
       }
 
-      .button {
-        padding: 8px;
-        font-size: 13px;
+      .value {
+        font-size: min(var(--title), 20px);
       }
 
-      .label {
+      .date {
         display: none;
-      }
-
-      #time {
-        white-space: normal;
       }
     }
   </style>
 </head>
 <body>
-  <!-- data-action makes an element tappable -->
-  <div class="button" data-action="refresh" aria-label="Refresh">
-    <span class="label">Updated</span> <span id="time"></span>
-  </div>
-  <script>
-    document.getElementById('time').textContent =
-      new Date(widget.now).toLocaleTimeString(widget.locale, { hour: '2-digit', minute: '2-digit' });
-  </script>
+  <!-- data-widget-value shows a value, data-action makes an element tappable -->
+  <div class="value" data-widget-value="battery" data-action="refresh">–</div>
+  <div class="date" data-widget-value="date"></div>
 </body>
 </html>

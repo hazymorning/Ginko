@@ -5,10 +5,11 @@ import org.junit.Test
 
 class AppLinkTest {
     @Test
-    fun `the documented links name the settings, the place and calendar access`() {
+    fun `the documented links name the settings, the place and Android's permissions`() {
         assertThat(AppLink.of("ginko://settings")).isEqualTo(AppLink.SETTINGS)
         assertThat(AppLink.of("ginko://settings/location")).isEqualTo(AppLink.PLACE)
         assertThat(AppLink.of("ginko://permission/calendar")).isEqualTo(AppLink.CALENDAR_ACCESS)
+        assertThat(AppLink.of("ginko://permission/bluetooth")).isEqualTo(AppLink.BLUETOOTH_ACCESS)
     }
 
     @Test

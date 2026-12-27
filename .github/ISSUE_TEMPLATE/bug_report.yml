@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in Ginko doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong?
+      description: >-
+        What did you do, what did you expect, and what happened instead? If Ginko shows an error, copy its text.
+        Screenshots help, you can paste them here.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic info
+      description: >-
+        In Ginko, tap Settings → Copy diagnostic info right after it went wrong, and paste it here. It names your
+        phone and the versions of Ginko, Android and WebView, but nothing from your templates.
+      placeholder: If Ginko doesn't open, write down its version, your phone and your Android version.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: template
+    attributes:
+      label: Template
+      description: >-
+        Does it only happen with certain templates? Then add the name of a built-in one, or the code of your own (Copy
+        code in the editor). Anyone can read it here, so remove private things like names and addresses first.
+      render: html

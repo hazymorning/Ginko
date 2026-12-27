@@ -84,6 +84,7 @@ fun GroupItem(
     supportingColor: Color = Color.Unspecified,
     icon: Int? = null,
     leading: (@Composable () -> Unit)? = icon?.let { { IconCircle(it) } },
+    verticalAlignment: Alignment.Vertical = ListItemDefaults.verticalAlignment(),
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -96,6 +97,7 @@ fun GroupItem(
             leadingContent = leading,
             trailingContent = trailing,
             supportingContent = supportingContent,
+            verticalAlignment = verticalAlignment,
             colors = groupColors(),
         ) { Text(headline) }
     } else {
@@ -105,6 +107,7 @@ fun GroupItem(
             leadingContent = leading,
             trailingContent = trailing,
             supportingContent = supportingContent,
+            verticalAlignment = verticalAlignment,
             colors = groupColors(),
         ) { Text(headline) }
     }

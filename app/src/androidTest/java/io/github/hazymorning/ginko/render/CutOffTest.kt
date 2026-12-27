@@ -7,15 +7,6 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.ha.HaDocument
-import io.github.hazymorning.ginko.ha.HaRender
-import io.github.hazymorning.ginko.sources.SampleData
-import io.github.hazymorning.ginko.sources.WidgetData
-import io.github.hazymorning.ginko.template.BuiltInTemplate
-import io.github.hazymorning.ginko.template.TemplateFeatures
-import io.github.hazymorning.ginko.template.TemplatePermissions
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -70,64 +61,23 @@ class CutOffTest {
 
     @Test
     fun builtInTemplatesShowTheirTextWhole() = runBlocking {
-        val assets = BuiltInTemplate.entries.map { it.assetPath } + SKELETON_ASSET
         for (screen in SCREENS) {
-            val grid = LauncherGrid(screenWidthDp = screen)
             for (locale in LOCALES) {
-                val sameDeviceOnEveryRun =
-                    DeviceData(
-                        now = NOW.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
-                        locale = locale.toLanguageTag(),
-                        batteryLevel = 80,
-                        charging = false,
-                        nextAlarm = ALARM.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
-                        grid = grid,
-                    )
-                val renderer =
-                    WidgetRenderer(context, graph.appIcons, graph.homeAssistant.images) { sameDeviceOnEveryRun }
-                for (asset in assets) {
-                    val source = context.assets.open(asset).bufferedReader().use { it.readText() }
-                    for ((columns, rows) in CELLS) {
-                        for (sample in listOf(true, false)) {
+                val renderer = BuiltInRenderer(context, locale, LauncherGrid(screenWidthDp = screen))
+                for (asset in BuiltInRenderer.ASSETS) {
+                    val source = renderer.source(asset)
+                    for (cells in BuiltInRenderer.CELLS) {
+                        for (withData in listOf(true, false)) {
                             assertWithMessage(
-                                "$asset in $columns × $rows cells on a $screen dp screen in $locale, " +
-                                    "sample data $sample",
+                                "$asset in $cells cells on a $screen dp screen in $locale, sample data $withData",
                             )
-                                .that(builtInCut(renderer, source, grid.size(columns, rows), sample))
+                                .that(renderer.render(source, cells, withData).cut)
                                 .isEmpty()
                         }
                     }
                 }
             }
         }
-    }
-
-    /** With sample data, as in the list of templates; without, as a new widget before its data arrives. */
-    private suspend fun builtInCut(
-        renderer: WidgetRenderer,
-        source: String,
-        size: WidgetSize,
-        sample: Boolean,
-    ): Set<Side> {
-        val features = TemplateFeatures.of(source)
-        val permissions = TemplatePermissions.forRender(TemplatePermissions.requestedBy(source))
-        val samples = SampleData(context)
-        val data = if (sample) samples.fillIn(features, WidgetData.NONE, NOW).data else WidgetData.NONE
-        val rendered = graph.homeAssistant.document(source, features, permissions.homeAssistant)
-        check(rendered is HaRender.Ready) { rendered.toString() }
-        val notSetUp = features.homeAssistant && !rendered.document.homeAssistant && rendered.document.problem == null
-        val document = (if (sample && notSetUp) samples.smartHome(source, NOW) else null) ?: rendered.document
-        val request =
-            RenderRequest(
-                document,
-                size,
-                dark = false,
-                async = features.async,
-                permissions = permissions,
-                data = data,
-                inspect = true,
-            )
-        return success(renderer.render(request)).cut
     }
 
     private suspend fun cut(body: String, head: String = ""): Set<Side> {
@@ -143,7 +93,6 @@ class CutOffTest {
     }
 
     private companion object {
-        const val SKELETON_ASSET = "templates/skeleton.html"
         val SIZE = WidgetSize(160f, 100f)
 
         /** A small phone and a common one. */
@@ -151,9 +100,5 @@ class CutOffTest {
 
         /** English, and German with its longer words. */
         val LOCALES = listOf(Locale.US, Locale.GERMANY)
-
-        val NOW: ZonedDateTime = ZonedDateTime.of(2026, 12, 21, 9, 41, 0, 0, ZoneId.systemDefault())
-        val ALARM: ZonedDateTime = NOW.plusDays(1).withHour(6).withMinute(30)
-        val CELLS = listOf(1 to 1, 2 to 1, 2 to 2, 3 to 2, 4 to 1, 4 to 2, 4 to 4)
     }
 }

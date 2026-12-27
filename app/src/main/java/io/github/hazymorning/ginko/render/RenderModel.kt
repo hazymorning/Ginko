@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.render
 import android.graphics.Bitmap
 import io.github.hazymorning.ginko.ha.HaDocument
 import io.github.hazymorning.ginko.sources.WidgetData
+import io.github.hazymorning.ginko.template.DataKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,8 +15,7 @@ data class WidgetSize(val widthDp: Float, val heightDp: Float) {
 data class RenderPermissions(
     val internetHosts: Set<String> = emptySet(),
     val homeAssistant: Boolean = false,
-    val location: Boolean = false,
-    val calendar: Boolean = false,
+    val data: Set<DataKind> = emptySet(),
 )
 
 data class RenderRequest(
@@ -39,6 +39,7 @@ sealed interface RenderResult {
         override val messages: List<PageMessage>,
         override val blocked: Set<String> = emptySet(),
         val nodes: List<SourceNode> = emptyList(),
+        val styles: List<PageStyle> = emptyList(),
         val cut: Set<Side> = emptySet(),
     ) : RenderResult
 
@@ -80,9 +81,26 @@ data class PageMessage(val level: Level, val text: String, val line: Int) {
     enum class Level { LOG, WARNING, ERROR }
 }
 
-data class ActionElement(val bounds: PxRect, val label: String?, val data: Map<String, String>)
+/** [text] is what the element shows, only known when the editor inspects the page. */
+data class ActionElement(
+    val bounds: PxRect,
+    val label: String?,
+    val data: Map<String, String>,
+    val text: String? = null,
+)
 
-data class SourceNode(val tagIndex: Int, val parentTagIndex: Int?, val bounds: PxRect, val inline: Boolean)
+/** What a CSS variable of the page's root element comes to: a [color] as `#rrggbbaa` or a [length] in dp. */
+@Serializable
+data class PageStyle(val name: String, val color: String? = null, val length: Float? = null)
+
+/** An element of the template as drawn; it [holds] others that are there now, whether of the source or not. */
+data class SourceNode(
+    val tagIndex: Int,
+    val parentTagIndex: Int?,
+    val bounds: PxRect,
+    val inline: Boolean,
+    val holds: Boolean = false,
+)
 
 data class PxRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width: Int get() = right - left
@@ -101,6 +119,7 @@ internal data class ReadyReport(
     val elements: List<MeasuredElement>,
     val blocked: List<String> = emptyList(),
     val nodes: List<MeasuredNode> = emptyList(),
+    val styles: List<PageStyle> = emptyList(),
     val viewport: MeasuredViewport = MeasuredViewport(),
     val cut: Set<Side> = emptySet(),
 )
@@ -117,6 +136,7 @@ internal data class MeasuredNode(
     val width: Float,
     val height: Float,
     val inline: Boolean = false,
+    val holds: Boolean = false,
 )
 
 @Serializable
@@ -126,5 +146,6 @@ internal data class MeasuredElement(
     val width: Float,
     val height: Float,
     val label: String? = null,
+    val text: String? = null,
     val data: Map<String, String> = emptyMap(),
 )

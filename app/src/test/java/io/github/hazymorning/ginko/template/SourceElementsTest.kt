@@ -40,6 +40,36 @@ class SourceElementsTest {
     }
 
     @Test
+    fun `the end of an element is the tag that closes it, not one inside`() {
+        val nested = "<div><p>1</p><div>2</div><!-- </div> --><script>'</div>'</script></div><div></div>"
+        val outer = SourceElements.tags(nested).first()
+        assertThat(SourceElements.contentEnd(nested, outer)).isEqualTo(nested.indexOf("</div><div></div>"))
+        val open = "<main><p>1</p>"
+        assertThat(SourceElements.contentEnd(open, SourceElements.tags(open).first())).isNull()
+    }
+
+    @Test
+    fun `the page's own content lies behind the head and before the closing tags`() {
+        fun content(page: String) = SourceElements.body(page).let { page.substring(it.start, it.end) }
+        assertThat(content(source)).startsWith("\n<!-- <div")
+        assertThat(content(source)).endsWith("</script>\n")
+        assertThat(content("<!doctype html><html><p>1</p></html>")).isEqualTo("<p>1</p>")
+        assertThat(content("<head><title></body></title></head><p>1</p>")).isEqualTo("<p>1</p>")
+        assertThat(content("<p>1</p>")).isEqualTo("<p>1</p>")
+        assertThat(content("")).isEmpty()
+    }
+
+    @Test
+    fun `tags, comments, scripts and drawings are no place for an element`() {
+        fun inside(text: String, by: Int = 1) = SourceElements.insideMarkup(source, source.indexOf(text) + by)
+        for (text in listOf("<div class=\"tile\"", "commented", "color: red", "M0 0", "a < b", "{% for", "'a' if i")) {
+            assertThat(inside(text)).isTrue()
+        }
+        for (text in listOf("Hi", "<p class", "{{ i }}")) assertThat(inside(text, by = 0)).isFalse()
+        assertThat(SourceElements.insideMarkup(source, source.length)).isFalse()
+    }
+
+    @Test
     fun `a new action replaces the old one in place and keeps the other attributes`() {
         val tag =
             tag(
@@ -68,6 +98,14 @@ class SourceElementsTest {
                 """<a data-action="ha:light.toggle" data-entity="light.kitchen" data-data='{"a": 1}' aria-label="K" class="b">""",
             )
         assertThat(SourceElements.retag(tag, emptyList(), null)).isEqualTo("""<a aria-label="K" class="b">""")
+    }
+
+    @Test
+    fun `another label or quoting does not change the action`() {
+        val tag = """<a data-action="refresh" aria-label="Weather">"""
+        assertThat(SourceElements.sameAction(tag, "<a data-action='refresh' aria-label='Refresh' class='b'>")).isTrue()
+        assertThat(SourceElements.sameAction(tag, """<a aria-label="Weather">""")).isFalse()
+        assertThat(SourceElements.sameAction(tag, """<a data-action="refresh" data-entity="light.a">""")).isFalse()
     }
 
     @Test

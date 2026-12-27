@@ -12,11 +12,18 @@ import io.github.hazymorning.ginko.sources.cssColor
 import java.util.Locale
 
 object SystemColors {
-    fun cssVariables(context: Context, dark: Boolean): Map<String, String> {
-        val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        return roles(scheme).mapValues { (_, color) -> cssColor(color.toArgb()) } + radii(context) +
-            onWallpaper(context)
-    }
+    private const val PREFIX = "--sys-"
+
+    fun cssVariables(context: Context, dark: Boolean): Map<String, String> = roles(schemeOf(context, dark))
+        .mapValues { (_, color) -> cssColor(color.toArgb()) } + radii(context) + onWallpaper(context)
+
+    /** The colors of the theme without their opacity, by their names in CSS without the prefix. */
+    fun byName(context: Context, dark: Boolean): Map<String, Int> = roles(schemeOf(context, dark))
+        .entries
+        .associate { (name, color) -> name.removePrefix(PREFIX) to (color.toArgb() and 0xFFFFFF) }
+
+    private fun schemeOf(context: Context, dark: Boolean): ColorScheme =
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 
     private fun onWallpaper(context: Context): Map<String, String> {
         val hints =

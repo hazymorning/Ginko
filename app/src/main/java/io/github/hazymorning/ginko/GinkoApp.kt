@@ -21,10 +21,10 @@ import io.github.hazymorning.ginko.render.SystemColors
 import io.github.hazymorning.ginko.render.TemplatePreviews
 import io.github.hazymorning.ginko.render.WidgetRenderer
 import io.github.hazymorning.ginko.settings.SettingsStore
-import io.github.hazymorning.ginko.sources.CalendarEvents
 import io.github.hazymorning.ginko.sources.PlaceSearch
 import io.github.hazymorning.ginko.sources.WeatherRepository
 import io.github.hazymorning.ginko.sources.WidgetDataSource
+import io.github.hazymorning.ginko.template.DataKind
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.TemplateImporter
 import io.github.hazymorning.ginko.template.TemplateRepository
@@ -132,8 +132,7 @@ class AppGraph(private val context: Context) {
     val appIcons = AppIcons(context.packageManager, defaultApps)
     val renderer = WidgetRenderer(context, appIcons, homeAssistant.images)
     val templates = TemplateRepository(context)
-    val widgetData =
-        WidgetDataSource(context, settings, WeatherRepository(context, http), CalendarEvents(context))
+    val widgetData = WidgetDataSource(context, settings, WeatherRepository(context, http))
     val placeSearch = PlaceSearch(http)
 
     val templatesPrepared: Deferred<List<String>> =
@@ -205,10 +204,25 @@ class AppGraph(private val context: Context) {
         if (widgetIds.isNotEmpty()) RenderWorker.enqueue(context, widgetIds, force = true)
     }
 
+    suspend fun bluetoothChanged(connected: Boolean) {
+        val showingDevices =
+            widgets.records().values.map { it.templateId }.distinct().filter { templateId ->
+                val source = templates.source(templateId)
+                source != null && DataKind.BLUETOOTH in TemplateFeatures.of(source).data
+            }
+        val widgetIds = widgets.idsUsing(showingDevices)
+        if (widgetIds.isEmpty()) return
+        RenderWorker.enqueue(context, widgetIds, force = false)
+        if (connected) RenderWorker.enqueue(context, widgetIds, force = false, delay = UNTIL_BATTERY_LEVEL)
+    }
+
     private companion object {
         val CONNECT_TIMEOUT = 10.seconds.toJavaDuration()
         val READ_TIMEOUT = 15.seconds.toJavaDuration()
         val CALL_TIMEOUT = 30.seconds.toJavaDuration()
+
+        /** A device tells its battery level only some time after it has connected. */
+        val UNTIL_BATTERY_LEVEL = 10.seconds.toJavaDuration()
     }
 }
 

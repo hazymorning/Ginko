@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Idea or feature request
+    about: Something you miss in Ginko, or that could work better.
+    url: https://github.com/hazymorning/Ginko/discussions/new?category=ideas
+  - name: Question
+    about: Help with the app, templates or Home Assistant.
+    url: https://github.com/hazymorning/Ginko/discussions/new?category=q-a
