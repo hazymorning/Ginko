@@ -34,20 +34,25 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ha.HaEntity
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import io.github.hazymorning.ginko.template.SourceElements.escape
+import io.github.hazymorning.ginko.template.ValueName
 import io.github.hazymorning.ginko.template.WidgetValue
 import io.github.hazymorning.ginko.ui.common.Group
 import io.github.hazymorning.ginko.ui.common.GroupItem
 import io.github.hazymorning.ginko.ui.common.GroupTitle
 import io.github.hazymorning.ginko.ui.common.PillSwitch
 import io.github.hazymorning.ginko.ui.common.PillText
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun InsertSheet(
     values: suspend () -> Map<WidgetValue, ValueShown>,
+    received: Flow<ReceivedValues>,
     entities: EntitySource?,
     onInsert: (String) -> Unit,
+    onOpenValues: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var chosen by rememberSaveable { mutableStateOf<Insertable?>(null) }
@@ -55,7 +60,7 @@ internal fun InsertSheet(
     val query = rememberTextFieldState()
     val shown by produceState(emptyMap<WidgetValue, ValueShown>()) { value = values() }
     chosen?.let { insertable ->
-        InsertDialog(insertable, entities, onInsert, onDismiss = { chosen = null })
+        InsertDialog(insertable, received, entities, onInsert, onOpenValues, onDismiss = { chosen = null })
         return
     }
     val resources = LocalResources.current
@@ -63,7 +68,9 @@ internal fun InsertSheet(
     val offered =
         Insertable.entries.filter {
             (entities != null || !it.needsHomeAssistant) &&
-                resources.getString(it.label).contains(searched, ignoreCase = true)
+                listOfNotNull(it.label, it.hint).any { text ->
+                    resources.getString(text).contains(searched, ignoreCase = true)
+                }
         }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -154,7 +161,9 @@ private fun Offers(
                     count = offered.size,
                     headline = stringResource(insertable.label),
                     // A blank until the values are there, so that the rows keep their height.
-                    supporting = insertable.value?.let { shown[it]?.let { value -> shownText(value) } ?: " " },
+                    supporting =
+                        insertable.value?.let { shown[it]?.let { value -> shownText(value) } ?: " " }
+                            ?: insertable.hint?.let { stringResource(it) },
                     icon = insertable.icon,
                     onClick = { onChoose(insertable) },
                     verticalAlignment = Alignment.CenterVertically,
@@ -203,8 +212,10 @@ private fun Apps(searched: CharSequence, nothingElse: Boolean, onInsert: (String
 @Composable
 private fun InsertDialog(
     insertable: Insertable,
+    received: Flow<ReceivedValues>,
     entities: EntitySource?,
     onInsert: (String) -> Unit,
+    onOpenValues: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val title = stringResource(insertable.label)
@@ -218,6 +229,8 @@ private fun InsertDialog(
             onChoose = { onInsert(Snippets.element(it)) },
             onDismiss = onDismiss,
         )
+    } else if (insertable == Insertable.RECEIVED_VALUE) {
+        ReceivedValueDialog(title, received, onInsert, onOpenValues, onDismiss)
     } else if (entities != null) {
         EntityPickerDialog(title, entities, onPick = { onInsert(Snippets.value(it)) }, onDismiss = onDismiss)
     }
@@ -233,6 +246,7 @@ private enum class Insertable(
     val value: WidgetValue? = null,
     val fallback: Int? = null,
     val action: ActionKind? = null,
+    val hint: Int? = null,
 ) {
     TIME(R.string.value_time, R.drawable.ic_schedule, WidgetValue.TIME),
     DATE(R.string.value_date, R.drawable.ic_calendar_month, WidgetValue.DATE),
@@ -246,6 +260,7 @@ private enum class Insertable(
     NETWORK(R.string.value_network, R.drawable.ic_wifi, WidgetValue.NETWORK),
     SOUND(R.string.value_sound, R.drawable.ic_notifications, WidgetValue.SOUND),
     HOME_ASSISTANT_VALUE(R.string.insert_ha_value, R.drawable.ic_home),
+    RECEIVED_VALUE(R.string.insert_received, R.drawable.ic_extension, hint = R.string.insert_received_hint),
     APP(R.string.tap_app, R.drawable.ic_apps, action = ActionKind.APP),
     LINK(R.string.tap_link, R.drawable.ic_link, action = ActionKind.LINK),
     HOME_ASSISTANT(R.string.tap_home_assistant, R.drawable.ic_home, action = ActionKind.HOME_ASSISTANT),
@@ -276,6 +291,12 @@ object Snippets {
     /** [fallback] stands there while the value is not known. */
     fun value(value: WidgetValue, fallback: String): String =
         """<div ${WidgetValue.ATTRIBUTE}="${value.key}">${escape(fallback)}</div>"""
+
+    /** A value from another app. What it is now, or null, only says whether there are several lines to show. */
+    fun received(name: String, now: String?): String {
+        val style = if (now != null && '\n' in now) """ style="white-space: pre-line"""" else ""
+        return """<div ${WidgetValue.ATTRIBUTE}="${ValueName.PREFIX}$name"$style>–</div>"""
+    }
 
     fun value(entity: HaEntity): String =
         "<div>${escape(entity.name)}: {{ states('${escape(entity.entityId)}', with_unit=True) }}</div>"

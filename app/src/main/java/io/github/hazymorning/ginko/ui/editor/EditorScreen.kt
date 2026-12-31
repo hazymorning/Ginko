@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
@@ -70,7 +71,12 @@ import kotlinx.coroutines.launch
 private enum class EditorDialog { LEAVE, PERMISSIONS, ALLOW, NOTICES, LINE, INSERT, VERSIONS }
 
 @Composable
-fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScreen: Boolean = false) {
+fun EditorScreen(
+    viewModel: EditorViewModel,
+    onBack: () -> Unit,
+    onOpenValues: () -> Unit,
+    canAddToHomeScreen: Boolean = false,
+) {
     val snackbar = remember { SnackbarHostState() }
     var dialog by rememberSaveable { mutableStateOf<EditorDialog?>(null) }
     LaunchedEffect(viewModel.closeRequested) {
@@ -79,6 +85,10 @@ fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScr
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
+    }
+    LifecycleStartEffect(viewModel) {
+        viewModel.shown.value = true
+        onStopOrDispose { viewModel.shown.value = false }
     }
     EditorMessages(viewModel, snackbar)
     val search = viewModel.search
@@ -138,7 +148,7 @@ fun EditorScreen(viewModel: EditorViewModel, onBack: () -> Unit, canAddToHomeScr
         }
     }
     dialog?.let { open ->
-        Dialog(open, viewModel, entities, onLeave = onBack, onOpen = { dialog = it })
+        Dialog(open, viewModel, entities, onLeave = onBack, onOpenValues = onOpenValues, onOpen = { dialog = it })
     }
     if (viewModel.conflict != null) {
         ConfirmDialog(
@@ -164,6 +174,7 @@ private fun Dialog(
     viewModel: EditorViewModel,
     entities: EntitySource?,
     onLeave: () -> Unit,
+    onOpenValues: () -> Unit,
     onOpen: (EditorDialog?) -> Unit,
 ) {
     val onDismiss = { onOpen(null) }
@@ -206,8 +217,10 @@ private fun Dialog(
         EditorDialog.INSERT ->
             InsertSheet(
                 values = viewModel::values,
+                received = viewModel.received,
                 entities = entities,
                 onInsert = { onOpen(if (viewModel.insert(it)) EditorDialog.ALLOW else null) },
+                onOpenValues = onOpenValues,
                 onDismiss = onDismiss,
             )
 

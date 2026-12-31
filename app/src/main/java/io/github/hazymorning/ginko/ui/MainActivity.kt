@@ -23,6 +23,7 @@ import io.github.hazymorning.ginko.ui.editor.EditorViewModel
 import io.github.hazymorning.ginko.ui.settings.HaLoginScreen
 import io.github.hazymorning.ginko.ui.settings.PrivacyScreen
 import io.github.hazymorning.ginko.ui.settings.SettingsScreen
+import io.github.hazymorning.ginko.ui.settings.ValuesScreen
 import io.github.hazymorning.ginko.ui.templates.TemplateListScreen
 import io.github.hazymorning.ginko.ui.theme.GinkoTheme
 import io.github.hazymorning.ginko.update.RenderWorker
@@ -68,6 +69,8 @@ class MainActivity : ComponentActivity() {
                 intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
             )
 
+            link == AppLink.VALUES -> ValuesRoute
+
             link == AppLink.SETTINGS || link == AppLink.PLACE -> SettingsRoute(place = link == AppLink.PLACE)
 
             intent.getBooleanExtra(EXTRA_SETTINGS, false) -> SettingsRoute()
@@ -112,6 +115,9 @@ private data class EditorRoute(
 private data class SettingsRoute(val place: Boolean = false) : Route
 
 @Serializable
+private data object ValuesRoute : Route
+
+@Serializable
 private data class HaLoginRoute(val url: String)
 
 @Serializable
@@ -131,6 +137,7 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
             EditorScreen(
                 viewModel = editorOf(entry),
                 onBack = { navController.popBackStack() },
+                onOpenValues = { navController.navigate(ValuesRoute) },
                 canAddToHomeScreen = true,
             )
         }
@@ -139,8 +146,12 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
                 openPlace = entry.toRoute<SettingsRoute>().place,
                 onBack = { navController.popBackStack() },
                 onSignIn = { url -> navController.navigate(HaLoginRoute(url)) },
+                onOpenValues = { navController.navigate(ValuesRoute) },
                 onOpenPrivacy = { navController.navigate(PrivacyRoute) },
             )
+        }
+        composable<ValuesRoute> {
+            ValuesScreen(onBack = { navController.popBackStack() })
         }
         composable<PrivacyRoute> {
             PrivacyScreen(onBack = { navController.popBackStack() })
@@ -160,7 +171,7 @@ private fun AppNavigation(requested: Route?, onConsumed: () -> Unit) {
             // A second editor of the same template could overwrite unsaved changes.
             editorOf(open).openFor(requested.widgetId, requested.widgetError)
         } else {
-            navController.navigate(requested) { launchSingleTop = requested is SettingsRoute }
+            navController.navigate(requested) { launchSingleTop = requested !is EditorRoute }
         }
         onConsumed()
     }

@@ -73,7 +73,8 @@ class PageIsolationTest {
 
     @Test
     fun scriptsCannotChangeTheWidgetsData(): Unit = runBlocking {
-        val everyPartIsFrozen = "return [widget, widget.battery, widget.grid].every((it) => it && Object.isFrozen(it));"
+        val everyPartIsFrozen =
+            "return [widget, widget.battery, widget.grid, widget.values].every((it) => it && Object.isFrozen(it));"
         assertThat(holds(everyPartIsFrozen)).isTrue()
     }
 

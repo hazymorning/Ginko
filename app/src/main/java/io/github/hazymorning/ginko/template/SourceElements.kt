@@ -153,7 +153,7 @@ object SourceElements {
         .replace("\"", "&quot;")
         .replace("'", "&#39;")
 
-    private fun unescape(value: String): String = value
+    fun unescape(value: String): String = value
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
         .replace("&apos;", "'")

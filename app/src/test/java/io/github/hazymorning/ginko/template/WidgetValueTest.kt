@@ -1,6 +1,8 @@
 package io.github.hazymorning.ginko.template
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Test
 
 class WidgetValueTest {
@@ -35,6 +37,28 @@ class WidgetValueTest {
     fun `elements without an end hold nothing up`() {
         val page = """<b data-widget-value="time">""".repeat(40_000)
         assertThat(WidgetValue.fillIn(page, texts)).isEqualTo(page)
+    }
+
+    @Test
+    fun `puts in what other apps have sent`() {
+        val received =
+            buildJsonObject {
+                put("living_room", "21.5 °C & <dry>")
+                put("lines", "one\ntwo")
+            }
+        val page = """<b data-widget-value="values.Living room">-</b><i data-widget-value="time">-</i>"""
+        assertThat(WidgetValue.fillIn(page, texts, received)).isEqualTo(
+            """<b data-widget-value="values.Living room">21.5 °C &amp; &lt;dry&gt;</b>""" +
+                """<i data-widget-value="time">14:05</i>""",
+        )
+        assertThat(WidgetValue.fillIn(page, emptyMap(), received)).endsWith("""<i data-widget-value="time">-</i>""")
+        // The line breaks of a value do not count as lines of the template.
+        assertThat(WidgetValue.fillIn("<p data-widget-value='values.lines'>\n-</p>\n<p>", emptyMap(), received))
+            .isEqualTo("<p data-widget-value='values.lines'>one&#10;two\n</p>\n<p>")
+        for (unknown in listOf("values.other", "values.", "living_room", "value.living_room")) {
+            val element = """<b data-widget-value="$unknown">Unknown</b>"""
+            assertThat(WidgetValue.fillIn(element, texts, received)).isEqualTo(element)
+        }
     }
 
     @Test

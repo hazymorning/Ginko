@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import io.github.hazymorning.ginko.template.TemplatePermissions
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,6 +33,11 @@ class PermissionsTest {
                 """Run without asking: climate.set_temperature for climate.a with any temperature and """ +
                     """{"hvac_mode":"heat"}""",
             )
+    }
+
+    @Test
+    fun `values from other apps are named as such`() {
+        assertThat(shown(TemplatePermissions.VALUES)).isEqualTo("Show values that other apps send")
     }
 
     @Test

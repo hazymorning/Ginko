@@ -13,7 +13,8 @@ object PageDocument {
         Regex("""\A(?:\s+|<!--[\s\S]*?-->)*+<!doctype\s[^>]*>""", RegexOption.IGNORE_CASE)
 
     fun compose(request: RenderRequest, device: DeviceData, cssVariables: Map<String, String>, token: Long): String {
-        val html = WidgetValue.fillIn(request.document.html.removePrefix(BYTE_ORDER_MARK), request.data.texts)
+        val template = request.document.html.removePrefix(BYTE_ORDER_MARK)
+        val html = WidgetValue.fillIn(template, request.data.texts, request.data.values)
         val source = PageGuard.markup(html)
         val doctype = leadingDoctype.find(source)?.value.orEmpty()
         return doctype.ifEmpty { "<!DOCTYPE html>" } + head(request, device, cssVariables, token) +
@@ -64,6 +65,7 @@ object PageDocument {
         put("storage", request.data.storage)
         put("network", request.data.network)
         put("sound", request.data.sound)
+        put("values", request.data.values)
         put("homeAssistant", request.document.homeAssistant)
     }
 

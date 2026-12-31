@@ -45,6 +45,14 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 - The app passes the devices only to templates with the permission (`widget.bluetooth`) and does not store them separately; they are part of the last rendered widget image (see [On the device](#on-the-device)).
 - They reach the network in the same ways as events.
 
+### Values from other apps
+
+- Off until you turn on "Receive values" in Settings or give a template the permission for such values in the editor. While it is off, the app ignores what other apps send and stores none of it.
+- While it is on, any app on the device can send values: names with a text, a number, or true or false. The app stores the name, the text and the minute in which it arrived, for up to 100 values with up to 10,000 characters each. No other app can read them.
+- "Values from other apps" in Settings shows all of them. There you can delete them one by one or all at once; turning off "Receive values" deletes all of them, too.
+- The app passes values only to templates with the permission: those that an element of the template names, or all of them if a script uses `widget.values`. They are part of the last rendered widget image (see [On the device](#on-the-device)).
+- They reach the network in the same ways as events.
+
 ### Home Assistant (optional)
 
 - **Stored:** URL, token (encrypted, see [Safeguards](#safeguards)), and the account name if you signed in on the login page.
@@ -88,16 +96,17 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 | `files/versions/<template id>/` | Up to ten earlier versions of each template's source, for "Earlier versions" in the editor | never; versions of a deleted template are deleted at the next start of the app |
 | `files/datastore/templates.json` | Names, source URLs, modification times and permissions of the templates | like the templates |
 | `files/datastore/widgets.json` | Which widget shows which template, checksum of the last render inputs | like the templates |
-| `files/datastore/*.unreadable` | Copy of `settings.json`, `templates.json` or `widgets.json`, only if the app could not read the file and started over with an empty one | never |
+| `files/datastore/values.json` | Values from other apps: whether receiving them is on, and for each value its name, its text and when it arrived | never; the values are deleted when you turn off receiving them |
+| `files/datastore/*.unreadable` | Copy of `settings.json`, `templates.json`, `widgets.json` or `values.json`, only if the app could not read the file and started over with an empty one | never |
 | `files/weather.json` | Last forecast with its location, used for at most 24 hours | never; deleted when you choose another location or none |
-| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events, Bluetooth devices or values from Home Assistant | never; deleted when the widget is removed, or when it needs Home Assistant and you have signed out |
+| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events, Bluetooth devices or values from Home Assistant and other apps | never; deleted when the widget is removed, or when it needs Home Assistant and you have signed out |
 | `cache/shared/` | Shared templates | never; the system clears the cache when storage runs low |
 | `cache/update/` | The downloaded update (APK) | never; deleted at the next start of the app |
 | `databases/` (WorkManager) | Pending work, for Home Assistant actions with service, entity and data | never |
 | The app's WebView profile | Databases and files that a template stored, until the next render; the cache for hosts allowed for templates. What the Home Assistant login page stored is deleted when you leave it | never; all of it is deleted on "Sign out" and after an update of the app |
 | Android Keystore | AES key `home-assistant-token`; it never leaves the Keystore | never |
 
-While its process runs, the app keeps the decrypted token, rendered Home Assistant templates and images from Home Assistant in memory, until you sign out or connect to another server. It also keeps a record of its last 20 renders there: when each ran, its size and theme, whether it reused a WebView, how long its steps took, how many draws and frames it counted, the state of the hidden display, how far it got and the type of an error that stopped it, without template content. "Copy diagnostic info" in Settings copies this record to the clipboard, together with the app version and package name, the Android version, the WebView package and version, the device maker and model and whether battery saver is on; the app sends none of it.
+While its process runs, the app keeps the decrypted token, rendered Home Assistant templates and images from Home Assistant in memory, until you sign out or connect to another server. It also keeps a record of its last 20 renders there: when each ran, its size and theme, whether it reused a WebView, how long its steps took, how many draws and frames it counted, the state of the hidden display, how far it got and the type of an error that stopped it, without template content. "Copy diagnostic info" in Settings copies this record to the clipboard, together with the app version and package name, the Android version, the WebView package and version, the device maker and model, whether battery saver is on, and how many values from other apps there are if receiving them is on; the app sends none of it.
 
 The backup rules (`res/xml/data_extraction_rules.xml`) include only `templates/`, `templates.json` and `widgets.json`. Settings are never backed up; only this device's key could decrypt the token anyway.
 
@@ -132,6 +141,7 @@ Other apps can reach only these components:
 - `widget.ConfigureActivity`: `APPWIDGET_CONFIGURE` for the launcher; it accepts only widget IDs of this app.
 - `widget.WidgetProvider`: the system's widget broadcasts.
 - `update.SystemEventReceiver`: responds only to protected system broadcasts (reboot, app update, time, time zone, language, removed app, Bluetooth device connected or disconnected), which only the system can send; it ignores other actions.
+- `update.ValuesReceiver`: `io.github.hazymorning.ginko.SET_VALUES` from any app, for [values from other apps](#values-from-other-apps). It can only set and delete values, returns nothing to the sender, and does nothing while receiving values is off.
 - `SystemJobService` (WorkManager), only for callers with `BIND_JOB_SERVICE`, that is, the system; `DiagnosticsReceiver` (WorkManager) and `ProfileInstallReceiver` (androidx.profileinstaller), only for callers with `DUMP`, that is, the system and adb.
 
 The other 12 components are not exported, among them `ActionReceiver`, `UpdateResultReceiver` (Android's answer to an update's installation), `WidgetErrorActivity`, `HaActionActivity`, `AccessActivity`, `LiveUpdateService` and the `FileProvider`.
@@ -162,7 +172,7 @@ Templates run in an off-screen WebView:
 - Resource hints (`preconnect`, `dns-prefetch`, `prerender`) and speculation rules look up names, open connections or load pages without the policy or the request filter seeing them; a template could write data into such names. The app removes them from the markup (`PageGuard`) and from everything scripts insert: every HTML string passes through the only allowed Trusted Types policy, also in methods that would sanitize it instead (such as `setHTML`), and the DOM functions that set `rel` or `type` are guarded. Methods that take HTML in pieces (such as `streamHTML`) are removed, and `XMLHttpRequest` returns no documents. There are no frames, objects or embeds, because their new window would bring unguarded functions (`<iframe>` becomes `<xmp>`); `document.write` has no effect. In Chromium 159, whose Blink engine the WebView also uses, 104 of 108 tested techniques triggered a hint without this protection, and none with it, just as in 15 other versions from 113 to 162.
 - Headers `X-DNS-Prefetch-Control: off`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`.
 - All templates share the page's origin, but none finds what another one left there: before every render, the app deletes the origin's databases and files and the WebView's history, and `page-guard.js` clears `window.name` and `sessionStorage`. Templates have no `localStorage`, cookies, Cache Storage, storage buckets or workers.
-- Permissions per template: Home Assistant, location and weather, events, Bluetooth devices, individual internet hosts, individual Home Assistant actions. The built-in templates get their permissions when they are installed. "Reload" from the URL keeps only Home Assistant.
+- Permissions per template: Home Assistant, location and weather, events, Bluetooth devices, values from other apps, individual internet hosts, individual Home Assistant actions. The built-in templates get their permissions when they are installed. "Reload" from the URL keeps only Home Assistant.
 
 ### What remains possible
 
@@ -175,7 +185,7 @@ Templates run in an off-screen WebView:
 
 - **Token:** encrypted with AES-256-GCM, with the key in the Android Keystore, decrypted only off the main thread and then kept in memory until you sign out. It never appears in URLs, only in the `Authorization` header and in the authentication message of the WebSocket API; `HaConnection.toString()` leaves it out; the app's code contains no log calls; error messages are built from status codes and the messages of the network library, which do not contain headers.
 - **Transport:** Open-Meteo, imports, updates and templates use https only (for templates enforced by the policy and the mixed-content block). Home Assistant over http only to addresses in the local network or on the device, checked on every connection right before it is established; Settings already reject http addresses outside the local network when they are entered. The Network Security Config allows cleartext (for Home Assistant in the local network) and trusts system and user certificates (for Home Assistant with its own CA); the app bundles no certificates or pins of its own.
-- **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events, Bluetooth devices and the weather location only for templates with the permission.
+- **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events, Bluetooth devices, values from other apps and the weather location only for templates with the permission.
 - **No trackers:** no analytics, advertising or crash-reporting libraries; WebView metrics opted out; release build with R8, not debuggable.
 - **Components:** no exported deep links; `url:` and `intent` taps never start the app's own components.
 - **Backup:** only templates and widget assignments, to the cloud only end-to-end encrypted.
@@ -191,6 +201,7 @@ Templates run in an off-screen WebView:
 - **`widget.location`** contains the coordinates of the chosen location: the center of a place found by search, or the current location, already rounded.
 - **Calendar name in `widget.events`:** it can be an email address and goes only to templates with the events permission.
 - **Device names in `widget.bluetooth`:** they can contain a person's name and go only to templates with the permission for Bluetooth devices.
+- **Any app can send values** while receiving them is on, including wrong ones, and replace or delete those of another app or take up all 100 places: Android tells Ginko who sent a value only if the sender allows it. The app shows values as text, never as HTML. A script that puts one into the page as HTML (`innerHTML`) lets the sender run code in the template, with its permissions.
 - **Data without a permission:** every template gets the time, language, battery, next alarm, free storage, kind of connection (never the name of a Wi-Fi network), ringer mode and whether an app it names is installed (`/app-icon/`) for its basic functions; this data could reach the network only through an allowed host or the paths under [What remains possible](#what-remains-possible).
 - **Safe Browsing** stays on, because it also checks hosts that templates are allowed to load from.
 - **Shared copies in the cache** are not deleted right away, because the receiving app often reads them later, for an email draft, for example.

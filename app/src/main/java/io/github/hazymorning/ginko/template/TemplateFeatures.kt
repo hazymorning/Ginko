@@ -14,9 +14,16 @@ data class TemplateFeatures(
     val homeAssistantOptional: Boolean = false,
     val values: Set<WidgetValue> = emptySet(),
     val unknownValues: List<String> = emptyList(),
+    /** The names of the values from other apps that elements show. */
+    val receivedValues: Set<String> = emptySet(),
+    /** Whether a script can read every value from other apps. */
+    val readsReceivedValues: Boolean = false,
 ) {
+    /** Values from other apps need none: each one that comes updates the widgets that show it. */
     val needsPeriodicUpdates: Boolean
-        get() = refreshMinutes != null || homeAssistant || data.isNotEmpty() || values.isNotEmpty()
+        get() = refreshMinutes != null || homeAssistant || data.any { it != DataKind.VALUES } || values.isNotEmpty()
+
+    fun showsReceived(name: String): Boolean = readsReceivedValues || name in receivedValues
 
     companion object {
         private const val MIN_REFRESH_SECONDS = 60
@@ -42,8 +49,9 @@ data class TemplateFeatures(
                 }
             }
             val refreshMinutes = refresh?.let(::refreshMinutes)
-            val (known, unknown) = valueAttribute.valuesIn(source).partition { WidgetValue.of(it) != null }
-            val values = known.mapNotNull(WidgetValue::of).toSet()
+            val keys = valueAttribute.valuesIn(source).filterNot { "{{" in it }.map(SourceElements::unescape)
+            val values = keys.mapNotNull(WidgetValue::of).toSet()
+            val receivedValues = keys.mapNotNull(ValueName::inKey).toSet()
             return TemplateFeatures(
                 refreshMinutes = refreshMinutes,
                 async = async,
@@ -51,11 +59,15 @@ data class TemplateFeatures(
                 homeAssistant = source.contains("{{") || source.contains("{%"),
                 homeAssistantImages = source.contains("/ha/"),
                 invalidRefresh = refresh?.takeIf { refreshMinutes == null },
-                data = DataKind.entries.filterTo(mutableSetOf()) { it.isIn(source) } + values.mapNotNull { it.data },
+                data =
+                    DataKind.entries.filterTo(mutableSetOf()) { it.isIn(source) } + values.mapNotNull { it.data } +
+                        setOfNotNull(DataKind.VALUES.takeIf { receivedValues.isNotEmpty() }),
                 usesGrid = source.contains("widget.grid"),
                 homeAssistantOptional = homeAssistantOptional,
                 values = values,
-                unknownValues = unknown.filterNot { it.startsWith("{{") },
+                unknownValues = keys.filter { WidgetValue.of(it) == null && ValueName.inKey(it) == null },
+                receivedValues = receivedValues,
+                readsReceivedValues = DataKind.VALUES.isIn(source),
             )
         }
 

@@ -11,8 +11,11 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,7 +37,10 @@ import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.runWithClockRunning
+import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.ui.ComposeHost
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +59,7 @@ class EditorScreenTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private lateinit var editor: EditorViewModel
     private val page = "<p>one</p>\n<p>two</p>\n<p>One</p>\n"
+    private var openedValues = 0
 
     @Before
     fun openEditor() {
@@ -64,7 +71,7 @@ class EditorScreenTest {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }
-        host.show { EditorScreen(editor, onBack = {}) }
+        host.show { EditorScreen(editor, onBack = {}, onOpenValues = { openedValues++ }) }
     }
 
     private fun text(id: Int, vararg values: Any) = application.getString(id, *values)
@@ -183,6 +190,93 @@ class EditorScreenTest {
         assertThat(code).contains("""<div data-widget-value="event">${text(R.string.value_event_none)}</div>""")
         compose.onNodeWithText(text(R.string.action_cancel)).performClick()
         compose.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
+    }
+
+    private fun inDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
+    private fun receive(vararg values: Pair<String, String>) {
+        runWithClockRunning { application.graph.receivedValues.receive(values.toMap()) }
+    }
+
+    private fun openReceivedValues(vararg values: Pair<String, String>) {
+        runWithClockRunning { application.graph.receivedValues.turnOn() }
+        receive(*values)
+        compose.onNodeWithText(text(R.string.action_insert), useUnmergedTree = true).performClick()
+        field(R.string.insert_search).performTextInput("tasker")
+        compose.onNodeWithText(text(R.string.insert_received)).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(text(R.string.insert_received_name)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `a value from another app is picked from those that have come, and needs a permission`() {
+        openReceivedValues("Living room" to "21.5 °C", "list" to "Milk\nBread", "time" to "14:05")
+        compose.onNodeWithText("21.5 °C").assertExists()
+        compose.onNodeWithText(text(R.string.insert_received_none)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.insert_received_name)).performTextInput("LI")
+        compose.onNodeWithText("14:05").assertDoesNotExist()
+        compose.onNodeWithText("living_room").assertExists()
+        compose.onNodeWithText("list").performClick()
+        // As the text has lines, the element shows them.
+        assertThat(code).contains(
+            """<div data-widget-value="values.list" style="white-space: pre-line">–</div>""",
+        )
+        inDialog(text(R.string.permission_item, text(R.string.permission_values))).assertExists()
+        inDialog(text(R.string.permission_allow)).performClick()
+        assertThat(editor.granted).contains(TemplatePermissions.VALUES)
+    }
+
+    @Test
+    fun `a value can be inserted before it has come`() {
+        openReceivedValues()
+        compose.onNodeWithText(text(R.string.insert_received_none)).assertExists()
+        val insert = inDialog(text(R.string.action_insert))
+        insert.assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.insert_received_name)).performTextInput("Living room")
+        insert.performClick()
+        assertThat(code).contains("""<div data-widget-value="values.living_room">–</div>""")
+    }
+
+    @Test
+    fun `the way to the instructions comes back to where it began, with what has come meanwhile`() {
+        openReceivedValues()
+        compose.onNodeWithText(text(R.string.insert_received_name)).performTextInput("te")
+        compose.onNodeWithText(text(R.string.send_title)).performClick()
+        assertThat(openedValues).isEqualTo(1)
+        compose.onNodeWithText(text(R.string.insert_received_name)).assertDoesNotExist()
+        host.whileCovered { receive("test" to "42") }
+        compose.onNodeWithText("te").assertExists()
+        compose.onNodeWithText("42").performClick()
+        assertThat(code).contains("""<div data-widget-value="values.test">–</div>""")
+    }
+
+    @Test
+    fun `the preview follows what other apps send as long as the editor is on the screen`() {
+        fun renders() = application.graph.renderer.log.entries().size
+
+        fun waitForRenders(count: Int) = runWithClockRunning {
+            withTimeout(5_000) { while (renders() < count) delay(10) }
+            // Time for one more, which there must not be.
+            delay(200)
+            assertThat(renders()).isEqualTo(count)
+        }
+        openReceivedValues("test" to "1")
+        compose.onNodeWithText("1").performClick()
+        val before = renders()
+        inDialog(text(R.string.permission_allow)).performClick()
+        waitForRenders(before + 1)
+        receive("test" to "2")
+        waitForRenders(before + 2)
+        receive("other" to "3")
+        waitForRenders(before + 2)
+        host.whileCovered {
+            receive("test" to "4")
+            waitForRenders(before + 2)
+        }
+        waitForRenders(before + 3)
+        host.whileCovered {}
+        waitForRenders(before + 3)
     }
 
     @Test

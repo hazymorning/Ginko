@@ -68,6 +68,7 @@
     <string name="action_insert">Insert</string>
     <string name="action_close">Close</string>
     <string name="action_done">Done</string>
+    <string name="action_copy">Copy</string>
     <string name="action_apply">Apply</string>
     <string name="settings_place_title">Weather location</string>
     <string name="settings_place_none">No location set yet</string>
@@ -86,6 +87,7 @@
     <string name="permission_location">Use the weather location and forecast</string>
     <string name="permission_calendar">Read calendar events</string>
     <string name="permission_bluetooth">See connected Bluetooth devices</string>
+    <string name="permission_values">Show values that other apps send</string>
     <string name="device_unnamed">Unnamed device</string>
     <string name="event_untitled">(No title)</string>
     <string name="weather_clear_day">Sunny</string>
@@ -256,6 +258,7 @@
     <string name="hotspot_own_location">Opens the weather location in this app</string>
     <string name="hotspot_own_calendar">Asks for access to your calendar</string>
     <string name="hotspot_own_bluetooth">Asks for access to your Bluetooth devices</string>
+    <string name="hotspot_own_values">Opens the values from other apps in this app</string>
     <string name="hotspot_call">Opens Phone with %1$s</string>
     <string name="hotspot_message">Message to %1$s</string>
     <string name="hotspot_email">Email to %1$s</string>
@@ -379,6 +382,8 @@
     <string name="warning_no_place">No place is set for the weather yet. You can choose one in the settings.</string>
     <string name="warning_no_calendar">To read your events, the app needs Android’s “Calendar” permission. You can allow it in Android’s settings for this app.</string>
     <string name="warning_no_bluetooth">To see your Bluetooth devices, the app needs Android’s “Nearby devices” permission. You can allow it in Android’s settings for this app.</string>
+    <string name="warning_values_off">Values from other apps are turned off. You can turn them on in the settings.</string>
+    <string name="warning_value_not_sent">No app has sent a value “%1$s” yet. The settings show how that works, under “Values from other apps”.</string>
     <string name="warning_cut_off">At %1$s, text is cut off %2$s. Adjust the template, or make the widget bigger on your home screen.</string>
     <string name="side_left">on the left</string>
     <string name="side_right">on the right</string>
@@ -454,13 +459,50 @@
     <string name="privacy_no_tracking">Ginko has no ads and no analytics, tracking or crash reporting services.</string>
     <string name="privacy_no_account">The app doesn’t need an account and doesn’t send any data to the developer.</string>
     <string name="privacy_sandbox">Templates run in isolation: they can only connect to internet hosts you allow for each template.</string>
-    <string name="privacy_shared_data">The app shares events, Bluetooth devices, location, weather and Home Assistant data only with templates that have permission for them.</string>
+    <string name="privacy_shared_data">The app shares events, Bluetooth devices, location, weather, values from other apps and Home Assistant data only with templates that have permission for them.</string>
     <string name="privacy_location">The app gets your approximate location only when you tap “Use current location”, never in the background.</string>
     <string name="privacy_weather">For the weather, Open-Meteo receives your location rounded to about a kilometer.</string>
     <string name="privacy_updates">For updates, the app asks GitHub for its newest version, at each start unless you turn that off. It downloads an update only when you tap “Install”.</string>
     <string name="privacy_home_assistant">Your Home Assistant access is stored encrypted on your device and never goes into a backup.</string>
     <string name="privacy_local_http">The app connects to Home Assistant over unencrypted http only on your local network.</string>
     <string name="privacy_backup">Only your templates and widget assignments go into Android’s cloud backup, and only when it’s end-to-end encrypted.</string>
+
+    <string name="received_title">Values from other apps</string>
+    <string name="received_off">Off</string>
+    <string name="received_on_empty">On, nothing received yet</string>
+    <plurals name="received_on">
+        <item quantity="one">On, %d value received</item>
+        <item quantity="other">On, %d values received</item>
+    </plurals>
+    <string name="received_switch">Receive values</string>
+    <string name="received_switch_text">Apps such as Tasker can send text and numbers for your widgets to show. While this is on, any app on this device can send values, but none can read them.</string>
+    <string name="received_off_hint">Once this is on, you’ll see here how to send values.</string>
+    <string name="received_turn_off">Turn off</string>
+    <string name="received_turn_off_text">Turning this off deletes the received values. Widgets no longer show them.</string>
+    <string name="received_section">Received values</string>
+    <string name="received_none">No app has sent a value yet. New values appear here right away.</string>
+    <string name="received_use">To show a value in a widget, open a template and tap “Insert”.</string>
+    <string name="received_full">There’s no room for more values (limit: %1$d). Delete some so that new ones can arrive.</string>
+    <plurals name="received_cut">
+        <item quantity="one">Shortened to %,d character</item>
+        <item quantity="other">Shortened to %,d characters</item>
+    </plurals>
+    <string name="received_delete">Delete “%1$s”</string>
+    <string name="received_delete_all">Delete all</string>
+    <plurals name="received_deleted">
+        <item quantity="one">%d value deleted</item>
+        <item quantity="other">%d values deleted</item>
+    </plurals>
+    <string name="send_title">How to send values</string>
+    <string name="send_tasker">In Tasker, add the action “Send Intent” with these entries and leave the other fields as they are. MacroDroid, Automate and other apps have something similar.</string>
+    <string name="send_action" translatable="false">Action</string>
+    <string name="send_extra" translatable="false">Extra</string>
+    <string name="send_package" translatable="false">Package</string>
+    <string name="send_target" translatable="false">Target</string>
+    <string name="send_broadcast_receiver" translatable="false">Broadcast Receiver</string>
+    <string name="send_result">This sends the Tasker variable %1$s as the value “%2$s”. With more extras, you send several values at once.</string>
+    <string name="send_home_assistant">Example for an automation that sends a value through the Home Assistant app on this device</string>
+    <string name="send_copied">Copied</string>
 
     <string name="live_updates_channel">Live updates</string>
     <string name="live_updates_notification">Updating widgets</string>
@@ -510,4 +552,8 @@
     <string name="settings_ha_token_unreadable">The saved token can’t be decrypted on this device. Enter it again.</string>
     <string name="insert_ha_value">Home Assistant value</string>
     <string name="insert_ha_search">Search entities</string>
+    <string name="insert_received">Value from another app</string>
+    <string name="insert_received_hint">e.g. from Tasker</string>
+    <string name="insert_received_name">Name of the value</string>
+    <string name="insert_received_none">No app has sent a value yet. If you already know the name of one, you can insert it anyway.</string>
 </resources>

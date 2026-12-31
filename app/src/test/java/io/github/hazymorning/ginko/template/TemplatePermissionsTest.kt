@@ -87,6 +87,23 @@ class TemplatePermissionsTest {
     }
 
     @Test
+    fun `values from other apps are a permission of their own`() {
+        val element = """<b data-widget-value="values.test"></b>"""
+        for (source in listOf(element, "<script>show(widget.values.test)</script>")) {
+            val features = TemplateFeatures.of(source)
+            assertThat(TemplatePermissions.requestedBy(source)).containsExactly(TemplatePermissions.VALUES)
+            val others = TemplatePermissions.forRender(
+                setOf(TemplatePermissions.LOCATION, TemplatePermissions.CALENDAR),
+            )
+            assertThat(TemplatePermissions.lacksDataPermission(features, others)).isTrue()
+            val values = TemplatePermissions.forRender(setOf(TemplatePermissions.VALUES))
+            assertThat(TemplatePermissions.lacksDataPermission(features, values)).isFalse()
+        }
+        assertThat(TemplatePermissions.kindOf(TemplatePermissions.VALUES)).isEqualTo(TemplatePermissions.Kind.Values)
+        assertThat(TemplatePermissions.keptOnReload(setOf(TemplatePermissions.VALUES))).isEmpty()
+    }
+
+    @Test
     fun `what Android tells every app takes no permission`() {
         val source = """<b data-widget-value="storage"></b><script>show(widget.network, widget.sound)</script>"""
         assertThat(TemplatePermissions.requestedBy(source)).isEmpty()
@@ -174,6 +191,7 @@ class TemplatePermissionsTest {
                     action("switch.toggle", "switch.a"),
                     "something",
                     TemplatePermissions.internet("cdn.example.com"),
+                    TemplatePermissions.VALUES,
                     TemplatePermissions.BLUETOOTH,
                     TemplatePermissions.CALENDAR,
                     action("light.toggle", "light.a"),
@@ -188,6 +206,7 @@ class TemplatePermissionsTest {
                 TemplatePermissions.LOCATION,
                 TemplatePermissions.CALENDAR,
                 TemplatePermissions.BLUETOOTH,
+                TemplatePermissions.VALUES,
                 TemplatePermissions.internet("api.example.com"),
                 TemplatePermissions.internet("cdn.example.com"),
                 action("light.toggle", "light.a"),

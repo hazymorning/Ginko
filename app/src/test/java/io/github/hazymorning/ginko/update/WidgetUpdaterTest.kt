@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.Looper
+import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import androidx.core.graphics.createBitmap
@@ -18,6 +20,7 @@ import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.widget.WidgetFrame
 import io.github.hazymorning.ginko.widget.WidgetProvider
 import java.io.File
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -63,6 +66,18 @@ class WidgetUpdaterTest {
         blockedTemporaryFile.deleteRecursively()
         failToUpdateForLackOfAWebView()
         assertThat(storedHash()).isNull()
+    }
+
+    @Test
+    fun `a widget has just failed for a minute`() {
+        placeWidgetWithPicture()
+        assertThat(graph.updater.hasJustFailed(widgetId)).isFalse()
+        val update = graph.scope.launch { graph.updater.update(listOf(widgetId), force = true) }
+        // Meanwhile, the clock stands still.
+        while (!update.isCompleted) shadowOf(Looper.getMainLooper()).idle()
+        assertThat(graph.updater.hasJustFailed(widgetId)).isTrue()
+        SystemClock.sleep(60_000)
+        assertThat(graph.updater.hasJustFailed(widgetId)).isFalse()
     }
 
     @Test

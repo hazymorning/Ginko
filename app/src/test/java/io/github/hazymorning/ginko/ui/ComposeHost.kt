@@ -5,6 +5,7 @@ import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import io.github.hazymorning.ginko.ui.theme.GinkoTheme
@@ -22,6 +23,13 @@ class ComposeHost : ExternalResource() {
         val launched = ActivityScenario.launch(ComponentActivity::class.java)
         scenario = launched
         launched.onActivity { it.setContent { GinkoTheme { content() } } }
+    }
+
+    /** As when another screen or app covers this one while the [action] runs. */
+    fun whileCovered(action: () -> Unit) {
+        scenario?.moveToState(Lifecycle.State.CREATED)
+        action()
+        scenario?.moveToState(Lifecycle.State.RESUMED)
     }
 
     override fun after() {
