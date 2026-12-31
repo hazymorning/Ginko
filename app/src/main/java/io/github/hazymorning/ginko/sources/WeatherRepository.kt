@@ -16,13 +16,16 @@ import okhttp3.Request
 
 class WeatherRepository(context: Context, private val http: OkHttpClient) {
     private val file = File(context.filesDir, "weather.json")
-    private val mutex = Mutex()
+    private val oneDownload = Mutex()
+    private val reading = Mutex()
+
+    @Volatile
     private var kept: Forecast? = null
     private var loaded = false
 
     private var lastAttempt = 0L
 
-    suspend fun forecast(place: Place, retryNow: Boolean = false): Forecast? = mutex.withLock {
+    suspend fun forecast(place: Place, retryNow: Boolean = false): Forecast? = oneDownload.withLock {
         val now = System.currentTimeMillis()
         val previous = usable(place, now)
         if (previous != null && now - previous.fetchedAt < FRESH_MILLIS) return previous
@@ -34,8 +37,18 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
         } ?: previous
     }
 
-    /** What [forecast] returns when there is nothing to download. */
-    suspend fun known(place: Place): Forecast? = mutex.withLock { usable(place, System.currentTimeMillis()) }
+    /** What [forecast] returns when there is nothing to download. Does not wait for a running download. */
+    suspend fun known(place: Place): Forecast? = usable(place, System.currentTimeMillis())
+
+    /** A forecast names its place, so it does not stay longer than that. */
+    suspend fun forgetAllBut(place: Place?) {
+        oneDownload.withLock {
+            val current = kept()
+            if (place != null && current?.place == place) return
+            kept = null
+            withContext(Dispatchers.IO) { AtomicFile(file).delete() }
+        }
+    }
 
     private suspend fun usable(place: Place, now: Long): Forecast? =
         kept()?.takeIf { it.place == place && now - it.fetchedAt < MAX_AGE_MILLIS }
@@ -53,12 +66,12 @@ class WeatherRepository(context: Context, private val http: OkHttpClient) {
         }
     }
 
-    private suspend fun kept(): Forecast? {
+    private suspend fun kept(): Forecast? = reading.withLock {
         if (!loaded) {
-            loaded = true
             kept = read()
+            loaded = true
         }
-        return kept
+        kept
     }
 
     private suspend fun read(): Forecast? = withContext(Dispatchers.IO) {

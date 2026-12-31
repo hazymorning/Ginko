@@ -42,6 +42,8 @@ class TemplatePreviews(
                 (value as? TemplatePreview.Image)?.bitmap?.allocationByteCount ?: 1
         }
 
+    fun clear() = cache.evictAll()
+
     /** A picture of the template as it is, or as it was with [earlier] code. */
     suspend fun preview(
         templateId: String,

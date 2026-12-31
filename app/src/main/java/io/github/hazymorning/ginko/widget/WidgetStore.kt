@@ -41,9 +41,13 @@ class WidgetStore(context: Context) {
             val record = widgets[widgetId] ?: return@edit widgets
             widgets + (widgetId to record.copy(renderedHash = hash, periodic = periodic))
         }
+        val removedMeanwhile = record(widgetId) == null
+        if (removedMeanwhile) forgetPicture(widgetId)
     }
 
     suspend fun lastFrames(widgetId: Int): List<WidgetFrame>? = snapshots.load(widgetId)
+
+    suspend fun forgetPicture(widgetId: Int) = snapshots.delete(listOf(widgetId))
 
     suspend fun invalidate(widgetId: Int) = edit { widgets ->
         val record = widgets[widgetId] ?: return@edit widgets

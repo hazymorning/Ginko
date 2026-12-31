@@ -60,14 +60,24 @@ class HomeAssistant(private val settings: SettingsStore, private val http: HaHtt
     private val optional = OptionalRenders(SystemClock::elapsedRealtime)
 
     suspend fun connection(): HaConnection? {
-        val stored = settings.current().homeAssistant ?: return null
+        val stored = settings.current().homeAssistant
         val previous = decrypted
-        if (previous?.first == stored) return previous.second
+        if (previous != null) {
+            if (previous.first == stored) return previous.second
+            forget()
+        }
         // A token that cannot be read now may be readable the next time.
-        val connection = withContext(Dispatchers.IO) { connectionOf(stored) } ?: return null
-        if (previous != null) optional.clear()
+        val connection = stored?.let { withContext(Dispatchers.IO) { connectionOf(it) } } ?: return null
         decrypted = stored to connection
         return connection
+    }
+
+    /** Nothing that came from Home Assistant stays in memory longer than the connection to it. */
+    private fun forget() {
+        decrypted = null
+        followedRenders.clear()
+        optional.clear()
+        images.clear()
     }
 
     suspend fun follow(templates: Set<String>, onChange: (String) -> Unit) {
@@ -93,7 +103,7 @@ class HomeAssistant(private val settings: SettingsStore, private val http: HaHtt
     suspend fun store(baseUrl: HttpUrl, token: String, userName: String?) {
         val encrypted = withContext(Dispatchers.IO) { TokenCipher.encrypt(token) }
         settings.setHomeAssistant(HomeAssistantSettings(baseUrl.toString(), encrypted, userName))
-        optional.clear()
+        forget()
     }
 
     suspend fun signOut(): Boolean {
@@ -101,7 +111,7 @@ class HomeAssistant(private val settings: SettingsStore, private val http: HaHtt
         val connection = connection()
         val revoked = stored.userName == null || (connection != null && signIn.revokeToken(connection))
         settings.setHomeAssistant(null)
-        optional.clear()
+        forget()
         return revoked
     }
 

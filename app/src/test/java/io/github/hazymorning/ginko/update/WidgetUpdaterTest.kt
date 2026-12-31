@@ -14,6 +14,7 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.render.WidgetSize
 import io.github.hazymorning.ginko.runWithClockRunning
+import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.widget.WidgetFrame
 import io.github.hazymorning.ginko.widget.WidgetProvider
 import java.io.File
@@ -28,14 +29,16 @@ class WidgetUpdaterTest {
     private val manager = AppWidgetManager.getInstance(context)
     private val widgetId = 7
 
-    private fun placeWidgetWithPicture() {
+    private fun placeWidgetWithPicture(source: String = "<p>x</p>", permissions: Set<String> = emptySet()) {
         shadowOf(manager).bindAppWidgetId(widgetId, ComponentName(context, WidgetProvider::class.java))
         val options = Bundle()
         options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(200f, 100f)))
         manager.updateAppWidgetOptions(widgetId, options)
         val picture = WidgetFrame(WidgetSize(200f, 100f), createBitmap(200, 100), dark = null, elements = emptyList())
         runWithClockRunning {
-            graph.widgets.bind(widgetId, graph.templates.create("Clock", "<p>x</p>").id, periodic = false)
+            val template = graph.templates.create("Clock", source).id
+            graph.templates.grant(template, permissions)
+            graph.widgets.bind(widgetId, template, periodic = false)
             graph.widgets.rendered(widgetId, listOf(picture), "shown", periodic = false)
         }
     }
@@ -60,5 +63,13 @@ class WidgetUpdaterTest {
         blockedTemporaryFile.deleteRecursively()
         failToUpdateForLackOfAWebView()
         assertThat(storedHash()).isNull()
+    }
+
+    @Test
+    fun `without Home Assistant, no picture of the home stays`() {
+        placeWidgetWithPicture("<p>{{ states('sensor.door') }}</p>", setOf(TemplatePermissions.HOME_ASSISTANT))
+        assertThat(runWithClockRunning { graph.widgets.lastFrames(widgetId) }).isNotNull()
+        runWithClockRunning { graph.updater.update(listOf(widgetId), force = true) }
+        assertThat(runWithClockRunning { graph.widgets.lastFrames(widgetId) }).isNull()
     }
 }

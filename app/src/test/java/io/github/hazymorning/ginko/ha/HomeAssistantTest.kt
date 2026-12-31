@@ -47,6 +47,28 @@ class HomeAssistantTest {
         assertThat(images.fetch("/api/image", 5_000)).isInstanceOf(HaImage.Image::class.java)
     }
 
+    @Test
+    fun `signing out forgets the images, and signing in again shows new ones`() {
+        Security.addProvider(KeystoreStandIn)
+        val homeAssistant = HomeAssistant(settings, http)
+
+        fun signIn() = runBlocking { homeAssistant.store(server.url("/"), "token", userName = null) }
+
+        fun shown(image: String): Boolean {
+            server.enqueue(MockResponse(headers = headersOf("Content-Type", "image/png"), body = image))
+            val fetched = homeAssistant.images.fetch("/api/image", 5_000)
+            return (fetched as? HaImage.Image)?.bytes?.decodeToString() == image
+        }
+
+        signIn()
+        assertThat(shown("before")).isTrue()
+        assertThat(runBlocking { homeAssistant.signOut() }).isTrue()
+        assertThat(homeAssistant.images.fetch("/api/image", 5_000))
+            .isEqualTo(HaImage.Unavailable(503, "Home Assistant not configured"))
+        signIn()
+        assertThat(shown("after")).isTrue()
+    }
+
     private object KeystoreStandIn : Provider("AndroidKeyStore", 1.0, "") {
         init {
             provide("KeyStore", "AndroidKeyStore") {

@@ -53,7 +53,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
   - actions after a tap (`POST /api/services/<domain>/<action>` with entity and data); for covers and scenes, first a query of their state (`GET /api/states/<entity_id>`) for device class and members; before "all lights off" (`light.turn_off` with `all`), a query for the lights that are on (`POST /api/template`) and the creation of the scene `scene.ginko_lights_before` with these lights (`scene.create`), so that another tap can turn them back on (Home Assistant keeps the scene until it restarts),
   - image requests from templates (`/ha/…`, GET only; only image responses reach the page),
   - over the WebSocket API: authentication with the token, subscriptions to the same Jinja parts while the screen is on, and the list of entities for the editor.
-- **Sign-in:** Home Assistant's login page runs in a WebView inside the app; its navigation is limited to the configured host, and username and password go only to Home Assistant. The app creates an access token named "Ginko (device model, date and time)" there; "Sign out" deletes it in Home Assistant again.
+- **Sign-in:** Home Assistant's login page runs in a WebView inside the app; its navigation is limited to the configured host, and username and password go only to Home Assistant. When you leave the login page, the app deletes what it stored in the WebView, such as cookies. The app creates an access token named "Ginko (device model, date and time)" in Home Assistant; "Sign out" deletes it there again, and the app forgets the token, what Home Assistant rendered and its images.
 - **Discovery:** in Settings, the app searches the local network for 15 seconds via Zeroconf (`_home-assistant._tcp`); these queries stay in the local network.
 - **Redirects:** the app follows no redirects from Home Assistant; the token stays with the configured server.
 
@@ -88,15 +88,16 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 | `files/versions/<template id>/` | Up to ten earlier versions of each template's source, for "Earlier versions" in the editor | never; versions of a deleted template are deleted at the next start of the app |
 | `files/datastore/templates.json` | Names, source URLs, modification times and permissions of the templates | like the templates |
 | `files/datastore/widgets.json` | Which widget shows which template, checksum of the last render inputs | like the templates |
-| `files/weather.json` | Last forecast with its location, used for at most 24 hours | never |
-| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events, Bluetooth devices or values from Home Assistant | never; deleted when the widget is removed |
+| `files/datastore/*.unreadable` | Copy of `settings.json`, `templates.json` or `widgets.json`, only if the app could not read the file and started over with an empty one | never |
+| `files/weather.json` | Last forecast with its location, used for at most 24 hours | never; deleted when you choose another location or none |
+| `no_backup/snapshots/<widget id>/` | Last successful widget images (PNG) with tap areas; they show what the widget showed, such as events, Bluetooth devices or values from Home Assistant | never; deleted when the widget is removed, or when it needs Home Assistant and you have signed out |
 | `cache/shared/` | Shared templates | never; the system clears the cache when storage runs low |
 | `cache/update/` | The downloaded update (APK) | never; deleted at the next start of the app |
 | `databases/` (WorkManager) | Pending work, for Home Assistant actions with service, entity and data | never |
-| The app's WebView profile | The app deletes storage and cookies of the widget pages before every render; whatever the Home Assistant login page stores remains | never |
+| The app's WebView profile | Databases and files that a template stored, until the next render; the cache for hosts allowed for templates. What the Home Assistant login page stored is deleted when you leave it | never; all of it is deleted on "Sign out" and after an update of the app |
 | Android Keystore | AES key `home-assistant-token`; it never leaves the Keystore | never |
 
-While its process runs, the app keeps the decrypted token, rendered Home Assistant templates and images from Home Assistant in memory. It also keeps a record of its last 20 renders there: when each ran, its size and theme, whether it reused a WebView, how long its steps took, how many draws and frames it counted, the state of the hidden display, how far it got and the type of an error that stopped it, without template content. "Copy diagnostic info" in Settings copies this record to the clipboard, together with the app version and package name, the Android version, the WebView package and version, the device maker and model and whether battery saver is on; the app sends none of it.
+While its process runs, the app keeps the decrypted token, rendered Home Assistant templates and images from Home Assistant in memory, until you sign out or connect to another server. It also keeps a record of its last 20 renders there: when each ran, its size and theme, whether it reused a WebView, how long its steps took, how many draws and frames it counted, the state of the hidden display, how far it got and the type of an error that stopped it, without template content. "Copy diagnostic info" in Settings copies this record to the clipboard, together with the app version and package name, the Android version, the WebView package and version, the device maker and model and whether battery saver is on; the app sends none of it.
 
 The backup rules (`res/xml/data_extraction_rules.xml`) include only `templates/`, `templates.json` and `widgets.json`. Settings are never backed up; only this device's key could decrypt the token anyway.
 
@@ -172,7 +173,7 @@ Templates run in an off-screen WebView:
 
 ## Safeguards
 
-- **Token:** encrypted with AES-256-GCM, with the key in the Android Keystore, decrypted only off the main thread and then kept in memory. It never appears in URLs, only in the `Authorization` header and in the authentication message of the WebSocket API; `HaConnection.toString()` leaves it out; the app's code contains no log calls; error messages are built from status codes and the messages of the network library, which do not contain headers.
+- **Token:** encrypted with AES-256-GCM, with the key in the Android Keystore, decrypted only off the main thread and then kept in memory until you sign out. It never appears in URLs, only in the `Authorization` header and in the authentication message of the WebSocket API; `HaConnection.toString()` leaves it out; the app's code contains no log calls; error messages are built from status codes and the messages of the network library, which do not contain headers.
 - **Transport:** Open-Meteo, imports, updates and templates use https only (for templates enforced by the policy and the mixed-content block). Home Assistant over http only to addresses in the local network or on the device, checked on every connection right before it is established; Settings already reject http addresses outside the local network when they are entered. The Network Security Config allows cleartext (for Home Assistant in the local network) and trusts system and user certificates (for Home Assistant with its own CA); the app bundles no certificates or pins of its own.
 - **Data minimization:** weather requests with two decimal places; current location only approximate, only after a tap, stored rounded; events, Bluetooth devices and the weather location only for templates with the permission.
 - **No trackers:** no analytics, advertising or crash-reporting libraries; WebView metrics opted out; release build with R8, not debuggable.
@@ -195,4 +196,3 @@ Templates run in an off-screen WebView:
 - **Shared copies in the cache** are not deleted right away, because the receiving app often reads them later, for an email draft, for example.
 - **The Home Assistant token is valid for ten years,** like Home Assistant's own long-lived tokens; "Sign out" deletes it.
 - **Switches, buttons, scripts and automations that open something** (such as a gate relay exposed as `switch` or `button`, or a script that unlocks the front door) are not recognized by the app; they can only be allowed one at a time, with the exact entity in view. The same goes for a gate behind a roller shutter module that reports itself as `shutter`.
-- **Login page data:** whatever Home Assistant stores in the WebView during sign-in is not deleted by the app; the login page belongs to the user's own Home Assistant.

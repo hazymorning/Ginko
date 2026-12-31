@@ -22,6 +22,7 @@ import io.github.hazymorning.ginko.render.AppIcons
 import io.github.hazymorning.ginko.render.SystemColors
 import io.github.hazymorning.ginko.render.TemplatePreviews
 import io.github.hazymorning.ginko.render.WidgetRenderer
+import io.github.hazymorning.ginko.render.forgetBrowsingData
 import io.github.hazymorning.ginko.settings.SettingsStore
 import io.github.hazymorning.ginko.sources.PlaceSearch
 import io.github.hazymorning.ginko.sources.WeatherRepository
@@ -142,7 +143,8 @@ class AppGraph(private val context: Context) {
     val appIcons = AppIcons(context.packageManager, defaultApps)
     val renderer = WidgetRenderer(context, appIcons, homeAssistant.images)
     val templates = TemplateRepository(context)
-    val widgetData = WidgetDataSource(context, settings, WeatherRepository(context, http))
+    val weather = WeatherRepository(context, http)
+    val widgetData = WidgetDataSource(context, settings, weather)
     val placeSearch = PlaceSearch(http)
 
     val templatesPrepared: Deferred<List<String>> =
@@ -195,7 +197,14 @@ class AppGraph(private val context: Context) {
         renderWidgetsUsing(setOf(templateId))
     }
 
+    /** Earlier versions of the app left more behind than this one does. */
+    suspend fun forgetLeftovers() {
+        forgetBrowsingData(context)
+        weather.forgetAllBut(settings.current().place)
+    }
+
     suspend fun homeAssistantConfigured() {
+        previews.clear()
         RenderWorker.enqueue(context, widgetIds = null, force = true)
         scheduler.reconcile()
     }

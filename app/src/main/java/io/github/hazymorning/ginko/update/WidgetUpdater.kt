@@ -139,6 +139,8 @@ class WidgetUpdater(
                 is HaRender.Ready -> answer.document
 
                 HaRender.NotConfigured -> {
+                    // It can show the home that the app was signed in to.
+                    widgets.forgetPicture(widgetId)
                     val tap = settingsTap(widgetId)
                     return showMessage(widgetId, R.string.needs_home_assistant, R.drawable.ic_home, tap)
                 }
