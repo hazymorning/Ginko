@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LiveUpdateService : Service() {
     private val whileScreenOn = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -108,7 +109,9 @@ class LiveUpdateService : Service() {
     private suspend fun update(tick: Boolean) {
         val periodic = graph.scheduler.periodicWidgets()
         homeAssistantTemplates.value =
-            periodic.values.map { it.templateId }.distinct().mapNotNull { homeAssistantTemplate(it) }.toSet()
+            withContext(Dispatchers.Default) {
+                periodic.values.map { it.templateId }.distinct().mapNotNull { homeAssistantTemplate(it) }.toSet()
+            }
         graph.updater.update(periodic.keys, force = false, tick = tick)
     }
 

@@ -609,9 +609,13 @@ class EditorViewModel(
     }
 
     private suspend fun renderPreview(inputs: PreviewInputs) {
-        val features = TemplateFeatures.of(inputs.source)
+        val (features, asked) =
+            withContext(Dispatchers.Default) {
+                val features = TemplateFeatures.of(inputs.source)
+                features to TemplatePermissions.requestedBy(inputs.source, features)
+            }
         themed = features.themed
-        askedBySource = TemplatePermissions.requestedBy(inputs.source)
+        askedBySource = asked
         rendering = true
         try {
             preview = previewOf(inputs, features)
@@ -632,7 +636,7 @@ class EditorViewModel(
         val permissions = TemplatePermissions.forRender(inputs.granted)
         if (TemplatePermissions.lacksDataPermission(features, permissions)) return PreviewState.NeedsPermission
         val data = graph.widgetData.forTemplate(features, permissions)
-        val annotated = SourceElements.annotate(inputs.source)
+        val annotated = withContext(Dispatchers.Default) { SourceElements.annotate(inputs.source) }
         val document =
             when (val ready = graph.homeAssistant.document(annotated.html, features, permissions.homeAssistant)) {
                 is HaRender.Ready -> ready.document

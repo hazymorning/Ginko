@@ -22,7 +22,7 @@ data class TemplateFeatures(
         private const val MIN_REFRESH_SECONDS = 60
         private const val SECONDS_PER_MINUTE = 60.0
         private const val OPTIONAL = "optional"
-        private val metaTag = Regex("""<meta\b[^>]*>""", RegexOption.IGNORE_CASE)
+        private val metaStart = Regex("""<meta\b""", RegexOption.IGNORE_CASE)
 
         private val entityAttribute = attribute("data-entity")
         private val valueAttribute = attribute(WidgetValue.ATTRIBUTE)
@@ -33,8 +33,8 @@ data class TemplateFeatures(
             var refresh: String? = null
             var async = false
             var homeAssistantOptional = false
-            for (tag in metaTag.findAll(source)) {
-                val attributes = SourceElements.attributesOf(tag.value.removeSuffix(">").removeSuffix("/"))
+            for (tag in metaTags(source)) {
+                val attributes = SourceElements.attributesOf(tag.removeSuffix("/"))
                 when (attributes["name"]?.lowercase()) {
                     "widget-refresh" -> refresh = attributes["content"].orEmpty().trim()
                     "widget-async" -> async = true
@@ -57,6 +57,18 @@ data class TemplateFeatures(
                 values = values,
                 unknownValues = unknown.filterNot { it.startsWith("{{") },
             )
+        }
+
+        /** Without their ">". Where there is none any more, the search ends instead of starting over at every tag. */
+        private fun metaTags(source: String): Sequence<String> = sequence {
+            var index = 0
+            while (true) {
+                val start = metaStart.find(source, index)?.range?.first ?: break
+                val end = source.indexOf('>', start)
+                if (end < 0) break
+                yield(source.substring(start, end))
+                index = end + 1
+            }
         }
 
         fun entities(source: String): List<String> = entityAttribute.valuesIn(source).filter(HA_NAME::matches)

@@ -66,6 +66,7 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
             )
         val result = renderer.render(request)
         assertWithMessage(result.toString()).that(result).isInstanceOf(RenderResult.Success::class.java)
+        assertWithMessage("script errors").that(result.messages.filter { "Uncaught" in it.text }).isEmpty()
         return result as RenderResult.Success
     }
 

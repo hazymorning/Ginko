@@ -26,17 +26,14 @@ object TemplatePermissions {
         return (if (port == -1 || port == HTTPS_PORT) host else "$host:$port").takeIf(hostEntry::matches)
     }
 
-    fun requestedBy(source: String): Set<String> {
-        val features = TemplateFeatures.of(source)
-        return buildSet {
-            if (features.homeAssistant || features.homeAssistantImages) add(HOME_ASSISTANT)
-            for ((domain, service, data) in literalCalls(source)) {
-                // Covers and scenes are checked when a tap asks.
-                if (HaActionPolicy.toInspect(data).isNotEmpty()) continue
-                HaActionPolicy.approvalKey(domain, service, data)?.let(::add)
-            }
-            addAll(features.data.mapNotNull(DataKind::permission))
+    fun requestedBy(source: String, features: TemplateFeatures = TemplateFeatures.of(source)): Set<String> = buildSet {
+        if (features.homeAssistant || features.homeAssistantImages) add(HOME_ASSISTANT)
+        for ((domain, service, data) in literalCalls(source)) {
+            // Covers and scenes are checked when a tap asks.
+            if (HaActionPolicy.toInspect(data).isNotEmpty()) continue
+            HaActionPolicy.approvalKey(domain, service, data)?.let(::add)
         }
+        addAll(features.data.mapNotNull(DataKind::permission))
     }
 
     private fun literalCalls(source: String): List<Triple<String, String, JsonObject>> =

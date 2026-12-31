@@ -679,9 +679,10 @@ function renderRooms(m, contactsShown) {
   const button = $('all-lights');
   button.classList.add('pill');
   $('rooms-head').append(button);
-  if (showAssigned(button, m)) return;
-  if (m.lightsOn || m.restore) showLights(button, m, true);
-  else button.replaceWith(make('span', '', T.allOff));
+  showButton(button, m, 'ha:light.turn_off', () => {
+    if (m.lightsOn || m.restore) showLights(button, m, true);
+    else button.replaceWith(make('span', '', T.allOff));
+  });
 }
 
 function renderMedia(m) {
