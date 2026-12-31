@@ -30,11 +30,12 @@ enum class WidgetValue(val key: String, val data: DataKind? = null) {
         fun fillIn(html: String, texts: Map<WidgetValue, String>): String {
             if (texts.isEmpty()) return html
             val result = StringBuilder()
+            val contentEnds by lazy { SourceElements.contentEnds(html) }
             var copied = 0
             for (tag in SourceElements.tags(html)) {
                 if (tag.start < copied || ATTRIBUTE !in tag.text) continue
                 val text = SourceElements.attributesOf(tag.text)[ATTRIBUTE]?.let(::of)?.let(texts::get) ?: continue
-                val end = SourceElements.contentEnd(html, tag) ?: continue
+                val end = contentEnds[tag.start] ?: continue
                 // As many lines as before, so that messages name the line they have in the template.
                 val lines = html.substring(tag.end, end).count { it == '\n' }
                 result.append(html, copied, tag.end).append(SourceElements.escape(text)).append("\n".repeat(lines))

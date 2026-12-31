@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
-import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -141,13 +140,13 @@ internal class RenderSession private constructor(
         return withTimeoutOrNull(timeoutMillis) { reported.await() }
     }
 
-    /** All templates share one origin, but none may read what another one stored. */
+    /**
+     * All templates share one origin, but none may read what another one left. What this does not reach, like cookies,
+     * page-guard.js clears or takes away.
+     */
     private fun forgetPreviousTemplate() {
         WebStorage.getInstance().deleteOrigin(PageRequests.ORIGIN)
-        val cookies = CookieManager.getInstance()
-        for (cookie in cookies.getCookie(PageRequests.DOCUMENT_URL)?.split(';').orEmpty()) {
-            for (path in COOKIE_PATHS) cookies.setCookie(PageRequests.ORIGIN, "$cookie; Max-Age=0; Path=$path; Secure")
-        }
+        webView.clearHistory()
     }
 
     private suspend fun awaitSize() {
@@ -262,7 +261,7 @@ internal class RenderSession private constructor(
     }
 
     private fun addMessage(level: PageMessage.Level, text: String, line: Int = 0) {
-        if (messages.size < MAX_MESSAGES) messages += PageMessage(level, text, line)
+        if (messages.size < MAX_MESSAGES) messages += PageMessage(level, text.take(MAX_MESSAGE_LENGTH), line)
     }
 
     @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
@@ -412,8 +411,8 @@ internal class RenderSession private constructor(
         private const val UNLOAD_TIMEOUT_MILLIS = 1_000L
         private const val PROBE_TIMEOUT_MILLIS = 1_000L
         private const val MILLIS_PER_SECOND = 1_000L
-        private val COOKIE_PATHS = listOf("/", "/widget", "/widget/", "/widget/index.html")
         private const val MAX_MESSAGES = 100
+        private const val MAX_MESSAGE_LENGTH = 10_000
         private const val FULL_TEXT_ZOOM = 100
         private const val KEEP_APP_RUNNING = true
 

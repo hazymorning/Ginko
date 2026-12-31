@@ -123,6 +123,7 @@ class PageDocumentTest {
         val policy = PageRequests.contentSecurityPolicy(RenderPermissions())
         assertThat(policy).contains("default-src 'none'")
         assertThat(policy).contains("connect-src 'self';")
+        assertThat(policy).contains("worker-src 'none'")
         assertThat(policy).contains("form-action 'none'")
         assertThat(policy).doesNotContain("https://")
         assertThat(policy).contains("require-trusted-types-for 'script'; trusted-types default")

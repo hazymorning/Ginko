@@ -101,6 +101,8 @@ internal class PageRequests(
                 "font-src 'self' data:$hosts",
                 "media-src 'self' data: blob:$hosts",
                 "connect-src 'self'$hosts$sockets",
+                // [intercept] never sees what a service worker loads, not even its own script.
+                "worker-src 'none'",
                 "form-action 'none'",
                 "base-uri 'none'",
                 // HTML that scripts insert must pass page-guard.js.

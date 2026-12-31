@@ -15,7 +15,10 @@ class SystemEventReceiver : BroadcastReceiver() {
             -> {
                 RenderWorker.enqueue(context, widgetIds = null, force = true)
                 val graph = context.graph
-                launchAsync(graph.scope) { graph.scheduler.reconcile() }
+                launchAsync(graph.scope) {
+                    graph.scheduler.reconcile()
+                    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) graph.forgetLeftovers()
+                }
             }
 
             Intent.ACTION_TIME_CHANGED,

@@ -23,6 +23,7 @@ import io.github.hazymorning.ginko.ha.HaHttp
 import io.github.hazymorning.ginko.ha.HaLoginPage
 import io.github.hazymorning.ginko.ha.HaResult
 import io.github.hazymorning.ginko.ha.TokenCipher
+import io.github.hazymorning.ginko.render.forgetBrowsingData
 import io.github.hazymorning.ginko.settings.Settings
 import io.github.hazymorning.ginko.sources.Place
 import io.github.hazymorning.ginko.sources.PlaceSearch
@@ -149,6 +150,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         graph.scope.launch {
             graph.settings.setPlace(place)
             RenderWorker.enqueue(application, widgetIds = null, force = false)
+            graph.weather.forgetAllBut(place)
         }
     }
 
@@ -221,6 +223,7 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
         graph.scope.launch {
             status = HomeAssistantStatus.Working
             val revoked = graph.homeAssistant.signOut()
+            forgetBrowsingData(application)
             token.clearText()
             insecure = false
             tokenEntry = false

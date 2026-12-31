@@ -65,14 +65,20 @@ object SourceElements {
         .toList()
 
     /** Where the content of the element that starts with [tag] ends, null if nothing closes it. */
-    fun contentEnd(source: String, tag: Tag): Int? {
-        var depth = 1
-        for (part in parts(source, from = tag.end)) {
-            if (part.name != tag.name) continue
-            depth += if (part.kind == PartKind.START) 1 else -1
-            if (depth == 0) return part.start
+    fun contentEnd(source: String, tag: Tag): Int? = contentEnds(source, from = tag.start)[tag.start]
+
+    /** Where the content of each element behind [from] ends, by the start of its tag, found in one pass. */
+    fun contentEnds(source: String, from: Int = 0): Map<Int, Int> {
+        val open = mutableMapOf<String, MutableList<Int>>()
+        val ends = mutableMapOf<Int, Int>()
+        for (part in parts(source, from)) {
+            when (part.kind) {
+                PartKind.START -> open.getOrPut(part.name, ::mutableListOf) += part.start
+                PartKind.END -> open[part.name]?.removeLastOrNull()?.let { ends[it] = part.start }
+                PartKind.SKIPPED -> Unit
+            }
         }
-        return null
+        return ends
     }
 
     /** Where the page's own content is: behind the head and before the closing tags. */

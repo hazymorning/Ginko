@@ -1,5 +1,5 @@
 // Blocks network access past interception and CSP; mirrors PageGuard, plus XML (prefixed names, DTD subsets),
-// which only script-inserted markup can reach.
+// which only script-inserted markup can reach. Also takes away what one template could leave for the next.
 // Templates share this realm and may change any built-in later, so the checks rely only on what is captured
 // here, and convert each argument once, handing exactly that value to the native function.
 (() => {
@@ -277,15 +277,38 @@
     },
   );
 
-  // A sanitizer configuration can keep link hints, and sanitizer input bypasses the policy.
+  // Methods that sanitize, like setHTML, bypass the policy, and their configuration can keep link hints.
   const sanitized = (value, index) => (index === 0 ? markup(value) : value);
-  if (Element.prototype.setHTML) guardMethod(Element.prototype, 'setHTML', sanitized, never);
-  if (ShadowRoot.prototype.setHTML) guardMethod(ShadowRoot.prototype, 'setHTML', sanitized, never);
-  if (Document.parseHTML) guardMethod(Document, 'parseHTML', sanitized, never);
+  const readsOrHasPolicy = (name) => name === 'getHTML' || name === 'insertAdjacentHTML';
+  const nodeTypes = [Node, Document, DocumentType, DocumentFragment, ShadowRoot, Element, CharacterData];
+  for (const target of nodeTypes.flatMap((type) => [type, type.prototype])) {
+    for (const name of Object.getOwnPropertyNames(target)) {
+      if (name.startsWith('stream')) {
+        // Takes HTML in pieces that nobody can judge.
+        delete target[name];
+      } else if (name.endsWith('HTML') && !readsOrHasPolicy(name) && getOwnPropertyDescriptor(target, name).value) {
+        guardMethod(target, name, sanitized, never);
+      }
+    }
+  }
 
   // These bypass the policy or feed it fragments it cannot judge.
   guardMethod(Document.prototype, 'write', asIs, always);
   guardMethod(Document.prototype, 'writeln', asIs, always);
   guardMethod(Document.prototype, 'execCommand', texts(1), (document, args) => args.length > 0 && toLowerCase(args[0]) === 'inserthtml');
   delete window.XSLTProcessor;
+  guardSetter(XMLHttpRequest.prototype, 'responseType', text, (request, value) => value === 'document');
+  lock(XMLHttpRequest.prototype, 'responseXML', { get: () => null, enumerable: true });
+
+  // Of what a page stores, the app can delete only databases and files before the next template.
+  window.name = '';
+  try {
+    sessionStorage.clear();
+  } catch {
+    // Without storage, there is nothing to clear.
+  }
+  lock(Document.prototype, 'cookie', { get: () => '', set() {}, enumerable: true });
+  delete window.cookieStore;
+  delete window.caches;
+  delete Navigator.prototype.storageBuckets;
 })();

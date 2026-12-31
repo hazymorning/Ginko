@@ -37,6 +37,18 @@ class TemplateFeaturesTest {
     }
 
     @Test
+    fun `a meta tag ends at the first closing bracket and counts only with one`() {
+        assertThat(TemplateFeatures.of("<meta <meta name=widget-async>").async).isTrue()
+        assertThat(TemplateFeatures.of("<metadata name=widget-async>").async).isFalse()
+        assertThat(TemplateFeatures.of("<meta name=widget-async").async).isFalse()
+    }
+
+    @Test(timeout = 10_000)
+    fun `meta tags without an end hold nothing up`() {
+        assertThat(TemplateFeatures.of("<meta ".repeat(200_000)).async).isFalse()
+    }
+
+    @Test
     fun `without meta tags nothing is periodic`() {
         val features = TemplateFeatures.of("<meta charset=\"utf-8\"><p>static</p>")
         assertThat(features.refreshMinutes).isNull()

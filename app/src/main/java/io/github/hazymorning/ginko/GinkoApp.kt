@@ -10,6 +10,8 @@ import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.webkit.ProcessGlobalConfig
+import androidx.webkit.WebViewFeature
 import io.github.hazymorning.ginko.appupdate.ApkInstaller
 import io.github.hazymorning.ginko.appupdate.UpdateController
 import io.github.hazymorning.ginko.ha.HaDiscovery
@@ -20,6 +22,7 @@ import io.github.hazymorning.ginko.render.AppIcons
 import io.github.hazymorning.ginko.render.SystemColors
 import io.github.hazymorning.ginko.render.TemplatePreviews
 import io.github.hazymorning.ginko.render.WidgetRenderer
+import io.github.hazymorning.ginko.render.forgetBrowsingData
 import io.github.hazymorning.ginko.settings.SettingsStore
 import io.github.hazymorning.ginko.sources.PlaceSearch
 import io.github.hazymorning.ginko.sources.WeatherRepository
@@ -53,6 +56,7 @@ open class GinkoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        keepHostsFromSettingCookies()
         graph = AppGraph(this)
         PendingWorkKeeper.scheduleBeforeAnyOtherWork(this)
         graph.scope.launch {
@@ -70,6 +74,13 @@ open class GinkoApp : Application() {
                 override fun onStop(owner: LifecycleOwner) = setInFront(false)
             },
         )
+    }
+
+    /** Partitioned cookies are the one kind that hosts allowed for a template could set, and they would stay. */
+    private fun keepHostsFromSettingCookies() {
+        val feature = WebViewFeature.STARTUP_FEATURE_CONFIGURE_PARTITIONED_COOKIES
+        if (!WebViewFeature.isStartupFeatureSupported(this, feature)) return
+        ProcessGlobalConfig.apply(ProcessGlobalConfig().setPartitionedCookiesEnabled(this, false))
     }
 
     private fun setInFront(front: Boolean) {
@@ -132,7 +143,8 @@ class AppGraph(private val context: Context) {
     val appIcons = AppIcons(context.packageManager, defaultApps)
     val renderer = WidgetRenderer(context, appIcons, homeAssistant.images)
     val templates = TemplateRepository(context)
-    val widgetData = WidgetDataSource(context, settings, WeatherRepository(context, http))
+    val weather = WeatherRepository(context, http)
+    val widgetData = WidgetDataSource(context, settings, weather)
     val placeSearch = PlaceSearch(http)
 
     val templatesPrepared: Deferred<List<String>> =
@@ -185,7 +197,14 @@ class AppGraph(private val context: Context) {
         renderWidgetsUsing(setOf(templateId))
     }
 
+    /** Earlier versions of the app left more behind than this one does. */
+    suspend fun forgetLeftovers() {
+        forgetBrowsingData(context)
+        weather.forgetAllBut(settings.current().place)
+    }
+
     suspend fun homeAssistantConfigured() {
+        previews.clear()
         RenderWorker.enqueue(context, widgetIds = null, force = true)
         scheduler.reconcile()
     }

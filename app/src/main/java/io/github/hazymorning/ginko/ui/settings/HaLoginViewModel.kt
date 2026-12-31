@@ -15,6 +15,7 @@ import io.github.hazymorning.ginko.ha.HaErrorText
 import io.github.hazymorning.ginko.ha.HaHttp
 import io.github.hazymorning.ginko.ha.HaLoginPage
 import io.github.hazymorning.ginko.ha.HaResult
+import io.github.hazymorning.ginko.render.forgetBrowsingData
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -100,6 +101,8 @@ class HaLoginViewModel(private val application: Application, url: String) : View
                 }
         }
     }
+
+    override fun onCleared() = forgetBrowsingData(application)
 
     /** Home Assistant requires unique token names. */
     private fun clientName(): String {

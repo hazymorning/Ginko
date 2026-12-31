@@ -18,7 +18,7 @@ class SnapshotStore(context: Context) {
 
     suspend fun save(widgetId: Int, frames: List<WidgetFrame>) = withContext(Dispatchers.IO) {
         val target = directory(widgetId)
-        val staging = File(root, "$widgetId.staging").apply { deleteRecursively() }
+        val staging = stagingDirectory(widgetId).apply { deleteRecursively() }
         staging.mkdirs()
         val stored =
             frames.mapIndexed { index, frame ->
@@ -57,10 +57,16 @@ class SnapshotStore(context: Context) {
     }
 
     suspend fun delete(widgetIds: Collection<Int>) = withContext(Dispatchers.IO) {
-        widgetIds.forEach { directory(it).deleteRecursively() }
+        for (widgetId in widgetIds) {
+            directory(widgetId).deleteRecursively()
+            // Where saving stopped halfway, on a full disk for example.
+            stagingDirectory(widgetId).deleteRecursively()
+        }
     }
 
     private fun directory(widgetId: Int) = File(root, widgetId.toString())
+
+    private fun stagingDirectory(widgetId: Int) = File(root, "$widgetId.staging")
 
     private fun lightImage(directory: File, frame: Int) = File(directory, "$frame-light.png")
 

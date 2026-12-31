@@ -25,6 +25,19 @@ class WidgetValueTest {
     }
 
     @Test
+    fun `an element without an end does not take that of the next one`() {
+        val open = """<b data-widget-value="time">a """
+        assertThat(WidgetValue.fillIn("$open${open}b</b>", texts))
+            .isEqualTo("""$open<b data-widget-value="time">14:05</b>""")
+    }
+
+    @Test(timeout = 10_000)
+    fun `elements without an end hold nothing up`() {
+        val page = """<b data-widget-value="time">""".repeat(40_000)
+        assertThat(WidgetValue.fillIn(page, texts)).isEqualTo(page)
+    }
+
+    @Test
     fun `leaves alone what has no text`() {
         for (page in listOf(
             """<b data-widget-value="weather">Unknown</b>""",

@@ -15,6 +15,8 @@ import io.github.hazymorning.ginko.template.TemplateRepository
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface TemplatePreview {
     data class Image(val bitmap: Bitmap, val sample: Boolean = false) : TemplatePreview
@@ -42,6 +44,8 @@ class TemplatePreviews(
                 (value as? TemplatePreview.Image)?.bitmap?.allocationByteCount ?: 1
         }
 
+    fun clear() = cache.evictAll()
+
     /** A picture of the template as it is, or as it was with [earlier] code. */
     suspend fun preview(
         templateId: String,
@@ -49,7 +53,7 @@ class TemplatePreviews(
         dark: Boolean,
         earlier: String? = null,
     ): TemplatePreview? = try {
-        render(templateId, earlier, size, dark)
+        withContext(Dispatchers.Default) { render(templateId, earlier, size, dark) }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (unexpected: RuntimeException) {

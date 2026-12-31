@@ -70,6 +70,31 @@ class HaImagesTest {
     }
 
     @Test
+    fun `no image outlasts the connection it came through, not even one still on its way`() {
+        val onItsWay = fetch(timeoutMillis = 200)
+        images.clear()
+        answer.countDown()
+        image = "next"
+        val next = fetch(timeoutMillis = 5_000)
+        assertThat(onItsWay).isInstanceOf(HaImage.Unavailable::class.java)
+        assertThat((next as HaImage.Image).bytes.decodeToString()).isEqualTo("next")
+        assertThat(server.requestCount).isEqualTo(2)
+
+        images.clear()
+        image = "last"
+        assertThat((fetch(timeoutMillis = 5_000) as HaImage.Image).bytes.decodeToString()).isEqualTo("last")
+    }
+
+    @Test
+    fun `an image that is far too large is not read to its end`() {
+        answer.countDown()
+        image = "x".repeat(HaImages.MAX_IMAGE_BYTES)
+        assertThat(fetch(timeoutMillis = 10_000)).isInstanceOf(HaImage.Image::class.java)
+        image += "x"
+        assertThat(fetch(timeoutMillis = 10_000)).isEqualTo(HaImage.Unavailable(413, "Image too large"))
+    }
+
+    @Test
     fun `a widget's sizes and themes share their images, also when there are many large ones`() {
         answer.countDown()
         image = "x".repeat(2 * 1024 * 1024)
