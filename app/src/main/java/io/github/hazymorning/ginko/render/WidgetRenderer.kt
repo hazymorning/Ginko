@@ -118,8 +118,15 @@ class WidgetRenderer(
         val kept = idle.remove(key)
         if (kept != null && kept.healthy) return RenderSession.Opening.Opened(kept)
         kept?.release()
-        return RenderSession.open(context, key.widthPx, key.heightPx, key.dark, appIcons, homeAssistantImages)
+        val opening = open(key)
+        if (opening !is RenderSession.Opening.Opened || opening.session.healthy) return opening
+        // Between two sessions nothing holds the shared renderer, and Android may end it while the next one opens.
+        opening.session.release()
+        return open(key)
     }
+
+    private suspend fun open(key: SessionKey) =
+        RenderSession.open(context, key.widthPx, key.heightPx, key.dark, appIcons, homeAssistantImages)
 
     private suspend fun putBack(key: SessionKey, session: RenderSession, reusable: Boolean) {
         if (keepIdle && reusable && session.healthy && session.idle()) {

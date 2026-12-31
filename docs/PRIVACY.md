@@ -59,7 +59,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 
 ### Templates with internet access
 
-- If you allow a template a host, its WebView loads whatever the template requests from that host over https and wss, and the template can send whatever it sees to that host. Without the permission, the app blocks such connections (see [Template sandbox](#template-sandbox)).
+- If you allow a template a host, its WebView loads whatever the template requests from that host over https and wss, and the template can send whatever it sees to that host. The host can set no cookies: the WebView refuses those of other sites, and the app turns off partitioned ones. Without the permission, the app blocks such connections (see [Template sandbox](#template-sandbox)).
 - In its Data safety section, Google Play also counts data that a WebView controlled by the app sends from the device as collected by the app (support.google.com/googleplay/android-developer/answer/10787469). In Ginko, the widgets' WebViews reach only their own origin, whose requests the app answers itself, Home Assistant through the app (with permission), and the hosts allowed for the respective template. The sign-in WebView shows only pages of the configured Home Assistant. The app is currently not distributed through Google Play.
 
 ### Import and sharing
@@ -137,7 +137,7 @@ The other 12 components are not exported, among them `ActionReceiver`, `UpdateRe
 
 ## Tap actions
 
-- All PendingIntents of tap areas are immutable (`FLAG_IMMUTABLE`) and unique per widget and area. Only the callback of "Add to home screen" is mutable, because the launcher fills in the new widget's ID; it goes explicitly to the non-exported `ActionReceiver`, which only binds widgets of this app that do not have a template yet.
+- All PendingIntents of tap areas are immutable (`FLAG_IMMUTABLE`) and unique per widget and area. Two callbacks are mutable, because the answer is filled in from outside, and both go explicitly to receivers that are not exported: for "Add to home screen", the launcher adds the new widget's ID, and `ActionReceiver` only binds widgets of this app that do not have a template yet; for an update, Android adds the result of the installation for `UpdateResultReceiver`.
 - `url:` and `intent` only start activities of other apps; if they lead to Ginko itself, the tap only shows a hint.
 - The built-in templates open no web pages. A tap on the Weather widget, or on the weather tile of the Tiles widget, refreshes it, or opens the location setting while no location is set, unless you choose another action in the editor.
 - The app turns `ginko://` links into explicit intents; no intent filter declares the scheme.
@@ -153,19 +153,20 @@ Templates run in an off-screen WebView:
 - Navigation (links, forms, `location`) is blocked. Mixed content is never allowed (the default).
 - The app does not enable WebView debugging (no call to `setWebContentsDebuggingEnabled`); the release APK is not debuggable.
 - Content Security Policy, as a header of the page and as a meta tag:
-  `default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types default`.
+  `default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types default`.
   Each allowed host is added as `https://<host>` to the source lists and as `wss://<host>` to `connect-src`.
 - Request filter in `shouldInterceptRequest`: the app answers requests to other hosts with 403 unless the host is allowed, `/ha/` only with the Home Assistant permission, and unknown paths of the page's own origin with 404. The app answers requests to its own origin `https://appassets.androidplatform.net` itself; none of them go to the network.
 - `/app-icon/` serves icons only for apps the template names, as an `app:` action or an `/app-icon/` address; for any other app it answers 404, as for an app that is missing. That way a template cannot probe which apps are installed.
 - A document-start script (`page-guard.js`) removes `RTCPeerConnection`, `webkitRTCPeerConnection` and `RTCDataChannel`. A WebView that does not support such scripts renders no templates.
-- Resource hints (`preconnect`, `dns-prefetch`, `prerender`) and speculation rules look up names, open connections or load pages without the policy or the request filter seeing them; a template could write data into such names. The app removes them from the markup (`PageGuard`) and from everything scripts insert: every HTML string passes through the only allowed Trusted Types policy, and the DOM functions that set `rel` or `type` are guarded. There are no frames, objects or embeds, because their new window would bring unguarded functions (`<iframe>` becomes `<xmp>`); `document.write` has no effect. In Chromium, whose Blink engine the WebView also uses, 39 of 43 tested techniques triggered a hint without this protection, and none with it.
+- Resource hints (`preconnect`, `dns-prefetch`, `prerender`) and speculation rules look up names, open connections or load pages without the policy or the request filter seeing them; a template could write data into such names. The app removes them from the markup (`PageGuard`) and from everything scripts insert: every HTML string passes through the only allowed Trusted Types policy, also in methods that would sanitize it instead (such as `setHTML`), and the DOM functions that set `rel` or `type` are guarded. Methods that take HTML in pieces (such as `streamHTML`) are removed, and `XMLHttpRequest` returns no documents. There are no frames, objects or embeds, because their new window would bring unguarded functions (`<iframe>` becomes `<xmp>`); `document.write` has no effect. In Chromium 159, whose Blink engine the WebView also uses, 104 of 108 tested techniques triggered a hint without this protection, and none with it, just as in 15 other versions from 113 to 162.
 - Headers `X-DNS-Prefetch-Control: off`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`.
-- Before every render, the app deletes stored data and cookies of the page's origin.
+- All templates share the page's origin, but none finds what another one left there: before every render, the app deletes the origin's databases and files and the WebView's history, and `page-guard.js` clears `window.name` and `sessionStorage`. Templates have no `localStorage`, cookies, Cache Storage, storage buckets or workers.
 - Permissions per template: Home Assistant, location and weather, events, Bluetooth devices, individual internet hosts, individual Home Assistant actions. The built-in templates get their permissions when they are installed. "Reload" from the URL keeps only Home Assistant.
 
 ### What remains possible
 
 - With an allowed host, a template can send everything it sees: its source, the `widget.*` data it has been allowed, and what every template gets without a permission: time, language, battery level and charging, next alarm, free storage, kind of connection, ringer mode, widget size, dark mode, and whether an app it names is installed (`/app-icon/` answers 404 for missing ones).
+- An allowed host can recognize the device without cookies, by its IP address or by a file it leaves in the WebView's cache.
 - A tap can open any other app and send it any intent with extras.
 - Templates use the system WebView; WebView vulnerabilities are fixed by updates of the WebView, not of the app. A new way around the request filter that a future WebView version opens is only closed by an app update.
 

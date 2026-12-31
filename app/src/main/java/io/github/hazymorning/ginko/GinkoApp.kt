@@ -10,6 +10,8 @@ import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.webkit.ProcessGlobalConfig
+import androidx.webkit.WebViewFeature
 import io.github.hazymorning.ginko.appupdate.ApkInstaller
 import io.github.hazymorning.ginko.appupdate.UpdateController
 import io.github.hazymorning.ginko.ha.HaDiscovery
@@ -53,6 +55,7 @@ open class GinkoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        keepHostsFromSettingCookies()
         graph = AppGraph(this)
         PendingWorkKeeper.scheduleBeforeAnyOtherWork(this)
         graph.scope.launch {
@@ -70,6 +73,13 @@ open class GinkoApp : Application() {
                 override fun onStop(owner: LifecycleOwner) = setInFront(false)
             },
         )
+    }
+
+    /** Partitioned cookies are the one kind that hosts allowed for a template could set, and they would stay. */
+    private fun keepHostsFromSettingCookies() {
+        val feature = WebViewFeature.STARTUP_FEATURE_CONFIGURE_PARTITIONED_COOKIES
+        if (!WebViewFeature.isStartupFeatureSupported(this, feature)) return
+        ProcessGlobalConfig.apply(ProcessGlobalConfig().setPartitionedCookiesEnabled(this, false))
     }
 
     private fun setInFront(front: Boolean) {

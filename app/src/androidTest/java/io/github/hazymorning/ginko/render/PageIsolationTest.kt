@@ -18,12 +18,27 @@ class PageIsolationTest {
     private val renderer = ApplicationProvider.getApplicationContext<Context>().graph.renderer
 
     @Test
-    fun aTemplateFindsNoCookieOfAnotherOne(): Unit = runBlocking {
-        val setsCookies =
-            "document.cookie = 'named=1'; document.cookie = 'nameless'; " +
-                "return ['named=1', 'nameless'].every((it) => document.cookie.includes(it));"
-        assertThat(holds(setsCookies)).isTrue()
-        assertThat(holds("return document.cookie === '';")).isTrue()
+    fun aTemplateFindsNothingThatTheLastOneLeftInItsWebView(): Unit = runBlocking {
+        val leavesTraces =
+            "window.name = 'left'; history.replaceState('left', ''); document.cookie = 'left=1'; " +
+                "if (window.sessionStorage) sessionStorage.left = 'left'; " +
+                "return window.name === 'left' && history.state === 'left';"
+        val findsNone =
+            "return window.name === '' && history.state === null && document.cookie === '' && " +
+                "!(window.sessionStorage && sessionStorage.left);"
+        renderer.setScreensVisible(true)
+        try {
+            assertThat(holds(leavesTraces)).isTrue()
+            assertThat(holds(findsNone)).isTrue()
+            assertThat(renderer.log.entries().last().reused).isTrue()
+        } finally {
+            renderer.setScreensVisible(false)
+        }
+    }
+
+    @Test
+    fun templatesHaveNoStorageThatTheAppCannotClear(): Unit = runBlocking {
+        assertThat(holds("return !window.caches && !window.cookieStore && !navigator.storageBuckets;")).isTrue()
     }
 
     @Test
@@ -37,6 +52,15 @@ class PageIsolationTest {
             "const link = document.createElement('link'); link.rel = 'preconnect'; " +
                 "link.setAttribute('rel', 'dns-prefetch'); link.relList.add('prerender'); return link.rel === '';",
             "return !(document.createElement('iframe') instanceof HTMLIFrameElement);",
+            // Older WebViews lack some of these methods or refuse the options, which insert nothing then.
+            "const box = document.createElement('div'); " +
+                "for (const name of ['setHTML', 'setHTMLUnsafe', 'appendHTMLUnsafe']) " +
+                "for (const options of [[], [{ sanitizer: {} }]]) " +
+                "try { box[name]('$hintAndFrameInScriptText', ...options); } catch {} " +
+                "return (!box.setHTMLUnsafe || box.children.length > 1) && " +
+                "!box.querySelector('link, iframe') && !box.streamHTMLUnsafe;",
+            "const request = new XMLHttpRequest(); request.open('GET', '/'); request.responseType = 'document'; " +
+                "return request.responseType === '' && request.responseXML === null;",
             "try { trustedTypes.createPolicy('default', {}); return false; } catch { return true; }",
         ).forEach { assertWithMessage(it).that(holds(it)).isTrue() }
     }
@@ -53,6 +77,13 @@ class PageIsolationTest {
         assertThat(holds(everyPartIsFrozen)).isTrue()
     }
 
+    @Test
+    fun aTemplateThatHangsDoesNotDisturbTheNextOne(): Unit = runBlocking {
+        val hung = render("while (true);")
+        assertThat((hung as RenderResult.Failure).error).isInstanceOf(RenderError.Timeout::class.java)
+        assertThat(holds("return true;")).isTrue()
+    }
+
     private suspend fun holds(check: String): Boolean {
         val bitmap =
             renderScript(
@@ -63,9 +94,13 @@ class PageIsolationTest {
         return Color.green(color) > Color.red(color)
     }
 
-    private suspend fun renderScript(script: String): RenderResult.Success {
+    private suspend fun render(script: String): RenderResult {
         val html = "<!DOCTYPE html><body><script>$script</script></body>"
-        val result = renderer.render(RenderRequest(HaDocument(html), SIZE, dark = false, async = false))
+        return renderer.render(RenderRequest(HaDocument(html), SIZE, dark = false, async = false))
+    }
+
+    private suspend fun renderScript(script: String): RenderResult.Success {
+        val result = render(script)
         assertWithMessage(result.toString()).that(result).isInstanceOf(RenderResult.Success::class.java)
         return result as RenderResult.Success
     }
