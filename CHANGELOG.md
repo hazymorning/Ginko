@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.6.0] - 2027-01-02
+
+### New
+
+- **A new design** for Weather, Next up, Smart Home and Tiles, for every size from 1 × 1. Templates you have edited stay as they are.
+- **Weather** says what is coming, like "Rain from 3 PM".
+- **Next up** lists the next days and opens the route to an event or its video call.
+- **Smart Home** has a key for the lights in each room, also in small sizes, and one that turns them all off.
+- **Tiles** show the date and your next alarm.
+- **Values from other apps**, like Tasker or MacroDroid, in your widgets. You turn this on in Settings.
+
+### Better
+
+- **Times** in the built-in widgets follow your phone, with 24 hours or with AM and PM.
+- **Signing out of Home Assistant** also deletes the stored images of its widgets.
+
+### Fixed
+
+- **Smart Home** shows rooms and music again in large sizes.
+- **Widgets** no longer show an error when Android ends their renderer between two updates.
+- **Templates** can no longer leave data for each other or contact a host without your permission.
+
 ## [0.5.0] - 2026-12-27
 
 ### New

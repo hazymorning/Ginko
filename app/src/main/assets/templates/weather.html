@@ -4,25 +4,44 @@
 <meta charset="utf-8">
 <style>
 :root {
-  --panel: var(--sys-surface-container-low);
-  --edge: color-mix(in srgb, #000 6%, transparent);
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
+  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --ink-faint: color-mix(in srgb, var(--sys-on-surface-variant) 64%, transparent);
-  --hairline: color-mix(in srgb, var(--sys-on-surface) 10%, transparent);
-  --accent: var(--sys-primary);
+  --accent: color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant));
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
-  --label-small: 11px;
-  --label: 12px;
-  --body: 14px;
   --title: 16px;
+  --body: 14px;
+  --label: 12px;
+  --label-small: 11px;
 }
-[data-w="1"] { --pad: 8px; }
+body {
+  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
+  --accent-ink: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --sun: var(--accent);
+  --moon: var(--accent);
+  --cloud: var(--sys-outline);
+  --cloud-low: var(--sys-on-surface-variant);
+  --cloud-behind: var(--sys-outline-variant);
+  --mist: var(--sys-outline);
+  --rain: color-mix(in srgb, #4a7c9f 82%, var(--sys-on-surface-variant));
+  --snow: var(--rain);
+}
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: var(--sys-surface-container);
-    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
+    --accent: color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant));
+  }
+  body {
+    --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7));
+    --sun: color-mix(in srgb, #f0ae57 84%, var(--sys-on-surface));
+    --moon: color-mix(in srgb, #f0ae57 34%, var(--sys-on-surface));
+    --cloud: var(--sys-on-surface);
+    --cloud-behind: var(--sys-outline);
+    --rain: #a9cbe2;
+    --snow: var(--sys-on-surface);
   }
 }
 html, body { margin: 0; height: 100%; }
@@ -30,617 +49,561 @@ body {
   font-family: "Google Sans Flex", system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
 }
-.panel {
-  position: fixed;
-  inset: 0;
+main { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 var(--beside, 0px) var(--below, 0px) 0; }
+[data-cards="1"] main, [data-cards="2"] section {
   border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  background: linear-gradient(var(--panel), var(--panel-low));
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
   overflow: hidden;
 }
-.content {
-  position: absolute;
-  inset: 0;
-  padding: var(--pad);
-  box-sizing: border-box;
+section { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+section:empty { display: none; }
+[data-cards="1"] #days { flex: none; }
+/* What the editor inserts: in a row below the rest, or beside it where there is little height. */
+.added {
+  position: absolute; inset: auto 0 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  max-height: 60%; padding: 0 var(--pad) 14px; font-size: var(--body); font-weight: 550; line-height: 1.25;
+  overflow-wrap: break-word; hyphens: auto;
 }
-.hero {
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+.added.aside {
+  inset: 0 0 0 auto; display: grid; grid: repeat(auto-fit, minmax(44px, auto)) / auto-flow auto; align-content: center; justify-items: center;
+  max-width: max(60%, 100% - 110px); max-height: none; padding: 0 var(--pad) 0 0;
+}
+.added > * { max-width: 100%; }
+.added img { display: block; max-width: 80vw; max-height: min(44px, 70vh); object-fit: contain; }
+@media (max-width: 109px) {
+  .added { justify-content: center; max-height: 70%; padding: 0 6px 6px; font-size: var(--label); line-height: 13px; text-align: center; }
+  .added img { max-height: min(44px, 36vh); }
+}
+svg { display: block; flex: none; }
+svg, symbol { overflow: visible; }
+
+.head { flex: none; display: flex; gap: 16px; padding: var(--pad) var(--pad) 0; }
+.degrees {
+  flex: none; margin-inline: -0.04em 0.04em; font-size: 52px; line-height: 40px; font-stretch: 92%; letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
-</style>
-<style>
-  .content { display: flex; flex-direction: column; gap: 12px; }
-  .now { display: flex; align-items: center; gap: 10px; }
-  .now:last-child { margin-block: auto; }
-  .now .icon { font-size: 34px; color: var(--accent); }
-  .temp { font-size: 50px; white-space: nowrap; }
-  .temp span { display: block; width: max-content; text-box: trim-both cap alphabetic; }
-  .summary { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .summary div { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; line-height: 1.15; }
-  .condition { font-size: var(--body); font-weight: 600; }
-  .range { font-size: var(--body); font-weight: 500; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
-  .range b { font-weight: 600; color: var(--ink-soft); }
-  .place { font-size: var(--label); font-weight: 500; color: var(--ink-faint); display: none; }
-  .stale { color: var(--sys-error); }
-  .chart { flex: 1 1 auto; min-height: 0; position: relative; }
-  .chart svg { position: absolute; inset: 0; overflow: visible; }
-  .chart text { font-family: inherit; font-size: var(--label-small); font-weight: 500; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
-  .chart .extreme { font-size: var(--label); font-weight: 600; fill: var(--ink-soft); }
-  .chart .rain { font-size: var(--label-small); font-weight: 600; fill: var(--sys-tertiary); }
-  .chart .sun { font-size: var(--label-small); font-weight: 600; fill: var(--ink-soft); }
-  .week { display: grid; grid-template-columns: repeat(7, 1fr); }
-  .day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .day-name { font-size: var(--label); font-weight: 500; color: var(--ink-soft); line-height: 1; }
-  .day .icon { font-size: 24px; color: var(--ink-soft); }
-  .day-temps { display: flex; flex-direction: column; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; line-height: 1; }
-  .day-temps b, .day-range b { font-size: var(--body); font-weight: 600; color: var(--ink); }
-  .day-temps span, .day-range span { font-size: var(--body); font-weight: 500; color: var(--ink-faint); }
-  .day-range { display: flex; flex-direction: column; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; line-height: 1; }
-  .day-range b, .day-range span { text-box: trim-both cap alphabetic; }
-  .track { position: relative; width: 6px; height: 40px; border-radius: 3px; background: var(--hairline); }
-  .track i { position: absolute; left: 0; right: 0; border-radius: 3px; background: var(--accent); }
-  .empty {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; padding: 16px; box-sizing: border-box; text-align: center; line-height: 1.3;
-  }
-  .empty .icon { font-size: 32px; color: var(--accent); }
-  .empty strong { font-size: var(--title); font-weight: 600; display: block; }
-  .empty span { font-size: var(--body); font-weight: 500; color: var(--ink-soft); overflow-wrap: anywhere; }
-  [data-h="1"] .empty { flex-direction: row; gap: 12px; text-align: left; padding: 10px 16px; line-height: 1.15; }
-  [data-w="1"] .empty { flex-direction: column; gap: 4px; padding: 8px; text-align: center; }
-  [data-h="1"] .empty span { display: block; }
-  [data-w="1"] .empty span, [data-h="1"][data-w="2"] .empty span { display: none; }
-  [data-w="1"] .empty strong { font-size: var(--label); }
-  [data-w="1"] .empty .icon, [data-h="1"] .empty .icon { font-size: 24px; }
+.degrees.small { font-size: 45px; }
+.words { flex: 1 1 0; min-width: 0; }
+.title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
+.more { font-size: var(--body); line-height: calc(var(--body) + 7px); color: var(--ink-soft); }
+.title, .more, .topic { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title.two-lines {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-stretch: 90%;
+}
+.more.old { font-weight: 600; color: var(--accent-ink); }
+[data-slim] .head { gap: 10px; }
 
-  .rain { font-size: var(--label); font-weight: 600; color: var(--sys-tertiary); }
-  .days { display: flex; flex-direction: column; gap: 8px; }
-  .days div { display: grid; grid-template-columns: 1fr; grid-auto-flow: column; align-items: center; gap: 8px; font-size: var(--label); font-variant-numeric: tabular-nums; }
-  .days small { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
-  .days .icon { font-size: 20px; color: var(--ink-soft); }
-  .days b { font-weight: 600; min-width: 4.2em; text-align: right; }
-  .days b span { font-weight: 500; color: var(--ink-faint); }
-  [data-layout="narrow"] .days { border-top: 1px solid var(--hairline); padding-top: 10px; }
+#chart { flex: 1 1 0; min-height: 0; width: 100%; }
+svg text { font-size: var(--label-small); font-weight: 500; fill: var(--ink-soft); }
+svg .mark { font-weight: 650; fill: var(--ink); }
+svg .line { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+svg .dot { fill: var(--accent); }
+svg .wet { fill: var(--rain); opacity: 0.88; }
 
-  [data-layout="tiny"] { flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
-  [data-layout="tiny"] .now { flex-direction: column; gap: 4px; }
-  [data-layout="tiny"] .now .icon { font-size: 20px; }
-  [data-layout="tiny"] .summary { margin: 0; display: none; }
-  [data-layout="pill"] { flex-direction: row; align-items: center; }
-  [data-layout="pill"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
-  [data-layout="pill"] .now .icon { font-size: 24px; }
-  [data-layout="pill"] .summary { gap: 4px; }
-  [data-layout="pill"] .condition { display: none; }
-  [data-layout="pill"] .range { font-size: var(--label); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  [data-layout="pill"] .range .separator { display: none; }
-  [data-layout="strip"] { flex-direction: row; align-items: center; }
-  [data-layout="strip"] .now { flex: 1 1 auto; min-width: 0; gap: 8px; }
-  [data-layout="strip"] .now .icon { font-size: 24px; }
-  [data-layout="strip"] .summary { gap: 2px; }
-  [data-layout="strip"] .condition { line-height: 1.1; }
-  [data-layout="strip"] .range { font-size: var(--label); line-height: 1.1; }
-  [data-layout="row"] { flex-direction: row; align-items: stretch; gap: 16px; }
-  [data-layout="row"] .now { gap: 8px; }
-  [data-layout="row"] .chart { margin-block: -4px; min-width: 50%; }
-  [data-layout="row"] .now .icon { font-size: 24px; }
-  [data-layout="row"] .summary { display: none; }
-  [data-layout="pill"] .place, [data-layout="row"] .place { white-space: normal; }
-  [data-layout="column"] { padding-block: 16px; align-items: center; text-align: center; }
-  [data-layout="column"] .now { flex-direction: column; gap: 8px; max-width: 100%; }
-  [data-layout="column"] .now .icon { font-size: 24px; }
-  [data-layout="column"] .summary { margin: 0; text-align: center; gap: 4px; max-width: 100%; }
-  [data-layout="column"] .condition { font-size: var(--label); }
-  [data-layout="column"] .condition, [data-layout="column"] .place { white-space: normal; }
-  [data-layout="column"] .range { font-size: var(--label); display: flex; flex-direction: column; gap: 4px; }
-  [data-layout="column"] .range .separator { display: none; }
-  [data-layout="column"] .days { align-self: stretch; }
-  [data-layout="column"] .days b { min-width: 0; }
-  [data-layout="column"] .days small { text-align: left; }
-  [data-layout="column"] .days.stacked { gap: 10px; }
-  [data-layout="column"] .days.stacked div { grid-auto-flow: row; justify-items: center; gap: 2px; line-height: 1; }
-  [data-layout="narrow"] .now {
-    display: grid; grid-template: "temp icon" auto "summary summary" auto / minmax(0, 1fr) auto; gap: 12px 8px;
-  }
-  [data-layout="narrow"] .now .icon { grid-area: icon; font-size: 32px; align-self: center; justify-self: end; margin-right: -0.083em; }
-  [data-layout="narrow"] .temp { grid-area: temp; align-self: center; margin: 1px 0 0 -0.05em; }
-  [data-layout="narrow"] .summary {
-    grid-area: summary; margin: 0; flex-flow: row wrap; justify-content: space-between; align-items: baseline; gap: 6px 8px; text-align: left;
-  }
-  [data-layout="narrow"] .condition { white-space: normal; }
-  .slots { flex: 1 1 auto; display: flex; justify-content: space-between; align-items: flex-end; }
-  .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-  .slot small { font-size: var(--label); font-weight: 500; line-height: 1; color: var(--ink-soft); }
-  .now-slot small { color: var(--accent); font-weight: 600; }
-  .slot .icon { font-size: 20px; color: var(--accent); }
-  .slot b { font-size: var(--body); font-weight: 600; line-height: 1; }
-  [data-layout="regular"] .now .icon { font-size: 32px; }
-  [data-layout="large"] .now .icon { font-size: 32px; }
-  [data-layout="tall"] { gap: 16px; }
-  [data-layout="tall"] .now .icon { font-size: 40px; }
-  [data-layout="tall"] .place { display: block; }
-  [data-layout="tall"] .day { gap: 8px; }
+/* Too low for a chart: everything on one line. */
+[data-layout="strip"] .head { flex: 1 1 0; align-items: center; gap: 10px; padding-block: 1px 0; }
+[data-layout="strip"] .degrees { margin-right: 9px; font-size: 36px; line-height: 1; }
+[data-layout="strip"][data-slim] .degrees { margin-right: 3px; }
+[data-layout="strip"] .words { margin-top: 2px; }
+[data-layout="strip"] #now-icon { margin-left: auto; }
+
+/* Two columns wide: no words beside the temperature, only how old it is. */
+[data-layout="square"] .head { display: grid; grid-template-columns: 1fr auto; gap: 0; }
+[data-layout="square"] .words { grid-area: 2 / 1 / 3 / 3; }
+
+/* One column wide. */
+[data-column] .head { display: grid; grid-template-rows: 25px 20px; justify-items: center; gap: 0; padding: 10px 0 0; }
+[data-layout="tile"] .head { flex: 1 1 0; align-content: center; padding-top: 1px; }
+[data-layout="tile"] .head.beside { grid: auto / auto auto; place-content: center; align-items: center; gap: 7px; }
+[data-column] #now-icon { order: -1; }
+[data-column] .degrees {
+  margin: 0 0 0 0.25em; font-size: 15px; font-weight: 550; line-height: 20px; font-stretch: 100%; letter-spacing: 0;
+}
+[data-layout="column"] #now { flex: none; }
+[data-layout="column"] #days { flex: 1 1 0; justify-content: space-evenly; padding: 4px 0 6px; }
+[data-column] .words, .word { justify-self: stretch; margin-inline: 6px; text-align: center; }
+[data-column] .more { font-size: var(--label); line-height: 20px; }
+.day { display: grid; justify-items: center; font-size: var(--label); font-weight: 600; line-height: 15px; color: var(--ink-soft); }
+.day b { margin-left: 0.2em; font-size: var(--body); font-weight: 600; line-height: 16px; color: var(--ink); }
+.day svg { margin: 4px 0 3px; }
+
+/* The next days as rows, in widgets two columns wide. */
+.rows {
+  flex: 1 1 0; display: grid; grid-template-columns: 1fr repeat(3, auto); grid-auto-rows: 20px; column-gap: 9px;
+  align-content: space-between; align-items: center; padding: 11px var(--pad); font-size: var(--body); line-height: 20px;
+}
+.rows span { font-size: var(--label); font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.rows span:first-child { color: var(--ink); }
+.rows svg { justify-self: center; }
+.rows b, .rows i { text-align: right; font-style: normal; font-weight: 600; }
+.rows i { font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+
+/* The next days side by side. */
+#days .line { stroke-width: 1.75; opacity: 0.55; }
+#days .ring { fill: var(--panel); stroke: var(--accent); }
+#days .name { font-size: var(--label); font-weight: 600; }
+#days .today { fill: var(--ink); }
+#days .high { font-size: var(--body); font-weight: 600; fill: var(--ink); }
+#days .low { font-size: 13px; font-weight: 400; fill: var(--ink-soft); }
+
+/* Without a location or a forecast. */
+.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; padding: var(--pad); }
+.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
+.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 24px; letter-spacing: -0.008em; }
+.message .more { white-space: normal; }
+.button {
+  position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 16px; background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.icon { width: 22px; height: 22px; fill: currentColor; }
+[data-layout="strip"] .message { display: flex; flex-direction: column; justify-content: center; padding-block: 0; }
+[data-layout="strip"] .message .more { white-space: nowrap; }
+[data-layout="strip"] .button { display: none; }
+[data-layout="strip"]:not([data-slim]) .topic { display: none; }
+.slim .heading, [data-layout="strip"] .heading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-layout="strip"] .heading { margin: 0; font-size: var(--title); font-weight: 600; line-height: 20px; letter-spacing: 0; }
+[data-layout="strip"][data-slim] .heading { margin-top: 3px; font-size: 18px; font-weight: 550; line-height: 21px; }
+[data-layout="strip"][data-slim] .message .more { display: none; }
+[data-column] .message { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0; }
+.word { font-size: var(--label); font-weight: 600; line-height: 15px; white-space: nowrap; }
 </style>
 </head>
 <body>
-<main class="panel" data-action="refresh" aria-label="Weather">
-  <div class="content" id="content">
-    <div class="now">
-      <svg class="icon" id="now-icon" viewBox="0 -960 960 960" aria-hidden="true"><path/></svg>
-      <div class="temp hero" id="temp"></div>
-      <div class="summary">
-        <div class="condition" id="condition"></div>
-        <div class="range" id="range"></div>
-        <div class="rain" id="rain" hidden></div>
-        <div class="place" id="place"></div>
-      </div>
+<!-- Material Symbols Rounded, Apache License 2.0 -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="cloud-color" x1="0" y1="-800" x2="0" y2="-160" gradientUnits="userSpaceOnUse">
+      <stop stop-color="var(--cloud)"/>
+      <stop offset="1" stop-color="var(--cloud-low)"/>
+    </linearGradient>
+    <path id="cloud" d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z"/>
+    <path id="high-cloud" d="M290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z"/>
+    <path id="moon" d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z"/>
+    <mask id="behind-cloud" maskUnits="userSpaceOnUse" x="-100" y="-1060" width="1160" height="1160">
+      <rect x="-100" y="-1060" width="1160" height="1160" fill="#fff"/>
+      <use href="#cloud" transform="translate(0 80) scale(0.84)" stroke="#000" stroke-width="132" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <symbol id="clear-day" viewBox="40 -920 880 880">
+    <circle cx="480" cy="-480" r="240" fill="var(--sun)"/>
+    <path d="M480-890v90M480-160v90M70-480h90M800-480h90M190-770l65 64M705-255l65 64M190-190l65-64M705-705l65-64" stroke="var(--sun)" stroke-width="60" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="clear-night" viewBox="80 -870 789 790"><use href="#moon" fill="var(--moon)"/></symbol>
+  <symbol id="partly-day" viewBox="34 -909 876 855">
+    <g mask="url(#behind-cloud)">
+      <g transform="translate(330 -330) scale(0.66)" fill="var(--sun)" stroke="var(--sun)" stroke-width="62" stroke-linecap="round">
+        <circle cx="480" cy="-480" r="242" stroke="none"/>
+        <path d="M247-713l-49-49M480-809v-69M713-713l49-49M809-480h69M713-247l49 49"/>
+      </g>
+    </g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="partly-night" viewBox="34 -924 878 870">
+    <g mask="url(#behind-cloud)"><use href="#moon" transform="translate(964 -350) scale(-0.66 0.66)" fill="var(--moon)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="overcast" viewBox="34 -761 885 707">
+    <g mask="url(#behind-cloud)"><use href="#cloud" transform="translate(330 -250) scale(0.64)" fill="var(--cloud-behind)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="fog" viewBox="80 -880 800 800">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M240-240h360M720-240h0M280-115h0M400-115h280" stroke="var(--mist)" stroke-width="70" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rain" viewBox="80 -880 800 800">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M235-250l70 139M475-249l70 139M715-250l70 139" stroke="var(--rain)" stroke-width="60" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="sleet" viewBox="80 -880 800 840">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Z" fill="var(--rain)"/>
+  </symbol>
+  <symbol id="snow" viewBox="80 -920 800 840">
+    <use href="#high-cloud" y="-40" fill="url(#cloud-color)"/>
+    <path d="M260-250h0M380-120h0M500-250h0M620-120h0M740-250h0" stroke="var(--snow)" stroke-width="80" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="thunderstorm" viewBox="80 -880 800 840">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7Z" fill="var(--sun)"/>
+  </symbol>
+</svg>
+<main data-action="refresh" aria-label="Weather">
+  <section id="now">
+    <div class="head">
+      <div class="degrees" id="degrees"></div>
+      <div class="words"><div class="title" id="condition"></div><div class="more" id="more"></div></div>
+      <svg id="now-icon" aria-hidden="true"></svg>
     </div>
-    <div class="chart" id="chart"></div>
-    <div class="week" id="week"></div>
-  </div>
+    <svg id="chart" aria-hidden="true"></svg>
+  </section>
+  <section id="days"></section>
 </main>
 <script>
-// Material Symbols Rounded, Apache License 2.0
-const ICONS = {
-  'clear_day_fill': 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
-  'bedtime_fill': 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
-  'partly_cloudy_day_fill': 'm749-169-63-63q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l63 63q9 9 9 21.5t-9 21.5q-9 9-21.5 9t-21.5-9Zm-509-11q-58 0-99-41t-41-99q0-58 41-99t99-41q39 0 71.5 21t47.5 57l18 41h44q33 0 56 24t23 57q0 33-23.5 56.5T420-180H240Zm318-73q0-61-41-104.5T416-401q-20-56-68-89t-108-30q14-88 82.5-144T480-720q100 0 170 70t70 170q0 78-44.5 140T558-253Zm242-197q-13 0-21.5-8.5T770-480q0-13 8.5-21.5T800-510h90q13 0 21.5 8.5T920-480q0 13-8.5 21.5T890-450h-90ZM233-685l-64-64q-9-9-9-21t9-21q9-9 21-9t21 9l64 64q9 9 9 21t-9 21q-9 9-21 9t-21-9Zm452 0q-9-9-9-21.5t9-21.5l63-63q9-9 21.5-9t21.5 9q9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm-226.5-93.5Q450-787 450-800v-90q0-13 8.5-21.5T480-920q13 0 21.5 8.5T510-890v90q0 13-8.5 21.5T480-770q-13 0-21.5-8.5Z',
-  'partly_cloudy_night_fill': 'M240-450q51 0 93.5 27.5T396-347l7 17h19q45 0 76.5 32t31.5 78q0 46-32.5 78T420-110H240q-70 0-120-50T70-280q0-71 50-120.5T240-450Zm321-72q66 66 145.5 93.5T877-407q8-1 14 2.5t11 8.5q5 5 6.5 12t-.5 15q-38 130-142.5 209.5T524-80h-8q35-24 54.5-61t19.5-79q0-66-42-113t-105-55q-30-56-84-89t-119-33q-32 0-62.5 8.5T120-476v-8q0-142 79-240.5T408-866q8-2 15.5-1t12.5 6q5 5 9 11t3 14q-5 91 21 169.5T561-522Z',
-  'cloud_fill': 'M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z',
-  'foggy_fill': 'M720-205q-14 0-24.5-10.5T685-240q0-14 10.5-24.5T720-275q14 0 24.5 10.5T755-240q0 14-10.5 24.5T720-205ZM280-80q-14 0-24.5-10.5T245-115q0-14 10.5-24.5T280-150q14 0 24.5 10.5T315-115q0 14-10.5 24.5T280-80Zm-40-125q-14 0-24.5-10.5T205-240q0-14 10.5-24.5T240-275h360q14 0 24.5 10.5T635-240q0 14-10.5 24.5T600-205H240ZM400-80q-14 0-24.5-10.5T365-115q0-14 10.5-24.5T400-150h280q14 0 24.5 10.5T715-115q0 14-10.5 24.5T680-80H400ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'rainy_light_fill': 'M193-493q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l100 200q5 11 1 23.5T193-493Zm140 280q-11 6-22.5 1.5T293-227l-80-160q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T267-414l80 160q5 11 1 23t-15 18Zm82-200q-11 6-23 2t-17-15L235-706q-5-11-1.5-23.5T248-747q11-5 23-1.5t18 14.5l140 280q5 11 1 23.5T415-413Zm87-200q-11 6-23 2t-18-15l-39-81q-5-11-1.5-22.5T435-747q11-5 22.5-1.5T475-734l40 80q5 11 1.5 23T502-613Zm.5 401q-11.5-4-17.5-15l-40-80q-5-11-1.5-22.5T458-347q11-5 23-1t18 15l40 79q5 11 1 22.5T525-214q-11 6-22.5 2Zm209.5-2q-11 6-23 2t-18-15L531-507q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T585-534l140 280q5 11 1.5 22.5T712-214Zm61-239q-11 6-22.5 1.5T733-467L613-707q-5-11-1.5-22.5T626-747q11-5 23-1.5t18 14.5l120 240q5 11 1 23.5T773-453Zm120 240q-11 6-22.5 1.5T853-227l-60-120q-5-11-1.5-22.5T806-387q11-5 23-1.5t18 14.5l60 120q5 11 1 23.5T893-213Z',
-  'rainy_fill': 'M558-83q-11 5-23.5 1T517-97l-69-138q-5-11-1.5-23.5T461-276q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T558-83Zm240-1q-11 5-23.5 1T757-98l-69-138q-5-11-1.5-23.5T701-277q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T798-84Zm-480 0q-11 5-23.5 1.5T277-97l-69-138q-5-11-1-23.5t15-17.5q11-5 23.5-1.5T263-263l69 139q5 11 1 23t-15 17Zm-28-256q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'rainy_heavy_fill': 'M333-213q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l240 480q5 11 1 23t-15 18Zm187 0q-11 6-23 2t-17-15L240-706q-5-11-1.5-23.5T253-747q11-5 23-1.5t17 14.5l241 480q5 11 1 23t-15 18Zm187-1q-11 6-23 2t-17-15L427-707q-5-11-1.5-23t14.5-17q11-5 23-1.5t17 14.5l241 480q5 11 1 22.5T707-214Zm163.5 2q-12.5-4-17.5-15L613-707q-5-11-1-23t15-17q11-5 23-1.5t17 14.5l240 480q5 11 1.5 23.5T894-213q-11 5-23.5 1Z',
-  'weather_mix_fill': 'M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Zm-12-136q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'weather_snowy_fill': 'M231.5-221.64q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T408.36-91.5Q396.72-80 379.86-80T351.5-91.64Zm120-130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm240 0q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm-120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T648.36-91.5Q636.72-80 619.86-80T591.5-91.64ZM290-380q-86.86 0-148.43-61.52Q80-503.04 80-589.83 80-669 136.5-731 193-793 277-799q32-56 84.5-88.5T480.42-920q90.58 0 152.08 57.5Q694-805 708-720q79 4 125.5 53.5T880-550.38Q880-480 830.42-430 780.83-380 710-380H290Z',
-  'snowing_heavy_fill': 'M178.5-218.68q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-640-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Z',
-  'thunderstorm_fill': 'M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  'location_on_fill': 'M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z',
-  'cloud_off_fill': 'M248-171q-88 0-148-59T40-377q0-80 50.5-134T217-577q2-14 6.5-31.5T236-640L91-785q-9-9-9-21t9-21q9-9 21-9t21 9l707 707q9 9 9 21t-9 21q-9 9-21.5 9T797-78l-94-93H248Zm606-31L316-733q36-29 77.5-42.5T478-789q111 0 190.5 79T748-520v21q72-1 122 45t50 117q0 35-16.5 73.5T854-202Z',
-};
-const CONDITION_ICONS = {
-  'clear': ['clear_day_fill', 'bedtime_fill'], 'mostly-clear': ['clear_day_fill', 'bedtime_fill'],
-  'partly-cloudy': ['partly_cloudy_day_fill', 'partly_cloudy_night_fill'], 'overcast': ['cloud_fill'],
-  'fog': ['foggy_fill'], 'drizzle': ['rainy_light_fill'], 'rain': ['rainy_fill'], 'heavy-rain': ['rainy_heavy_fill'],
-  'freezing-rain': ['weather_mix_fill'], 'snow': ['weather_snowy_fill'], 'heavy-snow': ['snowing_heavy_fill'],
-  'showers': ['rainy_fill'], 'snow-showers': ['weather_snowy_fill'], 'thunderstorm': ['thunderstorm_fill'],
-};
-const iconOf = (condition, isDay = true) => {
-  const names = CONDITION_ICONS[condition] || ['cloud_fill'];
-  return names[isDay ? 0 : names.length - 1];
-};
-const VW = widget.width, VH = widget.height;
-const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
-const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : 4;
-document.documentElement.dataset.w = WC;
-document.documentElement.dataset.h = HC;
-const locale = widget.locale;
-const now = new Date(widget.now);
 const TEXTS = {
   en: {
-    weather: 'Weather', setLocation: 'Set location', location: 'Place', forWeather: 'for the weather', setLocationLabel: 'Set location for the weather',
-    noData: 'No weather data yet', load: 'Load', loadLabel: 'Load weather', asOf: (time) => `As of ${time}`, now: 'Now',
-    rain: 'Rain', snow: 'Snow', allDay: (what) => `${what} all day`,
-    until: (what, time, tomorrow) => `${what} until ${time}${tomorrow ? ' tomorrow' : ''}`,
-    from: (what, time, tomorrow) => `${what} from ${time}${tomorrow ? ' tomorrow' : ''}`,
+    weather: 'Weather', today: 'Today',
+    location: 'Place', chooseLocation: ['Choose a location', 'Set location'], toChoose: 'Tap and search for your place',
+    load: 'Load', noForecast: ['No forecast yet', 'No forecast'], toLoad: 'Tap to load it',
+    rain: 'Rain', snow: 'Snow', thunderstorm: 'Thunderstorm', sleet: 'Freezing rain',
+    from: (hour) => `from\xa0${hour}`, until: (hour) => `until\xa0${hour}`, allDay: 'all day', tomorrow: (what) => `${what} tomorrow`,
+    feelsLike: (degrees) => `Feels like ${degrees}`, dry: 'dry', asOf: (time) => `As of ${time}`, hour: (hour) => `${hour}:00`,
   },
   de: {
-    weather: 'Wetter', setLocation: 'Ort wählen', location: 'Ort', forWeather: 'für das Wetter', setLocationLabel: 'Ort für das Wetter wählen',
-    noData: 'Noch keine Wetterdaten', load: 'Laden', loadLabel: 'Wetter laden', asOf: (time) => `Stand ${time}`, now: 'Jetzt',
-    rain: 'Regen', snow: 'Schnee', allDay: (what) => `Den ganzen Tag ${what}`,
-    until: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}bis ${time}`,
-    from: (what, time, tomorrow) => `${what} ${tomorrow ? 'morgen ' : ''}ab ${time}`,
+    weather: 'Wetter', today: 'Heute',
+    location: 'Ort', chooseLocation: ['Ort wählen'], toChoose: 'Antippen und Ort suchen',
+    load: 'Laden', noForecast: ['Noch keine Vorhersage', 'Keine Daten'], toLoad: 'Zum Laden antippen',
+    rain: 'Regen', snow: 'Schnee', thunderstorm: 'Gewitter', sleet: 'Eisregen',
+    from: (hour) => `ab\xa0${hour}`, until: (hour) => `bis\xa0${hour}`, allDay: 'den ganzen Tag', tomorrow: (what) => `Morgen ${what}`,
+    feelsLike: (degrees) => `Gefühlt ${degrees}`, dry: 'trocken', asOf: (time) => `Stand ${time}`, hour: (hour) => `${hour}\xa0Uhr`,
   },
 };
-const T = TEXTS[locale.split('-')[0]] || TEXTS.en;
+const language = widget.locale.split('-')[0];
+const T = TEXTS[language] || TEXTS.en, locale = TEXTS[language] ? widget.locale : 'en';
 document.documentElement.lang = locale;
-const CAP_HEIGHT = 0.716;
-const svg = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
-const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// Material Symbols Rounded, Apache License 2.0
+const PLACE = 'M456-92q-13-4-22-13-45-39-96-89-50-50-93-108t-71-122-28-130q0-155 101-248t233-93 233 93 102 248q0 66-29 130-28 64-71 122t-93 108-96 89q-9 9-22 13-12 4-24 4t-24-4m77-415q22-22 22-53t-22-53-53-22-53 22q-21 22-21 53t21 53 53 21 53-21';
+const RELOAD = 'M478-146q-138 0-236-98-98-97-98-236t98-237 236-98q89 0 156 36t116 99v-101q0-14 9-24t24-10 24 10 9 24v202q0 17-11 28-12 11-29 11H574q-14 0-24-9t-9-24 10-24 23-9h133q-39-58-96-93-56-36-133-36-106 0-181 74-74 74-74 181t74 181 181 74q71 0 132-36 62-36 95-98 8-14 23-20 15-7 30 0 16 6 21 20 6 15-1 29-41 85-122 134t-178 50';
+const byId = (id) => document.getElementById(id);
+const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
+
+const PAD = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 16;
+const main = document.querySelector('main');
+// The space for the weather, and the layout that suits it.
+let VW = widget.width, VH = widget.height, narrow, slim, layout, cards, between;
+
+function chooseLayout() {
+  const isWhole = !makeRoom();
+  narrow = VW < 110;
+  slim = VW < 220;
+  layout = VH < 124 ? (narrow ? 'tile' : 'strip') : narrow ? 'column' : slim ? 'square' : 'wide';
+  cards = isWhole && VH >= 300 && !narrow ? 2 : 1;
+  between = cards === 2 ? clamp(widget.grid.gapY, 8, 32) : 0;
+  document.body.dataset.layout = layout;
+  document.body.dataset.cards = cards;
+  document.body.toggleAttribute('data-column', narrow);
+  document.body.toggleAttribute('data-slim', layout === 'strip' ? slim : VW < 300);
+  main.style.gap = between + 'px';
+}
+
+/** Moves what the editor inserted below the rest or beside it, and tells whether there is anything. */
+function makeRoom() {
+  const inserted = main.querySelectorAll(':scope > div:not([class]), section > div:not([class])');
+  if (!inserted.length) return false;
+  const added = document.createElement('div'), isBeside = VH < 200 && VW >= 130;
+  added.className = isBeside ? 'added aside' : 'added';
+  added.append(...inserted);
+  main.append(added);
+  const { width, height } = added.getBoundingClientRect();
+  if (isBeside) VW -= width;
+  else VH -= height;
+  main.style.setProperty(isBeside ? '--beside' : '--below', (isBeside ? width : height) + 'px');
+  return true;
+}
+
+const degrees = (value) => (Math.round(value) || 0).toString().replace('-', '−') + '°';
+const percent = new Intl.NumberFormat(locale, { style: 'percent' });
 const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-const dayName = (day) => weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
-const degrees = (value) => Math.round(value).toString().replace('-', '−') + '°';
-const hhmm = (iso) => iso.slice(11, 16);
-const make = (tag, cls, content) => {
-  const element = document.createElement(tag);
-  if (cls) element.className = cls;
-  if (content !== undefined) element.textContent = content;
-  return element;
+const nameOf = (day) => weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
+const halfDay = widget.hourCycle === 'h12';
+const inHalf = (hour, minutes = '') => `${hour % 12 || 12}${minutes}\xa0${hour < 12 ? 'AM' : 'PM'}`;
+const clock = (date) => {
+  const minutes = ':' + String(date.getMinutes()).padStart(2, '0');
+  return halfDay ? inHalf(date.getHours(), minutes) : date.getHours() + minutes;
 };
-const fonts = document.fonts.load('650 40px "Google Sans Flex"');
-function fitSize(element, width, height) {
-  let size = 100;
-  for (let round = 0; round < 3; round++) {
-    element.style.fontSize = size + 'px';
-    size = Math.min(size * width / element.firstChild.getBoundingClientRect().width, height / CAP_HEIGHT);
-  }
-  return Math.max(8, size);
-}
-const content = document.getElementById('content');
-const contentBottom = () => content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
-const mode =
-  HC === 1 ? (WC === 1 ? 'tiny' : WC === 2 ? 'pill' : WC === 3 ? 'strip' : 'row')
-  : WC === 1 ? 'column'
-  : WC === 2 ? 'narrow'
-  : HC === 2 ? 'regular' : HC === 3 ? 'large' : 'tall';
-content.dataset.layout = mode;
-const HOURS = { row: 13, regular: WC === 3 ? 19 : 25, large: 25, tall: 25 };
-const panel = document.querySelector('.panel');
-panel.setAttribute('aria-label', T.weather);
+// Hours and days of a forecast are those at its location.
+const hourOf = ({ time }) => Number(time.slice(11, 13));
+const spoken = (hour) => (halfDay ? inHalf(hourOf(hour)) : T.hour(hourOf(hour)));
+const short = (hour) => (halfDay ? inHalf(hourOf(hour)) : String(hourOf(hour)));
 
-function message(icon, title, short, detail, action, label) {
-  const box = make('div', 'empty'), words = make('div');
-  const heading = make('strong', '', WC === 1 ? short : title), more = make('span', '', detail);
-  box.innerHTML = svg(icon);
-  words.append(heading, more);
-  box.append(words);
-  content.replaceChildren(box);
-  box.dataset.action = action;
-  box.setAttribute('aria-label', label);
-  if (WC === 1) return;
-  const glyph = box.firstChild;
-  fonts.then(() => {
-    const room = box.getBoundingClientRect(), style = getComputedStyle(box);
-    const pad = (side) => parseFloat(style['padding' + side]) - 0.5;
-    const parts = () => [...box.children].filter((part) => part.getClientRects().length).map((part) => part.getBoundingClientRect());
-    const wide = () => parts().some((part) => part.left < room.left + pad('Left') || part.right > room.right - pad('Right'));
-    const over = () => wide() || parts().some((part) => part.top < room.top + pad('Top') || part.bottom > room.bottom - pad('Bottom'));
-    if (wide()) heading.textContent = short;
-    const steps = [() => { more.style.display = 'none'; }, () => { glyph.style.display = 'none'; },
-      () => { heading.textContent = short; glyph.style.display = ''; }, () => { glyph.style.display = 'none'; }];
-    for (const step of steps) {
-      if (!over()) break;
-      step();
-    }
-  });
+const KINDS = {
+  'clear': 'clear', 'mostly-clear': 'partly', 'partly-cloudy': 'partly', 'overcast': 'overcast', 'fog': 'fog',
+  'drizzle': 'rain', 'rain': 'rain', 'heavy-rain': 'rain', 'showers': 'rain', 'freezing-rain': 'sleet',
+  'snow': 'snow', 'heavy-snow': 'snow', 'snow-showers': 'snow', 'thunderstorm': 'thunderstorm',
+};
+/** The symbol of a condition as large as in a font of [size] px, without the space around it. [x] is its center. */
+function sky(condition, isDay, size, { x = 0, top = 0 } = {}) {
+  const kind = KINDS[condition] || 'overcast';
+  const id = kind === 'clear' || kind === 'partly' ? `${kind}-${isDay ? 'day' : 'night'}` : kind;
+  const box = byId(id).viewBox.baseVal, width = box.width * size / 960, height = box.height * size / 960;
+  return `<svg x="${x - width / 2}" y="${top}" width="${width}" height="${height}"><use href="#${id}"/></svg>`;
+}
+const write = (x, y, content, name = '', anchor = 'middle') =>
+  `<text class="${name}" x="${x}" y="${y}" text-anchor="${anchor}">${content}</text>`;
+
+function lengthOf(svg, content, name) {
+  svg.innerHTML = write(0, 0, content, name);
+  return svg.firstElementChild.getComputedTextLength();
 }
 
-const weather = widget.weather;
-if (!widget.location) {
-  message('location_on_fill', T.setLocation, T.location, T.forWeather, 'url:ginko://settings/location', T.setLocationLabel);
-} else if (!weather) {
-  message('cloud_off_fill', T.noData, T.load, widget.location.name, 'refresh', T.loadLabel);
-} else {
-  render(weather);
+/** Whether the text is no wider than its element, which scrollWidth would round. */
+function fitting(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
 }
 
-function render({ current, hourly, daily, place: placeName, updated: updatedAt }) {
-  const [row, summary] = ['.now', '.summary'].map((name) => document.querySelector(name));
-  const [icon, temp, condition, range, rain, place, chart, week] =
-    ['now-icon', 'temp', 'condition', 'range', 'rain', 'place', 'chart', 'week'].map((id) => document.getElementById(id));
-  const large = mode === 'large' || mode === 'tall';
-  icon.firstElementChild.setAttribute('d', ICONS[iconOf(current.condition, current.isDay)]);
-  temp.append(make('span', '', degrees(current.temperature)));
-  condition.textContent = current.label;
-  panel.setAttribute('aria-label', `${T.weather}: ${degrees(current.temperature)}, ${current.label}`);
-  const [today] = daily;
-  if (today) range.innerHTML = `<b>${degrees(today.max)}</b><span class="separator"> / </span><span>${degrees(today.min)}</span>`;
-
-  const updated = new Date(updatedAt), age = (now - updated) / 3600000;
-  const stale = age > 3;
-  const day = age > 20 ? weekday.format(updated) : '';
-  const time = clock.format(updated), when = day ? `${day} ${time}` : time;
-  const staleForms = [T.asOf(when), when, day || when];
-  place.textContent = stale ? staleForms[0] : placeName;
-  if (stale && mode === 'narrow') {
-    condition.textContent = staleForms[0];
-    condition.classList.add('stale');
-  } else if (stale) {
-    place.classList.add('stale');
-    place.style.display = 'block';
-    if (!large && mode !== 'column') condition.style.display = 'none';
-    if (mode === 'tiny' || mode === 'pill' || mode === 'row') {
-      range.style.display = 'none';
-      summary.style.display = 'flex';
+/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
+function fit(element, texts) {
+  for (const text of texts) {
+    element.textContent = text;
+    for (let width = 100; width >= 76; width -= 2) {
+      element.style.fontStretch = width + '%';
+      if (fitting(element)) return true;
     }
   }
-  const sentence = large || mode === 'regular' ? rainSentence(hourly) : null;
-  if (sentence) {
-    rain.textContent = sentence;
-    rain.hidden = false;
-    if (mode === 'regular') range.style.display = 'none';
-  }
-
-  const capHeight = { tiny: 22, pill: 24, strip: 24, row: 24, column: 28, narrow: 32, regular: 36, large: 36, tall: 44 }[mode];
-  const full = capHeight / CAP_HEIGHT;
-  temp.style.fontSize = full.toFixed(1) + 'px';
-  fonts.then(() => {
-    const hide = (element) => { element.style.display = 'none'; };
-    const style = getComputedStyle(content);
-    const inner = content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const bottom = contentBottom();
-    const extent = (line) => {
-      const span = document.createRange();
-      span.selectNodeContents(line);
-      return span.getBoundingClientRect();
-    };
-    const fits = (line, most = 2) => {
-      const box = line.getBoundingClientRect(), ink = extent(line);
-      return ink.left >= box.left - 0.01 && ink.right <= box.right + 0.01
-        && box.height < (most + 0.5) * parseFloat(getComputedStyle(line).lineHeight);
-    };
-    const shortenStale = (done) => {
-      for (const form of staleForms) {
-        place.textContent = form;
-        if (done()) break;
-      }
-    };
-    let size = full;
-    const shrink = (tight, least) => {
-      while (tight() && size > least) temp.style.fontSize = (size = Math.max(least, size - 1)) + 'px';
-    };
-    if (mode === 'tiny') {
-      temp.style.fontSize = fitSize(temp, inner, capHeight).toFixed(1) + 'px';
-      if (!stale) return;
-      hide(icon);
-      shortenStale(() => extent(place).width <= inner + 0.01);
-    } else if (mode === 'column') {
-      temp.style.fontSize = fitSize(temp, inner, capHeight).toFixed(1) + 'px';
-      if (!fits(condition, Infinity)) hide(condition);
-      const over = () => row.getBoundingClientRect().bottom > bottom + 2;
-      for (const part of stale ? [condition, range, icon] : [condition, range]) if (over()) hide(part);
-      if (stale) shortenStale(() => fits(place, 3) && !over());
-    } else if (mode === 'narrow') {
-      shrink(() => temp.firstChild.getBoundingClientRect().right + 8 > icon.getBoundingClientRect().left, 24);
-      const slots = content.querySelector('.slots');
-      const widths = () => [...slots.children].reduce((sum, slot) => sum + slot.offsetWidth + 8, -8);
-      while (slots.children.length > 2 && widths() > slots.clientWidth) slots.lastChild.remove();
-      const steps = [
-        () => slots.querySelectorAll('.icon').forEach((part) => part.remove()),
-        () => slots.remove(),
-        () => hide(range),
-        () => { if (!stale) hide(condition); },
-      ];
-      for (const step of steps) {
-        if ((slots.isConnected ? slots : row).getBoundingClientRect().bottom <= bottom + 0.5) break;
-        step();
-      }
-    } else {
-      const lines = () => [...summary.children].filter((line) => line.getClientRects().length && (line !== place || stale));
-      const tight = () => row.scrollWidth > row.clientWidth || !lines().every((line) => fits(line));
-      // Short of room, the temperature shrinks a little, then the icon goes, then lines get smaller or wrap.
-      shrink(tight, full * 0.85);
-      if (tight()) {
-        hide(icon);
-        temp.style.fontSize = (size = full) + 'px';
-        shrink(tight, full * 0.85);
-      }
-      if (tight() && mode === 'strip') condition.style.fontSize = 'var(--label)';
-      else if (tight()) lines().forEach((line) => { line.style.whiteSpace = 'normal'; });
-      shrink(tight, 24);
-      if (stale && tight()) {
-        shortenStale(() => !tight());
-      } else if (mode === 'pill' && tight()) {
-        hide(summary);
-        row.style.justifyContent = 'center';
-      }
-    }
-  });
-
-  if (!large) week.remove();
-  if (mode === 'narrow') drawSlots(current, hourly);
-  else if (!HOURS[mode]) chart.remove();
-  else fonts.then(() => {
-    if (large) drawWeek(week, daily);
-    drawChart(chart, hourly.slice(0, HOURS[mode]), daily);
-  });
-  if (HC >= 3 && WC <= 2) drawDays(daily.slice(1, mode === 'narrow' && HC === 3 ? 4 : 7));
+  return false;
 }
 
-function rainSentence(hourly) {
-  const LIKELY = 50;
+/** What matters next: a heading, and what goes with it, followed by shorter versions of that. */
+function outlook(current, hourly) {
+  const LIKELY = 50, UNLIKELY = 30;
   const wet = (hour) => hour.precipitationProbability >= LIKELY;
+  const feels = current.apparentTemperature === undefined ? '' : T.feelsLike(degrees(current.apparentTemperature));
   const first = hourly.findIndex(wet);
-  if (first < 0) return null;
-  const word = hourly[first].condition.includes('snow') ? T.snow : T.rain;
-  const change = first > 0 ? hourly[first] : hourly.find((hour) => !wet(hour));
-  if (!change) return T.allDay(word);
-  const tomorrow = change.time.slice(0, 10) !== widget.now.slice(0, 10);
-  return (first > 0 ? T.from : T.until)(word, hhmm(change.time), tomorrow);
+  if (first < 0) {
+    const dry = hourly.length > 0 && hourly.every((hour) => hour.precipitationProbability < UNLIKELY);
+    return [current.label, dry ? `${feels} · ${T.dry}` : feels, feels];
+  }
+  const end = hourly.findIndex((hour, index) => index > first && !wet(hour));
+  const spell = hourly.slice(first, end < 0 ? undefined : end), start = spell[0];
+  const what = T[spell.map((hour) => KINDS[hour.condition]).find((kind) => kind in TEXTS.en)] || T.rain;
+  const chance = percent.format(Math.max(...spell.map((hour) => hour.precipitationProbability)) / 100);
+  const until = end < 0 ? '' : T.until(spoken(hourly[end]));
+  if (first === 0) return until ? [`${what} ${until}`, feels, feels] : [what, `${T.allDay} · ${chance}`, T.allDay, chance];
+  const from = T.from(spoken(start)), tomorrow = start.time.slice(0, 10) !== hourly[0].time.slice(0, 10);
+  if (tomorrow && hourOf(start) > 4) return [T.tomorrow(what), `${from} · ${chance}`, from];
+  return [`${what} ${from}`, until ? `${until} · ${chance}` : chance, until || chance];
 }
 
-function drawSlots(current, hourly) {
-  const coming = hourly.slice(1).filter((hour) => Number(hour.time.slice(11, 13)) % 3 === 0).slice(0, 3);
-  const slots = make('div', 'slots');
-  for (const hour of [current, ...coming]) {
-    const slot = make('div', hour === current ? 'slot now-slot' : 'slot');
-    slot.innerHTML = svg(iconOf(hour.condition, hour.isDay));
-    slot.prepend(make('small', '', hour === current ? T.now : hour.time.slice(11, 13)));
-    slot.append(make('b', '', degrees(hour.temperature)));
-    slots.append(slot);
+/** In place of the weather: what is missing, and a tap that helps. */
+function message(titles, hint, word, symbol, action) {
+  const box = document.createElement('div');
+  box.className = slim ? 'message slim' : 'message';
+  box.dataset.action = action;
+  box.setAttribute('aria-label', `${T.weather}: ${titles[0]}`);
+  document.body.dataset.cards = 1;
+  main.querySelectorAll('section').forEach((section) => section.remove());
+  main.prepend(box);
+  const icon = `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${symbol}"/></svg>`;
+  if (narrow) {
+    box.innerHTML = `${icon}<div class="word"></div>`;
+    box.style.zoom = clamp(Math.min(VW, VH) / 64, 0.9, 1.35);
+    fit(box.lastElementChild, [word]);
+    return;
   }
-  document.getElementById('chart').replaceWith(slots);
+  box.innerHTML = `<div class="topic">${T.weather}</div><div class="heading">${titles[0]}</div><div class="more">${hint}</div><div class="button">${icon}</div>`;
+  const [heading, more, button] = ['.heading', '.more', '.button'].map((name) => box.querySelector(name));
+  if (slim) fit(heading, [...titles, word]);
+  if (layout === 'strip') {
+    fit(more, [hint]);
+    return;
+  }
+  const { bottom } = more.getBoundingClientRect();
+  if (bottom > VH - 12) more.remove();
+  else if (bottom > button.getBoundingClientRect().top) button.remove();
 }
 
-function drawDays(days) {
-  const list = make('div', 'days');
-  for (const day of days) {
-    const row = make('div');
-    row.innerHTML = mode === 'column' ? `<b>${degrees(day.max)}</b>`
-      : `${svg(iconOf(day.condition))}<b>${degrees(day.max)} <span>${degrees(day.min)}</span></b>`;
-    row.prepend(make('small', '', dayName(day)));
-    list.append(row);
+function show({ current: measured, hourly, daily, updated: updatedAt }) {
+  const [number, condition, more, icon] = ['degrees', 'condition', 'more', 'now-icon'].map(byId);
+  if (VH < 24) {
+    // What the editor inserted takes all the space.
+    byId('now').remove();
+    return;
   }
-  content.append(list);
-  fonts.then(() => {
-    if (list.scrollWidth > list.clientWidth) {
-      if (mode === 'column') list.classList.add('stacked');
-      else list.querySelectorAll('.icon').forEach((icon) => icon.remove());
-    }
-    while (list.lastChild?.getBoundingClientRect().bottom > contentBottom() + 0.5) list.lastChild.remove();
-    if (!list.children.length) list.remove();
+  const now = new Date(widget.now), updated = new Date(updatedAt), age = (now - updated) / 3600000;
+  const old = age > 3;
+  // What was measured hours ago says less about now than the forecast for this hour.
+  const current = old && hourly.length ? hourly[0] : measured;
+  const [title, ...lines] = outlook(current, hourly);
+  number.textContent = degrees(current.temperature);
+  number.classList.toggle('small', VW < 148 || (VW < 300 && number.textContent.length > 3));
+  const size = narrow ? 27 : layout === 'strip' ? Math.min(VH * (slim ? 0.6 : 0.66), 46)
+    : layout === 'square' ? (VW < 148 ? 34 : 44) : VW < 300 ? 38 : 46;
+  if (layout === 'strip') number.style.fontSize = clamp(VH * 0.5625, 36, 52) + 'px';
+  if (layout === 'tile') {
+    number.parentElement.style.zoom = clamp(Math.min(VW, VH) / 64, VH < widget.height ? 0.5 : 1, 1.35);
+    number.parentElement.classList.toggle('beside', VH < 52);
+  }
+  const beside = VW - 2 * PAD - size - 4;
+  if (layout === 'square' && number.offsetWidth > beside) number.style.fontSize = 45 * beside / number.offsetWidth + 'px';
+  icon.outerHTML = sky(current.condition, current.isDay, size).replace('<svg', '<svg id="now-icon" aria-hidden="true"');
+
+  if (old) {
+    const time = clock(updated), day = weekday.format(updated).replace('.', '');
+    const when = age > 20 ? [`${day} ${time}`, day] : [time, time.split('\xa0')[0]];
+    lines.splice(0, Infinity, T.asOf(when[0]), ...when);
+    more.classList.add('old');
+  }
+  const worded = layout === 'wide' || (layout === 'strip' && !slim);
+  if (!worded) condition.remove();
+  if (!worded && !old) more.parentElement.remove();
+  if (old && (layout === 'tile' || (layout === 'strip' && slim))) byId('now-icon').remove();
+  if (worded) arrange();
+  else if (old) fit(more, lines);
+  main.setAttribute('aria-label', `${T.weather}: ${[degrees(current.temperature), title, old && lines[0]].filter(Boolean).join(', ')}`);
+
+  // Words that do not fit beside the temperature go on two lines, or without the symbol.
+  function arrange() {
+    const onOneLine = () => {
+      condition.classList.remove('two-lines');
+      return fit(condition, [title]);
+    };
+    const onTwoLines = () => {
+      condition.classList.add('two-lines');
+      condition.style.fontStretch = '';
+      more.textContent = '';
+      return fitting(condition) && condition.scrollHeight <= condition.clientHeight + 1;
+    };
+    if (onOneLine() ? fit(more, lines) : !old && onTwoLines()) return;
+    byId('now-icon').remove();
+    if (onOneLine() || old) fit(more, lines);
+    else onTwoLines();
+  }
+
+  if (layout === 'column') stackDays(daily.slice(1));
+  else if (slim && VH >= 191) listDays(daily);
+  else if (!slim && VH >= 205) drawDays(daily);
+  drawChart(hourly);
+}
+
+function stackDays(days) {
+  const drawn = VH >= 220, count = Math.floor((VH - 65) / (drawn ? 64 : 38));
+  byId('days').innerHTML = days.slice(0, count)
+    .map((day) => `<div class="day">${nameOf(day)}${drawn ? sky(day.condition, true, 24) : ''}<b>${degrees(day.max)}</b></div>`).join('');
+}
+
+function listDays(days) {
+  const room = cards === 2 ? (VH - between) / 2 - 42 : VH - 168;
+  const count = clamp(Math.floor(room / 23) + 1, 2, days.length);
+  const list = document.createElement('div');
+  list.className = 'rows';
+  if (cards === 1) Object.assign(list.style, { height: count * 23 - 3 + 'px', paddingTop: 0 });
+  byId('days').replaceChildren(list);
+  const fits = (today, gap, drawn = true) => {
+    list.style.columnGap = gap + 'px';
+    list.innerHTML = days.slice(0, count).map((day, index) => `<span>${index ? nameOf(day) : today}</span>`
+      + `${drawn ? sky(day.condition, true, size) : '<u></u>'}<b>${degrees(day.max)}</b><i>${degrees(day.min)}</i>`).join('');
+    return list.lastElementChild.getBoundingClientRect().right <= VW - PAD + 0.5;
+  };
+  const [today] = days, size = cards === 2 ? 22 : 19;
+  fits(T.today, 9) || fits(nameOf(today), 9) || fits(nameOf(today), 4) || fits(nameOf(today), 4, false);
+}
+
+/** The days side by side: in a card of their own with a curve through their highs, else only high and low. */
+function drawDays(all) {
+  const own = cards === 2, height = own ? (VH - between) / 2 : 78;
+  const BETWEEN_PAIRS = 8;
+  const pair = (day) => `${degrees(day.max)}\u2005<tspan class="low">${degrees(day.min)}</tspan>`;
+  byId('days').innerHTML = `<svg width="${VW}" height="${height}" aria-hidden="true"></svg>`;
+  const svg = byId('days').firstElementChild;
+  const room = Math.max(...all.map((day) => lengthOf(svg, pair(day), 'high'))) + BETWEEN_PAIRS;
+  const most = VW < 290 ? 5 : VW < 400 ? 6 : 7;
+  const days = all.slice(0, own ? most : Math.min(most, Math.floor((VW - 2 * PAD + BETWEEN_PAIRS) / room)));
+  if (days.length < 2) return;
+  const size = own ? (height < 130 ? 25 : 29) : 26, top = own ? PAD + 18 : 20;
+  const edge = (room - BETWEEN_PAIRS) / 2, left = PAD + (own ? 18 : edge), right = VW - PAD - (own ? 14 : edge);
+  const highs = days.map((day) => Math.round(day.max)), highest = Math.max(...highs), lowest = Math.min(...highs);
+  const spare = Math.max(0, height - 159);
+  const bottom = Math.min(106 + spare * 0.6, height - 37), rise = clamp(18 + spare * 0.4, 0, bottom - top - size - 25);
+  const points = highs.map((high, index) => ({
+    x: left + index * (right - left) / (days.length - 1),
+    y: bottom - (high - lowest) / Math.max(highest - lowest, 4) * rise,
+  }));
+  const columns = days.map((day, index) => {
+    const { x, y } = points[index];
+    return write(x, top - 10, index ? nameOf(day) : T.today, index ? 'name' : 'name today') + sky(day.condition, true, size, { x, top })
+      + (own ? write(x + 1.5, y - 10, degrees(day.max), 'high') + `<circle class="ring" cx="${x}" cy="${y}" r="3.5"/>`
+        + write(x + 1.5, height - PAD - 1, degrees(day.min), 'low') : write(x + 1, height - PAD, pair(day), 'high'));
   });
+  const holes = points.map(({ x, y }) => `<circle cx="${x}" cy="${y}" r="4"/>`).join('');
+  const curve = `<mask id="holes" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${height}"><path d="M0 0H${VW}V${height}H0Z" fill="#fff"/>${holes}</mask>`
+    + `<path class="line" d="${smooth(points)}" mask="url(#holes)"/>`;
+  svg.innerHTML = (own ? curve : '') + columns.join('');
 }
 
-function drawWeek(week, daily) {
-  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
-  const todayName = relative.charAt(0).toLocaleUpperCase(locale) + relative.slice(1);
-  const days = daily.slice(0, 7);
-  const weekLow = Math.min(...days.map((day) => day.min)), weekHigh = Math.max(...days.map((day) => day.max));
-  const BAR = 40;
-  const offset = (value) => (weekHigh - value) / Math.max(weekHigh - weekLow, 1) * BAR;
-  const draw = (bars) => {
-    week.innerHTML = days.map((day, index) => {
-      let temps = `<div class="day-temps"><b>${degrees(day.max)}</b><span>${degrees(day.min)}</span></div>`;
-      if (bars) {
-        const top = offset(day.max), bottom = Math.max(offset(day.min), top + 6);
-        temps = `<div class="day-range"><b>${degrees(day.max)}</b><div class="track">`
-          + `<i style="top:${top.toFixed(1)}px;height:${(bottom - top).toFixed(1)}px"></i></div><span>${degrees(day.min)}</span></div>`;
-      }
-      return `<div class="day"><div class="day-name">${index ? dayName(day) : todayName}</div>${svg(iconOf(day.condition))}${temps}</div>`;
-    }).join('');
-  };
-  draw(mode === 'tall');
-  if (mode === 'tall' && document.getElementById('chart').clientHeight < 64) draw(false);
-  const crowded = () => {
-    const box = week.getBoundingClientRect();
-    const cells = [...week.children].map((day) => [...day.children].map((part) => part.getBoundingClientRect()));
-    return cells.some((parts, index) => parts.some((part, row) => part.left < box.left - 0.5 || part.right > box.right + 0.5
-      || (index + 1 < cells.length && cells[index + 1][row].left - part.right < 8)));
-  };
-  if (crowded()) week.querySelector('.day-name').textContent = dayName(days[0]);
-  while (crowded() && week.children.length > 3) {
-    week.lastChild.remove();
-    week.style.gridTemplateColumns = `repeat(${week.children.length}, 1fr)`;
+/** The next hours: the temperature from now on, a stroke for every hour in which rain or snow is likely, and the time. */
+function drawChart(hourly) {
+  const chart = byId('chart');
+  const { width, height } = chart.getBoundingClientRect();
+  const left = PAD + 3.5, right = width - PAD - 2;
+  // The first and the last time end at the margins, so the ones next to them need more room.
+  const widest = Math.max(...hourly.map((hour) => lengthOf(chart, short(hour)))) * 1.5 + 4;
+  const spans = [[21, 3], [18, 6], [12, 6], [12, 12]].slice(layout === 'wide' ? 0 : 1);
+  const [count, every] = spans.find(([hours, every]) => (right - left) * every / hours >= widest) || spans.at(-1);
+  const baseline = height - PAD, floor = baseline - 13;
+  if (floor < 38 || hourly.length <= count || layout === 'strip' || narrow) {
+    chart.remove();
+    return;
   }
+  const hours = hourly.slice(0, count + 1), temperatures = hours.map((hour) => hour.temperature);
+  const rain = clamp((floor - 14) * 0.35, 9, 30), top = clamp(floor * 0.35, 20.5, 26), bottom = floor - rain;
+  const high = Math.max(...temperatures), low = Math.min(...temperatures);
+  // The same difference looks the same in every size: a few degrees are no mountains.
+  const scale = (bottom - top) / Math.max(high - low, 5, (bottom - top) / 5.4);
+  const step = (right - left) / count;
+  const points = temperatures.map((value, index) => ({
+    x: left + index * step, y: (top + bottom) / 2 - (value - (high + low) / 2) * scale,
+  }));
+
+  const thickness = Math.min(3.5, step * 0.34);
+  const strokeOf = (index) => {
+    const chance = index >= 0 && index < count ? hours[index].precipitationProbability : 0;
+    return chance < 50 ? 0 : Math.max(thickness, (chance - 30) / 70 * rain);
+  };
+  const strokes = hours.map((_, index) => {
+    const length = strokeOf(index);
+    return length && `<rect class="wet" x="${left + (index + 0.5) * step - thickness / 2}" y="${floor - length}" width="${thickness}" height="${length}" rx="${thickness / 2}"/>`;
+  });
+
+  const marks = [];
+  const mark = (index, offset) => {
+    const text = degrees(temperatures[index]), half = lengthOf(chart, text, 'mark') / 2;
+    marks.push(write(clamp(points[index].x + 1.5, PAD + half, width - PAD - half), points[index].y + offset, text, 'mark'));
+  };
+  const highest = temperatures.indexOf(high), lowest = temperatures.indexOf(low);
+  if (degrees(high) !== degrees(low)) {
+    mark(highest, -8);
+    const { x, y } = points[lowest];
+    const below = y + 16 <= floor && [-2, -1, 0, 1].every((side) => strokeOf(lowest + side) < floor - y - 18);
+    if (below) mark(lowest, 16);
+    else if (lowest > 0 && Math.abs(points[highest].x - x) > 30) mark(lowest, -8);
+  }
+  const times = [];
+  for (let index = 0; index <= count; index += every) {
+    const [x, anchor] = index === 0 ? [PAD, 'start'] : index === count ? [width - PAD, 'end'] : [points[index].x, 'middle'];
+    times.push(write(x, baseline, short(hours[index]), '', anchor));
+  }
+  chart.innerHTML = `${strokes.filter(Boolean).join('')}<path class="line" d="${smooth(points)}"/>`
+    + `<circle class="dot" cx="${points[0].x}" cy="${points[0].y}" r="4"/>${marks.join('')}${times.join('')}`;
 }
 
-function monotone(points) {
-  const n = points.length, dx = [], slope = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx.push(points[i + 1][0] - points[i][0]);
-    slope.push((points[i + 1][1] - points[i][1]) / dx[i]);
-  }
-  const m = [slope[0]];
-  for (let i = 1; i < n - 1; i++) m.push(slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
-  m.push(slope[n - 2]);
-  for (let i = 0; i < n - 1; i++) {
-    if (slope[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
-    const a = m[i] / slope[i], b = m[i + 1] / slope[i], h = Math.hypot(a, b);
-    if (h > 3) { m[i] = 3 * a / h * slope[i]; m[i + 1] = 3 * b / h * slope[i]; }
-  }
-  const path = () => {
-    let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
-    for (let i = 0; i < n - 1; i++) {
-      const [x0, y0] = points[i], [x1, y1] = points[i + 1], h = dx[i] / 3;
-      d += `C${(x0 + h).toFixed(1)},${(y0 + m[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - m[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
-    }
-    return d;
-  };
-  const at = (x) => {
-    const i = Math.max(0, Math.min(n - 2, points.findIndex((point, index) => index < n - 1 && x <= points[index + 1][0])));
-    const t = (x - points[i][0]) / dx[i], t2 = t * t, t3 = t2 * t;
-    return (2 * t3 - 3 * t2 + 1) * points[i][1] + (t3 - 2 * t2 + t) * dx[i] * m[i]
-      + (-2 * t3 + 3 * t2) * points[i + 1][1] + (t3 - t2) * dx[i] * m[i + 1];
-  };
-  return { path, at };
+/** A curve through the points that never goes beyond the highest and the lowest of them. */
+function smooth(points) {
+  const slopes = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
+  const tangents = points.map((_, index) => {
+    const before = slopes[index - 1] ?? slopes[index], after = slopes[index] ?? before;
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  });
+  slopes.forEach((slope, index) => {
+    const steepness = slope && Math.hypot(tangents[index], tangents[index + 1]) / Math.abs(slope);
+    if (slope && steepness <= 3) return;
+    for (const end of [index, index + 1]) tangents[end] *= slope && 3 / steepness;
+  });
+  return points.slice(1).reduce((path, { x, y }, index) => {
+    const from = points[index], third = (x - from.x) / 3;
+    return path + `C${from.x + third} ${from.y + tangents[index] * third} ${x - third} ${y - tangents[index + 1] * third} ${x} ${y}`;
+  }, `M${points[0].x} ${points[0].y}`);
 }
 
-function drawChart(chart, hourly, daily) {
-  const width = chart.clientWidth, height = chart.clientHeight;
-  if (hourly.length < 2 || (mode !== 'row' && height < 36)) { chart.remove(); return; }
-  const WORTH_SHOWING = 20;
-  const chances = hourly.map((hour) => hour.precipitationProbability || 0), mostRain = Math.max(...chances);
-  const wet = mostRain >= WORTH_SHOWING;
-  const rainMax = Math.round(Math.max(8, Math.min(16, height * 0.15)));
-  // A chart with less than 16 px of curve above the rain and the hours takes the row's compact form.
-  const compact = mode === 'row' || height - 41 - (wet ? rainMax + 5 : 0) < 16;
-  const rainy = wet && !compact;
-  const withSun = mode === 'large' || mode === 'tall';
-  const measure = document.createElement('canvas').getContext('2d');
-  const textWidth = (text, font) => { measure.font = font + ' "Google Sans Flex"'; return measure.measureText(text).width; };
-  const hourText = (index) => index ? hourly[index].time.slice(11, 13) : T.now;
-  const left = Math.max(6, textWidth(T.now, '550 11px') / 2);
-  const right = width - Math.max(6, textWidth(hourText(hourly.length - 1), '550 11px') / 2);
-  const step = (right - left) / (hourly.length - 1);
-  const xOf = (index) => left + index * step;
-  const textTop = compact ? 4 : -8, baseline = height - (compact ? 5 : 1);
-  const rainBottom = baseline + 1 - (compact ? 14 : 19);
-  const top = compact ? 4 : 18;
-  const bottom = Math.max(top, rainBottom - (rainy ? rainMax + 9 : compact ? 3 : 4));
-  const temps = hourly.map((hour) => hour.temperature);
-  const low = Math.min(...temps), high = Math.max(...temps);
-  const scale = (bottom - top) / Math.max(high - low, 1);
-  const yOf = (value) => (top + bottom) / 2 - (value - (high + low) / 2) * scale;
-  const points = temps.map((value, index) => [xOf(index), yOf(value)]);
-  const curve = monotone(points);
-
-  const taken = [];
-  const take = (x0, x1, y0, y1, margin) => taken.push({ x0, x1, y0, y1, margin });
-  const along = (visit) => { for (let x = left; x <= right; x += 3) visit(x); };
-  const free = (x0, x1, y0, y1, gap) => x0 >= -4 && x1 <= width + 4 && y0 >= textTop && y1 <= baseline + 1
-    && taken.every((other) => {
-      const m = other.margin ?? gap, above = Math.min(m, 3);
-      return x1 + m < other.x0 || x0 - m > other.x1 || y1 + above < other.y0 || y0 - above > other.y1;
-    });
-  let marks = '', texts = '';
-  const label = (text, cls, weight, size, gap, candidates) => {
-    const w = textWidth(text, `${weight} ${size}px`);
-    for (const [x, y, anchor] of candidates) {
-      const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2, y0 = y - size * 0.74;
-      if (!free(x0, x0 + w, y0, y, gap)) continue;
-      take(x0, x0 + w, y0, y);
-      texts += `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${text}</text>`;
-      return true;
-    }
-    return false;
-  };
-  const anchorOf = (x) => x < 14 ? 'start' : x > width - 14 ? 'end' : 'middle';
-  const nudge = (x) => (anchorOf(x) === 'start' ? x - 3 : anchorOf(x) === 'end' ? x + 3 : x);
-  const above = (x, y) => [nudge(x), y - 7, anchorOf(x)], below = (x, y) => [nudge(x), y + 15, anchorOf(x)];
-  const dot = (x, y, r, fill, ring) => {
-    marks += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="2"/>`;
-  };
-  const area = (line, floor, fill) => {
-    marks += `<path d="${line}L${right.toFixed(1)},${floor}L${left.toFixed(1)},${floor}Z" ${fill}/>`;
-  };
-
-  along((x) => take(x - 1.5, x + 1.5, curve.at(x) - 2, curve.at(x) + 2, 1.5));
-  const rainPoints = chances.map((chance, index) => [xOf(index), rainBottom - rainMax * chance / 100]);
-  if (rainy) {
-    const rain = monotone(rainPoints);
-    area(rain.path(), rainBottom, 'fill="var(--sys-tertiary)" opacity="0.42"');
-    along((x) => { if (rain.at(x) < rainBottom - 1) take(x - 1.5, x + 1.5, rain.at(x) - 2, rainBottom, 1.5); });
-  }
-  const line = curve.path(), floor = (bottom + rainBottom) / 2;
-  marks += `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${floor}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>`;
-  area(line, floor.toFixed(1), 'fill="url(#fade)"');
-  marks += `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="${compact ? 2.25 : 2.75}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const [startX, startY] = points[0];
-  dot(startX, startY, compact ? 3.5 : 4.5, 'var(--accent)', 'var(--panel)');
-  take(startX - 6, startX + 6, startY - 6, startY + 6, 1);
-
-  for (let index = 0; index < hourly.length; index += withSun ? 6 : 3) {
-    label(hourText(index), '', 550, 11, 2, [[xOf(index), baseline, 'middle']]);
-  }
-  const sunTimes = withSun ? daily.flatMap((day) => [day.sunrise, day.sunset]).filter(Boolean) : [];
-  for (const time of sunTimes) {
-    const x = xOf((new Date(time) - new Date(hourly[0].time)) / 3600000);
-    if (x < left + 10 || x > right - 2 || !label(hhmm(time), 'sun', 650, 11, 6, [[nudge(x), baseline, anchorOf(x)]])) continue;
-    const y = curve.at(x);
-    marks += `<line x1="${x.toFixed(1)}" y1="${(y + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(baseline - 13).toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1.25" stroke-dasharray="1.5 3" stroke-linecap="round"/>`;
-    dot(x, y, 3.25, 'var(--panel)', 'var(--ink-soft)');
-    take(x - 5, x + 5, y - 5, y + 5, 1);
-    take(x - 1, x + 1, y, baseline - 12, 2);
-  }
-  const extreme = (index, sides) => {
-    if (index === 0 || high - low < 1) return;
-    const [x, y] = points[index];
-    if (label(degrees(temps[index]), 'extreme', 650, 12, 6, sides.map((side) => side(x, y)))) dot(x, y, 2.5, 'var(--accent)', 'var(--panel)');
-  };
-  extreme(temps.indexOf(high), [above, below]);
-  extreme(temps.lastIndexOf(low), compact ? [above, below] : [below, above]);
-  if (rainy) {
-    const [x, y] = rainPoints[chances.indexOf(mostRain)];
-    label(`${mostRain}%`, 'rain', 650, 11, 4, [[nudge(x), y - 4, anchorOf(x)], [x + 10, y + 4, 'start'], [x - 10, y + 4, 'end']]);
-  }
-  chart.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${marks}${texts}</svg>`;
-}
+document.fonts.load('400 52px "Google Sans Flex"').then(() => {
+  chooseLayout();
+  if (!widget.location) message(T.chooseLocation, T.toChoose, T.location, PLACE, 'url:ginko://settings/location');
+  else if (!widget.weather) message(T.noForecast, T.toLoad, T.load, RELOAD, 'refresh');
+  else show(widget.weather);
+});
 </script>
 </body>
 </html>

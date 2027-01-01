@@ -243,7 +243,7 @@ enum class BuiltInTemplate(
     private val markers: List<String>,
 ) {
     WEATHER("templates/weather.html", R.string.template_weather, listOf("id=\"now-icon\"", "id=\"condition\"")),
-    NEXT("templates/next.html", R.string.template_next, listOf("startOf(event)", "T.afterThat")),
+    NEXT("templates/next.html", R.string.template_next, listOf("startOf(event)", "endOf(event)")),
     HOME("templates/home.html", R.string.template_home, listOf("id=\"status\"", "<template id=\"ha\">")),
     TILES("templates/tiles.html", R.string.template_tiles, listOf("id=\"calendar\"", "id=\"notes\"", "id=\"sky\"")),
     ;

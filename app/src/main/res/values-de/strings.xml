@@ -153,6 +153,8 @@
     <string name="sample_room_kitchen">Küche</string>
     <string name="sample_room_bedroom">Schlafzimmer</string>
     <string name="sample_room_office">Büro</string>
+    <string name="sample_room_bathroom">Bad</string>
+    <string name="sample_room_hallway">Flur</string>
     <string name="sample_music">Lieblingssongs</string>
     <string name="sample_headphones">Kopfhörer</string>
     <string name="sample_watch">Uhr</string>

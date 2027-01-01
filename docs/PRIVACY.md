@@ -31,7 +31,7 @@ What data Ginko processes, where it goes and what stays on the device. Before ev
 
 ### Events
 
-- Permission `READ_CALENDAR`. Android asks for it when you give a template the events permission in the editor, or tap "Allow calendar access" in a calendar widget.
+- Permission `READ_CALENDAR`. Android asks for it when you give a template the events permission in the editor, or tap "Show events" in a calendar widget.
 - The app reads the events of the visible calendars from now until 7 days from now that have not ended yet, without canceled events and declined invitations, at most 30: ID, title, start, end, all-day flag, color, location and calendar name (for accounts often an email address).
 - The app passes them only to templates with the events permission (`widget.events`) and does not store them separately; they are part of the last rendered widget image (see [On the device](#on-the-device)).
 - They reach the network only if a template with this permission has also been allowed an internet host, or through the paths under [What remains possible](#what-remains-possible).
@@ -120,7 +120,7 @@ The list is complete; `scripts/privacy-check.sh` fails as soon as the release AP
 | `ACCESS_NETWORK_STATE` | Kind of connection for templates (`widget.network`), WorkManager (library for background work) | at install |
 | `ACCESS_LOCAL_NETWORK` | Android 17: Home Assistant and its discovery in the local network | at runtime, in Settings when searching, testing or signing in |
 | `ACCESS_COARSE_LOCATION` | Approximate location as the weather location | at runtime, after a tap on "Use current location" |
-| `READ_CALENDAR` | Events for templates with the permission | at runtime, when allowing events in the editor or after a tap on "Allow calendar access" |
+| `READ_CALENDAR` | Events for templates with the permission | at runtime, when allowing events in the editor or after a tap on "Show events" in a calendar widget |
 | `BLUETOOTH_CONNECT` | Connected Bluetooth devices for templates with the permission | at runtime, when allowing Bluetooth devices in the editor or after a tap on a link `ginko://permission/bluetooth` |
 | `QUERY_ALL_PACKAGES` | `app:` actions and `/app-icon/` for any installed app, default apps for phone, SMS, camera and browser | at install |
 | `HIDE_OVERLAY_WINDOWS` | Hide other apps' overlays over the confirmation for Home Assistant actions | at install |
@@ -150,7 +150,8 @@ The other 12 components are not exported, among them `ActionReceiver`, `UpdateRe
 
 - All PendingIntents of tap areas are immutable (`FLAG_IMMUTABLE`) and unique per widget and area. Two callbacks are mutable, because the answer is filled in from outside, and both go explicitly to receivers that are not exported: for "Add to home screen", the launcher adds the new widget's ID, and `ActionReceiver` only binds widgets of this app that do not have a template yet; for an update, Android adds the result of the installation for `UpdateResultReceiver`.
 - `url:` and `intent` only start activities of other apps; if they lead to Ginko itself, the tap only shows a hint.
-- The built-in templates open no web pages. A tap on the Weather widget, or on the weather tile of the Tiles widget, refreshes it, or opens the location setting while no location is set, unless you choose another action in the editor.
+- The built-in templates open web pages in one case only: if the place of an event is a link, such as that of a video call, a button in the Next up widget opens it. If it is a place, the button hands it to your maps app. Both happen only when you tap the button.
+- A tap on the Weather widget, or on the weather tile of the Tiles widget, refreshes it, or opens the location setting while no location is set, unless you choose another action in the editor.
 - The app turns `ginko://` links into explicit intents; no intent filter declares the scheme.
 - `ha:` actions ask for confirmation before they run, unless the template has been allowed exactly this call: action, entities and data (only for `climate.set_temperature` and `cover.set_cover_position`, any number as temperature or position). The permission is checked again at the tap. Only actions on individually named entities of their own domain can be allowed, and `all` only for lights and similar entities that open nothing; cross-domain actions, integration actions and actions on devices, areas, floors or labels always ask.
 - Locks, alarm panels, valves, groups and covers that are not blinds or similar ask on every tap and cannot be allowed, even if they only appear in the data or are members of a scene or cover group. The app looks up covers and scenes in Home Assistant right before running the call (at most twelve; with more, the call counts as security-relevant). If Home Assistant cannot be reached at that point, a direct tap does not run, and the permission stays. Targets that Home Assistant could read differently from the app (such as a JSON object as `entity_id`) make an action invalid.

@@ -55,6 +55,7 @@ class AppIconTargetsTest {
             DeviceData(
                 now = "2026-11-26T12:00:00Z",
                 locale = "en-US",
+                hourCycle = "h12",
                 battery = Battery(level = 50),
                 nextAlarm = null,
             )

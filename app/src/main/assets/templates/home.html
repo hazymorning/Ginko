@@ -5,235 +5,235 @@
 <meta name="widget-home-assistant" content="optional">
 <style>
 :root {
-  --panel: var(--sys-surface-container-low);
-  --tile: var(--sys-surface-container-high);
-  --edge: color-mix(in srgb, #000 6%, transparent);
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
+  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --accent: var(--sys-primary);
-  --on: var(--sys-primary);
-  --on-ink: var(--sys-on-primary);
-  --chip: var(--sys-primary-container);
-  --on-chip: var(--sys-on-primary-container);
-  --media: var(--sys-secondary-container);
-  --on-media: var(--sys-on-secondary-container);
-  --alert: var(--sys-error);
-  --alert-tile: color-mix(in srgb, var(--sys-error) 14%, var(--tile));
-  --line: color-mix(in srgb, var(--sys-outline-variant) 70%, transparent);
+  --control: color-mix(in srgb, var(--sys-on-surface) 7%, transparent);
+  --on-control: var(--sys-on-surface);
+  --on: color-mix(in srgb, var(--sys-secondary) 58%, var(--sys-on-surface));
+  --on-ink: var(--sys-surface-container);
+  --symbol: #ffd79a;
+  --alert: #b3261e;
+  --alert-tile: #b3261e;
+  --on-alert-tile: #fff;
   --radius: var(--sys-widget-radius, 28px);
-  --pad: 12px;
-  --inner: max(8px, calc(var(--radius) - var(--pad)));
+  --inner: 16px;
+  --pad: 16px;
   --gap: 8px;
+  --title: 16px;
+  --body: 14px;
+  --label: 12px;
+}
+body {
+  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
+  --glass: color-mix(in srgb, var(--panel) 35%, transparent);
+  --glass-low: color-mix(in srgb, var(--panel-low) 28%, transparent);
+  --on-low: color-mix(in srgb, var(--on) 65.5%, var(--sys-on-surface));
+  --on-ink-soft: color-mix(in srgb, var(--on-ink) 72%, var(--on-low));
+  --accent-ink: color-mix(in srgb, color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant)) 86%, var(--ink));
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: var(--sys-surface-container);
-    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
+    --control: color-mix(in srgb, var(--sys-on-surface) 4%, transparent);
+    --on: color-mix(in srgb, var(--sys-on-surface) 19%, var(--sys-surface-container));
+    --on-ink: var(--sys-on-surface);
+    --alert: #ff8d80;
+  }
+  body {
+    --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7));
+    --glass: color-mix(in srgb, var(--panel) 89%, transparent);
+    --glass-low: color-mix(in srgb, var(--panel-low) 87%, transparent);
+    --on-low: color-mix(in srgb, var(--on) 79%, var(--sys-surface-container));
+    --on-ink-soft: color-mix(in srgb, var(--sys-on-surface-variant) 40%, var(--on-ink));
+    --accent-ink: color-mix(in srgb, color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant)) 86%, var(--ink));
   }
 }
 html, body { margin: 0; height: 100%; }
 body {
-  font-family: "Google Sans Flex", system-ui, sans-serif; font-variation-settings: "ROND" 65;
-  color: var(--ink); -webkit-font-smoothing: antialiased;
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
 }
-.panel { position: absolute; inset: 0; border-radius: var(--radius); background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
-.content { position: absolute; inset: 0; padding: var(--pad); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--gap); }
-.icon { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
-.num { font-variant-numeric: tabular-nums; }
-[hidden] { display: none !important; }
-
-.head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding-left: 4px; }
-.title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; line-height: 1; white-space: nowrap; }
-.title .icon { font-size: 20px; color: var(--accent); }
-.title b { font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
-.presence { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
-.chip {
-  flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 12px; box-sizing: border-box;
-  border-radius: 16px; background: var(--chip); color: var(--on-chip); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+main {
+  --margin: min(var(--pad) - 4px, var(--frame, 12px));
+  position: absolute; inset: 0; box-sizing: border-box; display: grid; overflow: hidden;
+  padding: var(--margin) calc(var(--margin) + var(--beside, 0px)) calc(var(--margin) + var(--below, 0px)) var(--margin);
+  border-radius: var(--radius);
+  background: linear-gradient(var(--panel), var(--panel-low));
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
 }
-.chip span { display: flex; align-items: center; gap: 4px; }
-.chip .icon { font-size: 16px; }
-.chip i { flex: none; width: 1px; height: 12px; background: currentColor; opacity: 0.3; }
-.chip em { min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }
-.chip.tight .icon { display: none; }
-.head.alert { padding-left: 0; }
-.head.alert .title { display: none; }
-.head.alert .chip { flex: 1 1 auto; min-width: 0; background: var(--alert-tile); color: var(--alert); }
-
-.card { background: var(--tile); border-radius: var(--inner); }
-.status { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 16px; }
-.row { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.2; }
-.row + .row { border-top: 1px solid var(--line); }
-.row > span { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
-.row em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
-.row .icon { font-size: 18px; color: var(--accent); }
-.row b { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row.notice > span { flex: 0 1 auto; }
-.row.notice b { flex: none; }
-.quiet { color: var(--ink-soft); font-weight: 500 !important; }
-.row.alert .icon, .row.alert b { color: var(--alert); }
-
-.strip { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; }
-.cell { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 0 12px; }
-.cell + .cell { border-left: 1px solid var(--line); }
-.cell small { font-size: 11px; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cell b { font-size: 14px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cell em { font-size: 11px; font-style: normal; font-weight: 500; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cell.alert { background: var(--alert-tile); }
-.cell.alert b { color: var(--alert); }
-.trio { flex: none; height: 72px; }
-.trio .cell b { font-size: 16px; }
-
-.rooms { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
-.rooms-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 32px; padding-left: 4px; }
-.rooms-head > b { flex: none; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rooms-head > b.alert { flex: 0 1 auto; color: var(--alert); }
-.rooms-head > span { padding-right: 4px; font-size: 12px; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
-.grid { flex: 1 1 auto; min-height: 0; display: grid; gap: var(--gap); }
-.room {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; min-height: 0; padding: 12px;
-  box-sizing: border-box; border-radius: var(--inner); background: var(--tile); color: var(--ink);
+/* Around small keys there is less of it. */
+@media (max-width: 129px), (max-height: 129px) { main { --frame: 8px; } }
+@media (max-height: 99px) { main { --frame: clamp(4px, 50vh - 20px, 12px); } }
+@media (max-width: 109px) and (max-height: 99px) { main { --frame: 4px; } }
+/* What the editor inserts, like a key: in a row below the rest, or beside it where there is little height. */
+.added {
+  position: absolute; inset: auto 0 0; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: var(--gap);
+  max-height: 60%; padding: 0 var(--margin) var(--margin); font-size: var(--body); font-weight: 550; line-height: 1.25;
+  overflow-wrap: break-word; hyphens: auto;
 }
-.room.on { background: var(--on); color: var(--on-ink); }
-.room-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.room .icon { font-size: 18px; color: var(--accent); }
-.room.on .icon { color: inherit; }
-.room-top span { font-size: 12px; font-weight: 600; line-height: 1; color: var(--ink-soft); }
-.room.on .room-top span { color: inherit; opacity: 0.85; }
-.room b {
-  font-size: 12px; font-weight: 600; line-height: 1.15; overflow-wrap: break-word; hyphens: manual;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+.added.aside {
+  inset: 0 0 0 auto; display: grid; grid: repeat(auto-fit, minmax(40px, auto)) / auto-flow auto; align-content: center;
+  max-width: max(60%, 100% - 110px); max-height: none; padding: var(--margin) var(--margin) var(--margin) 0;
 }
-.room b.line { white-space: nowrap; text-overflow: ellipsis; }
-
-.media { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 2px 0 16px; box-sizing: border-box; border-radius: var(--inner); background: var(--tile); }
-.media.playing { background: var(--media); color: var(--on-media); }
-.media > .icon { font-size: 20px; color: var(--accent); }
-.media.playing > .icon { color: inherit; }
-.media.tight > .icon { display: none; }
-.media .text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.media b, .action b { font-size: 14px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.media small, .action small { font-size: 12px; font-weight: 500; line-height: 1.15; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.play {
-  flex: none; display: grid; place-items: center; width: 48px; height: 48px; box-sizing: border-box; border: 6px solid transparent;
-  border-radius: 50%; background-clip: padding-box; background-color: var(--panel); color: var(--ink);
+.added > * {
+  display: grid; align-items: center; justify-items: center; box-sizing: border-box; max-width: 100%; padding: 3px 6px;
+  border-radius: var(--inner); background: var(--control); color: var(--on-control);
 }
-.media.playing .play { background-color: var(--on); color: var(--on-ink); }
-.play .icon { font-size: 18px; }
-
-.dock { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); }
-.action {
-  display: flex; align-items: center; gap: 8px; min-width: 0; height: 52px; padding: 0 16px; box-sizing: border-box;
-  border-radius: var(--inner); background: var(--tile); color: var(--ink);
+.added > :has(img) { min-width: 54px; padding: 2px 4px; }
+.added img { display: block; max-width: 80vw; max-height: 40px; object-fit: contain; }
+body:not([data-layout="card"]) .added > * { background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink); }
+@media (max-height: 99px) { .added { font-size: 13px; } }
+@media (min-height: 100px) { .added > * { min-height: 44px; padding-inline: 12px; } }
+@media (max-width: 109px) {
+  .added { justify-content: center; max-height: 70%; font-size: var(--label); line-height: 13px; text-align: center; }
+  .added > * { padding: 2px 4px; }
+  .added img { max-height: min(40px, 36vh); }
 }
-.action:empty { display: none; }
-.dock.tight .action > .icon, .rooms-head.tight .action > .icon { display: none; }
-.action.on { background: var(--on); color: var(--on-ink); }
-.action .icon { font-size: 20px; color: var(--accent); }
-.action.on .icon { color: inherit; }
-.action > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.action.pill {
-  flex: 0 1 auto; height: 48px; margin: -8px -8px -8px 0; padding: 0 12px; border: 8px solid transparent; background-clip: padding-box;
-  border-radius: 24px; gap: 4px; background-color: var(--tile);
+.icon { display: block; flex: none; width: 24px; height: 24px; fill: currentColor; }
+.icon[data-symbol="hallway"] { stroke: currentColor; stroke-width: 38; stroke-linejoin: round; }
+.icon.mark { width: 15px; height: 15px; color: var(--alert); }
+:is(.notice, .air) .mark { position: relative; top: -1px; }
+
+/* Something to press: lit, or not. */
+.key {
+  position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden;
+  border-radius: var(--inner); background: var(--control); color: var(--on-control);
 }
-.action.pill.on { background-color: var(--on); }
-.action.pill .icon { font-size: 18px; }
-.action.pill small { display: none; }
-
-[data-mode="compact"] .content { gap: 12px; }
-[data-mode="large"] .content, [data-mode="tall"] .content { gap: 16px; }
-[data-mode="narrow"] .content, [data-mode="wide"] .content { justify-content: space-between; }
-
-.brief { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
-.brief > span { display: flex; align-items: center; gap: 8px; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
-.brief .icon { font-size: 16px; color: var(--accent); }
-.brief small { font-size: 12px; font-weight: 500; line-height: 1.15; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brief small.alert { color: var(--alert); font-weight: 600; }
-
-[data-mode="narrow"] .head { padding: 0; }
-[data-mode="narrow"] .title { display: none; }
-[data-mode="narrow"] .chip { flex: 1 1 auto; min-width: 0; }
-[data-mode="narrow"] .status { padding: 0 12px; }
-[data-mode="narrow"] .row { min-height: 32px; font-size: 12px; }
-[data-mode="narrow"] .row .icon { display: none; }
-[data-mode="narrow"] .status.tight .row { gap: 8px; }
-[data-mode="narrow"] .status.tight .row:not(.notice) .icon { display: block; }
-[data-mode="narrow"] .status.tight .row:not(.notice) em { display: none; }
-[data-mode="narrow"] .dock { grid-auto-flow: row; }
-[data-mode="narrow"] .action, [data-mode="wide"] .action { height: 48px; }
-[data-mode="narrow"] .action { padding: 0 12px; }
-[data-w="3"] .cell { padding: 0 10px; }
-[data-w="3"] .strip:not(.trio) .cell b { font-size: 12px; }
-
-[data-mode="row"] .content { flex-direction: row; align-items: center; gap: 12px; }
-[data-mode="row"] .brief { flex: 1 1 auto; padding-left: 4px; }
-[data-mode="row"] .dock { margin: -4px; }
-[data-mode="row"] .action {
-  width: 48px; height: 48px; padding: 0; justify-content: center; border: 4px solid transparent; background-clip: padding-box;
-  border-radius: calc(var(--inner) + 4px); background-color: var(--tile);
+.key > .icon:not(.mark) { opacity: 0.72; }
+.key.on {
+  background: linear-gradient(var(--on), var(--on-low)); color: var(--on-ink);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 8%, transparent), inset 0 0 0 1px color-mix(in srgb, currentColor 4%, transparent);
 }
-[data-mode="row"] .action.on { background-color: var(--on); }
-[data-mode="row"] .action > div { display: none; }
-[data-mode="row"][data-w="2"] .brief > span .icon { display: none; }
+.key.on > .icon { opacity: 1; color: var(--symbol); }
+.key.on .mark { color: #ff8d80; }
+.key.alarm { background: var(--alert-tile); color: var(--on-alert-tile); }
+.key.alarm > .icon { opacity: 1; }
+.key img { width: 30px; height: 30px; }
+.stale :is(.place, .player) { opacity: 0.5; }
 
-[data-mode="mini"] .content, [data-mode="column"] .content { padding: 8px; }
-[data-mode="mini"] .brief { flex: 1 1 auto; align-items: center; }
-[data-mode="mini"] .brief > span { font-size: 22px; }
-[data-mode="mini"] .brief small { display: flex; align-items: center; gap: 4px; font-size: 11px; }
-[data-mode="mini"] .brief small .icon { font-size: 12px; }
-[data-mode="column"] .brief { flex: none; align-items: center; padding-top: 4px; }
-[data-mode="column"] .brief small { font-size: 11px; }
-[data-mode="column"] .rooms { gap: 0; }
-[data-mode="column"] .room { align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; text-align: center; }
-[data-mode="column"] .room b { max-width: calc(100% + 4px); font-size: 11px; line-height: 13px; overflow-wrap: normal; text-overflow: ellipsis; }
+/* What is on and what is open, and the key for all lights. */
+[data-layout="card"] main { grid-template: minmax(44px, auto) minmax(0, 1fr) / minmax(0, 1fr) auto; }
+#status { align-self: center; min-width: 0; padding: 0 12px 0 4px; }
+.title, .more, .topic, .heading, .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
+.more { font-size: var(--body); line-height: calc(var(--body) + 5px); color: var(--ink-soft); }
+#status .more { display: flex; gap: 6px; }
+:is(#status, .alarm) .more { margin: 1.5px 0 -3.5px; }
+.notice { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 3.5px; font-weight: 600; color: var(--alert); }
+.notice span { flex: 1 1 0; min-width: 0; }
+[data-layout="card"] #all-lights { width: 44px; height: 44px; }
+.alarm .words { flex: 1 1 0; min-width: 0; padding-right: 14px; }
+.alarm .more { color: inherit; opacity: 0.86; }
+[data-layout="card"] .alarm { height: 44px; }
+[data-layout="card"] .alarm > .icon { margin: 0 12px 0 10px; }
 
-.message {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 8px; padding: 12px; box-sizing: border-box; text-align: center; line-height: 1.3;
+/* The rooms. */
+#rooms { grid-column: 1 / -1; display: grid; gap: var(--gap); margin-top: 10px; }
+[data-layout="card"] .place > .icon { position: absolute; left: 12px; top: 11px; width: 23px; height: 23px; }
+.air { position: absolute; right: 11.5px; top: 16px; display: flex; align-items: center; gap: 5px; font-size: var(--label); font-weight: 500; line-height: 16px; color: var(--ink-soft); }
+.on .air { color: var(--on-ink-soft); }
+.name { position: absolute; left: 12px; right: 9px; bottom: 8.5px; font-size: 13px; font-weight: 550; line-height: 14.5px; white-space: pre; }
+.low .place > .icon { top: 8px; }
+.low .air { top: 13px; }
+.narrow .name { right: 5px; }
+.slender .place > .icon { left: 10px; }
+.slender .name { left: 10px; font-size: var(--label); line-height: 13.5px; }
+
+/* The music. */
+.player { grid-column: 1 / -1; display: flex; align-items: center; height: 62px; margin-top: var(--gap); border-radius: var(--inner); background: var(--control); color: var(--on-control); }
+.cover { flex: none; width: 44px; height: 44px; margin: 0 11px 0 9px; border-radius: 10px; object-fit: cover; }
+div.cover { display: grid; place-items: center; background: color-mix(in srgb, currentColor 9%, transparent); }
+.cover .icon { opacity: 0.72; }
+.player .words { flex: 1 1 0; min-width: 0; padding: 3.5px 8px 0 0; }
+.player .words:first-child { padding-left: 14px; }
+.player .more { margin-top: 0.5px; }
+.play { flex: none; width: 44px; height: 44px; margin-right: 9px; border-radius: 14px; }
+.play.on > .icon { color: inherit; }
+.skip { align-self: stretch; flex: none; display: grid; place-items: center; width: 44px; margin-left: -5px; padding-right: 9px; }
+
+/* Smaller, only the keys, in a frame that shows the wallpaper. */
+[data-layout="keys"] main { gap: var(--gap); background: linear-gradient(var(--glass), var(--glass-low)); }
+[data-layout="keys"] #status { display: none; }
+[data-layout="keys"] #rooms { display: contents; }
+[data-layout="keys"] .key { gap: 3.5px; }
+[data-layout="keys"] .slender .key { flex-direction: column; gap: 1px; }
+[data-layout="keys"] .key:has(.icon + .name) { padding-inline: 10px; }
+[data-layout="keys"] .name { position: static; min-width: 0; font-weight: 600; }
+[data-layout="keys"] .name:only-child { flex: none; width: calc(100% - 8px); font-size: var(--label); line-height: 13.5px; text-align: center; }
+/* A room that has no lights. */
+[data-layout="keys"] .reading { gap: 2.5px; }
+[data-layout="keys"] .reading .icon:not(.mark) { width: 17px; height: 17px; }
+[data-layout="keys"] .reading .count { font-size: 13px; }
+.on > .name:only-child { color: var(--symbol); }
+.count { margin: 2px 0 0 0.5px; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+.count:only-child { max-width: calc(100% - 8px); min-width: 0; }
+@media (prefers-color-scheme: light) {
+  [data-layout="keys"] .key:not(.on, .alarm) {
+    --share: 62%;
+    background: linear-gradient(color-mix(in srgb, var(--on) var(--share), transparent), color-mix(in srgb, var(--on-low) var(--share), transparent));
+    color: var(--on-ink);
+  }
+  [data-layout="keys"] .reading:not(.on, .alarm) { --share: 84%; }
+  [data-layout="keys"] .key:not(.on, .alarm) > .icon:not(.mark) { opacity: 0.86; }
+  [data-layout="keys"] .mark { color: #ff8d80; }
 }
-.message .icon { font-size: 32px; color: var(--accent); }
-.message > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.message strong { font-size: 16px; font-weight: 600; }
-.message span { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
-[data-h="1"]:not([data-w="1"]) .message { flex-direction: row; gap: 12px; text-align: left; }
-[data-h="1"]:not([data-w="1"]) .message > div { align-items: flex-start; }
-[data-w="1"] .message strong, .message.small strong { font-size: 12px; }
-[data-w="1"] .message span { display: none; }
+
+/* One cell is one key. */
+[data-layout="tile"] main { background: linear-gradient(var(--glass), var(--glass-low)); }
+[data-layout="tile"] main:not(:has(.added)) { --margin: 0px; background: none; box-shadow: none; }
+[data-layout="tile"] main:not(:has(.added)) .key { border-radius: inherit; }
+[data-layout="tile"] .key > * { zoom: var(--scale); }
+[data-layout="tile"] .key:not(.on, .alarm) {
+  background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
+}
+[data-layout="tile"] .icon { width: 26px; height: 26px; opacity: 1; }
+[data-layout="tile"] :is(#status, #rooms) { display: none; }
+
+/* In place of all this: what is missing, or what is open in a home without rooms and lights. */
+.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; padding: var(--pad); }
+.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
+.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 23px; letter-spacing: -0.008em; }
+.message .more { margin-top: 1px; line-height: calc(var(--body) + 7px); white-space: normal; }
+.message .key { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; }
+.message .icon { width: 22px; height: 22px; }
+[data-layout="message"] .key > .icon { opacity: 1; }
+.open .message :is(.heading, .word, .icon) { color: var(--alert); }
+[data-strip] .message { display: flex; flex-direction: column; justify-content: center; padding-block: 0; }
+[data-strip] .message .more { white-space: nowrap; }
+[data-strip] .message .key { display: none; }
+[data-strip] .heading { font-size: 18px; line-height: 21px; }
+[data-strip="wide"] .topic { display: none; }
+[data-strip="wide"] .heading { margin: 0; font-size: var(--title); font-weight: 600; line-height: 20px; letter-spacing: 0; }
+[data-strip="slim"] .message .more { display: none; }
+[data-strip] .open .heading { margin-right: 28px; }
+[data-strip] .open .message .key { display: flex; inset: 0 var(--pad) 0 auto; width: auto; height: auto; background: none; }
+[data-narrow] .message { display: grid; grid-template-columns: 100%; align-content: center; justify-items: center; gap: 4px; padding: 0 6px; text-align: center; }
+.word { justify-self: stretch; font-size: var(--label); font-weight: 600; line-height: 15px; white-space: nowrap; }
 </style>
 </head>
 <body>
-<main class="panel">
-  <div class="content" id="content" data-action="app:io.homeassistant.companion.android" aria-label="Open Home Assistant">
-    <header class="head" id="head" hidden>
-      <div class="title"><span id="home-icon"></span><b id="title"></b><span class="presence" id="presence" hidden></span></div>
-      <div class="chip num" id="chip" hidden></div>
-    </header>
-    <div class="brief" id="brief" hidden></div>
-    <section class="trio card strip" id="trio" hidden></section>
-    <section class="status card" id="status" hidden></section>
-    <section class="strip card" id="strip" hidden></section>
-    <section class="rooms" id="rooms" hidden>
-      <div class="rooms-head" id="rooms-head"><b id="rooms-label"></b></div>
-      <div class="grid" id="grid"></div>
-    </section>
-    <section class="media" id="media" hidden></section>
-    <div class="dock" id="dock" hidden>
-      <div class="action" id="all-lights" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
-      <div class="action" id="second" data-action="ha:light.turn_on" aria-label="Lights in a room"></div>
-    </div>
-  </div>
+<main data-action="app:io.homeassistant.companion.android" aria-label="Smart Home">
+  <div id="status" class="words"></div>
+  <div class="key" id="all-lights" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
+  <div id="rooms" class="rooms"></div>
 </main>
 <template id="ha">
 {%- set gone = ['unavailable', 'unknown'] -%}
-{%- set outside = 'aussen|außen|outdoor|outside|exterior|garten|garden|balkon|balcony|terrasse|terrace|patio|cpu|battery|akku|weather|wetter|forecast' -%}
-{%- set open_air = 'aussen|außen|outdoor|outside|exterior|balkon|balcony|terrasse|terrace|patio' -%}
-{%- set before = 'scene.ginko_lights_before' -%}
+{%- set outside = 'aussen|außen|outdoor|outside|exterior|garten|garden|balkon|balcony|terrasse|terrace|patio|weather|wetter|forecast' -%}
+{%- set no_air = 'cpu|battery|akku|device|fridge|freezer|k(ü|u)hl|gefrier|aquarium|pool|boiler|vorlauf|r(ü|u)cklauf|wasser|water|taupunkt|dew' -%}
+{%- set elsewhere = outside ~ '|' ~ no_air -%}
 {%- macro pack(id) -%}
-{{ {'id': id, 'name': state_attr(id, 'friendly_name') or id, 'state': states(id), 'area': area_name(id),
-    'kind': state_attr(id, 'device_class'), 'unit': state_attr(id, 'unit_of_measurement')} | tojson }}
+{{ {'id': id, 'name': state_attr(id, 'friendly_name') or id, 'state': states(id),
+    'unit': state_attr(id, 'unit_of_measurement')} | tojson }}
 {%- endmacro -%}
 {%- macro lamp(s) -%}
-{{ {'id': s.entity_id, 'state': s.state, 'area': area_id(s.entity_id),
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_id(s.entity_id), 'changed': as_timestamp(s.last_changed) | int(0),
     'group': 'entity_id' in s.attributes or s.attributes.get('is_hue_group') == true} | tojson }}
 {%- endmacro -%}
 {%- macro reading(s) -%}
@@ -246,20 +246,18 @@ body {
 {{ {'name': s.name, 'open': s.state == 'on', 'area': area_name(s.entity_id), 'kind': s.attributes.get('device_class')} | tojson }}
 {%- endmacro -%}
 {%- macro player(s) -%}
-{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'title': s.attributes.get('media_title'), 'area': area_name(s.entity_id)} | tojson }}
+{{ {'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_name(s.entity_id), 'title': s.attributes.get('media_title'),
+    'artist': s.attributes.get('media_artist'), 'picture': s.attributes.get('entity_picture'),
+    'next': (s.attributes.get('supported_features') | int(0)) // 32 % 2 == 1, 'changed': as_timestamp(s.last_changed) | int(0)} | tojson }}
 {%- endmacro -%}
 {%- macro alert(s, type) -%}
 {{ {'type': type, 'name': s.name, 'kind': s.attributes.get('device_class'), 'area': area_name(s.entity_id)} | tojson }}
 {%- endmacro -%}
 {%- macro each(items, render) -%}[{% for s in items %}{{ render(s) }}{{ ',' if not loop.last }}{% endfor %}]{%- endmacro -%}
-{%- set temperatures = states.sensor | selectattr('attributes.device_class', 'eq', 'temperature') | rejectattr('state', 'in', gone) | list -%}
-{%- set humidities = states.sensor | selectattr('attributes.device_class', 'eq', 'humidity') | rejectattr('state', 'in', gone) | list -%}
-{%- set indoor = temperatures | rejectattr('entity_id', 'search', outside) | rejectattr('name', 'search', outside, true) | list -%}
-{%- set damp = humidities | rejectattr('entity_id', 'search', outside) | rejectattr('name', 'search', outside, true) | list -%}
-{%- set outdoor = temperatures | selectattr('entity_id', 'search', open_air) | list + temperatures | selectattr('name', 'search', open_air, true) | list -%}
-{%- set outdoor_damp = humidities | selectattr('entity_id', 'search', open_air) | list + humidities | selectattr('name', 'search', open_air, true) | list -%}
-{%- set weather = states.weather | rejectattr('state', 'in', gone) | list -%}
-{%- set power = states.sensor | selectattr('attributes.device_class', 'eq', 'power') | rejectattr('state', 'in', gone) | list -%}
+{%- set temperatures = states.sensor | selectattr('attributes.device_class', 'eq', 'temperature') | rejectattr('state', 'in', gone)
+    | rejectattr('entity_id', 'search', elsewhere) | rejectattr('name', 'search', elsewhere, true) | list -%}
+{%- set humidities = states.sensor | selectattr('attributes.device_class', 'eq', 'humidity') | rejectattr('state', 'in', gone)
+    | rejectattr('entity_id', 'search', elsewhere) | rejectattr('name', 'search', elsewhere, true) | list -%}
 {%- set hazards = states.binary_sensor | selectattr('attributes.device_class', 'in', ['moisture', 'smoke', 'gas', 'carbon_monoxide', 'safety'])
     | selectattr('state', 'eq', 'on') | list -%}
 {%- set unlocked = states.lock | selectattr('state', 'in', ['unlocked', 'open', 'opening', 'jammed']) | list -%}
@@ -267,717 +265,639 @@ body {
     | selectattr('state', 'in', ['open', 'opening']) | list -%}
 {%- set contacts = states.binary_sensor | selectattr('attributes.device_class', 'in', ['door', 'window', 'garage_door', 'opening'])
     | rejectattr('state', 'in', gone) | list -%}
-{%- set players = states.media_player | rejectattr('state', 'in', gone + ['off', 'standby']) | list -%}
+{%- set players = states.media_player | selectattr('state', 'in', ['playing', 'buffering', 'paused']) | list -%}
 {"time": {{ now().replace(second=0, microsecond=0).isoformat() | tojson }},
- "home": {{ state_attr('zone.home', 'friendly_name') | tojson }},
  "rooms": [{% for a in areas() %}{{ {'id': a, 'name': area_name(a)} | tojson }}{{ ',' if not loop.last }}{% endfor %}],
  "assigned": [{% for id in entities %}{{ pack(id) }}{{ ',' if not loop.last }}{% endfor %}],
  "lights": {{ each((states.light | rejectattr('state', 'in', gone) | list)[:100], lamp) }},
- "temperatures": {{ each(indoor[:40], reading) }},
- "humidities": {{ each(damp[:40], reading) }},
- "power": {{ each(power[:60], reading) }},
+ "temperatures": {{ each(temperatures[:40], reading) }},
+ "humidities": {{ each(humidities[:40], reading) }},
  "climates": {{ each((states.climate | rejectattr('state', 'in', gone) | list)[:20], climate) }},
- "outdoor": {{ ((outdoor | map(attribute='state') | first) if outdoor else (weather[0].attributes.get('temperature') if weather else none))
-    | float(none) | tojson }},
- "outdoorName": {{ ((area_name(outdoor[0].entity_id) or outdoor[0].name) if outdoor else none) | tojson }},
- "outdoorHumidity": {{ ((outdoor_damp | map(attribute='state') | first) if outdoor_damp else (weather[0].attributes.get('humidity') if weather else none))
-    | float(none) | tojson }},
  "contacts": {{ each(contacts[:40], contact) }},
  "media": {{ each(players[:10], player) }},
- "people": {{ states.person | rejectattr('state', 'in', gone) | map(attribute='state') | list | tojson }},
- "restore": {{ (state_attr(before, 'entity_id') is not none) | tojson }},
+ "restore": {{ (state_attr('scene.ginko_lights_before', 'entity_id') is not none) | tojson }},
  "alerts": [{% for s in hazards[:5] %}{{ alert(s, 'hazard') }},{% endfor %}{% for s in unlocked[:5] %}{{ alert(s, 'unlocked') }},{% endfor %}
     {%- for s in gates[:5] %}{{ alert(s, 'open') }},{% endfor %}null]}
 </template>
 <script>
-const ICONS = {
-  lightbulb: 'M422.5-103.5Q399-127 399-161h162q0 34-23.5 57.5T480-80q-34 0-57.5-23.5ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
-  lightbulb_off: 'M423.5-103Q401-126 399-161h162q-2 35-24.5 58T480-80q-34 0-56.5-23ZM670-368 250-787q41-48 100.5-79T480-897q122 0 211 89t89 211q0 72-29.5 130T670-368Zm-148 24H323q-68-45-105.5-108.5T180-597q0-21 3-41t8-37L78-788q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l711 711q9 9 9 21t-9 21q-9 9-21.5 9T789-78L522-344ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Z',
-  undo: 'M320-200q-17 0-28.5-11.5T280-240q0-17 11.5-28.5T320-280h244q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11L188-572q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l144-144q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H320Z',
-  home: 'M160-180v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H590q-12.75 0-21.37-8.63Q560-137.25 560-150v-220q0-12.75-8.62-21.38Q542.75-400 530-400H430q-12.75 0-21.37 8.62Q400-382.75 400-370v220q0 12.75-8.62 21.37Q382.75-120 370-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Z',
-  sensor_window: 'M220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h520q24 0 42 18t18 42v680q0 24-18 42t-42 18H220Zm30-430h160v-40h140v40h160v-280H250v280Zm0 60v280h460v-280H250Zm-30-370v680h520v-680H220Z',
-  music_note: 'M286.5-163.5Q243-207 243-270t43.5-106.5Q330-420 393-420q28 0 50.5 8t39.5 22v-420q0-13 8.5-21.5T513-840h174q13 0 21.5 8.5T717-810v75q0 13-8.5 21.5T687-705H543v435q0 63-43.5 106.5T393-120q-63 0-106.5-43.5Z',
-  pause: 'M615-200q-24.75 0-42.37-17.63Q555-235.25 555-260v-440q0-24.75 17.63-42.38Q590.25-760 615-760h55q24.75 0 42.38 17.62Q730-724.75 730-700v440q0 24.75-17.62 42.37Q694.75-200 670-200h-55Zm-325 0q-24.75 0-42.37-17.63Q230-235.25 230-260v-440q0-24.75 17.63-42.38Q265.25-760 290-760h55q24.75 0 42.38 17.62Q405-724.75 405-700v440q0 24.75-17.62 42.37Q369.75-200 345-200h-55Z',
-  play_arrow: 'M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Z',
-  vacuum: 'M73-113q-33-33-33-81t33-81q33-33 81-33t81 33q33 33 33 81t-33 81q-33 33-81 33t-81-33Zm119.5-42.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM330-80q-14 0-19.5-11.5t.5-24.5q9-18 13-38t4-40q0-72.21-50.9-123.1Q226.21-368 154-368q-8.97 0-18.5.5T117-365q-14 2-24.5-5T82-390v-141q0-24.75 17.63-42.38Q117.25-591 142-591h65v-153q0-73 51.27-124.5T383.33-920q53.67 0 99.17 29t65.5 80l278 671h64q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32Q902.75-80 890-80H684q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h80L489-786q-14-32-42.68-53T383-860q-47.96 0-81.98 34.02T267-744v153h76.16Q406-591 450-547t44 107v300q0 24.75-17.62 42.37Q458.75-80 434-80H330Z',
-  device_thermostat: 'M338.5-138.5Q280-197 280-280q0-51 23-96t68-67v-328q0-45.42 32-77.21Q435-880 480-880t77 31.79q32 31.79 32 77.21v328q45 22 68 67t23 96q0 83-58.5 141.5T480-80q-83 0-141.5-58.5ZM431-515h98v-53h-49v-39h49v-87h-49v-38.5h49V-771q0-20.83-14.12-34.91-14.13-14.09-35-14.09Q459-820 445-805.91q-14 14.08-14 34.91v256Z',
-  deck: 'M450-110v-490H128q-11 0-14.5-10.5T119-627l344-241q8.17-5 17.09-5 8.91 0 16.91 5l344 241q9 6 5.5 16.5T832-600H510v490q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q450-97.25 450-110Zm-330 0v-181.07L93-437q-2-12 5.5-22t19.86-12q11.64-2 21.14 4.5T151-448l27 138h132q12.75 0 21.38 8.62Q340-292.75 340-280v170q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q280-97.25 280-110v-140H180v140q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q120-97.25 120-110Zm500 0v-170q0-12.75 8.63-21.38Q637.25-310 650-310h132l27-138q2-12 12-18.5t22-4.5q12 2 19 12t5 22l-27 145.93V-110q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q780-97.25 780-110v-140H680v140q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q620-97.25 620-110Z',
-  lock_open: 'M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h360v-80q0-50-35-85t-85-35q-42 0-73.5 25.5T364-751q-4 14-16.5 22.5T320-720q-17 0-28.5-11t-8.5-26q11-68 66.5-115.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm240-200q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280Z',
-  water_drop: 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
-  smoke: 'M482-80q-16-5-23.5-19.5T456-130q9-29 8.5-54T448-236q-30-46-33-86.5t13-91.5q5-16 19.5-23.5T478-440q16 5 23.5 19.5T504-390q-9 29-9.5 53.5T512-284q28 45 31.5 86.5T532-106q-5 16-19.5 23.5T482-80Zm-176 0q-16-5-23.5-19.5T280-130q8-28 8.5-54T272-236q-30-44-32.5-86.5T252-414q5-16 19.5-23.5T302-440q16 5 23.5 19.5T328-390q-8 28-9 54t17 52q29 44 32 87t-12 91q-5 16-19.5 23.5T306-80Zm348 0q-16-5-23.5-19.5T628-130q8-28 8.5-54T620-236q-30-44-32.5-86.5T600-414q5-16 19.5-23.5T650-440q16 5 23.5 19.5T676-390q-9 29-9.5 54t17.5 52q28 44 31.5 87T704-106q-5 16-19.5 23.5T654-80ZM324-640l12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-40q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v40q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336Z',
-  garage: 'M200-120q-17 0-28.5-11.5T160-160v-400q0-19 8.5-36t23.5-28l240-180q11-8 23-12t25-4q13 0 25 4t23 12l240 180q15 11 23.5 28t8.5 36v400q0 17-11.5 28.5T760-120h-40q-17 0-28.5-11.5T680-160v-320q0-17-11.5-28.5T640-520H320q-17 0-28.5 11.5T280-480v320q0 17-11.5 28.5T240-120h-40Zm200-80q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280h160q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200H400Zm0-160q-17 0-28.5-11.5T360-400q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400q0 17-11.5 28.5T560-360H400Z',
-  link_off: 'm625-449-71-71h46q17 0 28.5 11.5T640-480q0 10-4 18t-11 13ZM820-84q-11 11-28 11t-28-11L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28ZM280-280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h120q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H280Zm80-160q-17 0-28.5-11.5T320-480q0-17 11.5-28.5T360-520h25l79 80H360Zm380 112q-9-14-6.5-30t16.5-25q23-17 36.5-42t13.5-55q0-50-35-85t-85-35H560q-17 0-28.5-11.5T520-640q0-17 11.5-28.5T560-680h120q83 0 141.5 58.5T880-480q0 49-22.5 91.5T795-318q-14 9-30 6.5T740-328Z',
-  toggle: 'M280-240q-100 0-170-70T40-480q0-100 70-170t170-70h400q100 0 170 70t70 170q0 100-70 170t-170 70H280Zm400-120q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z',
-  tap: 'M445-80q-29 0-56-12t-45-35L143-383q-7-9-7-20t8-19l4-4q14-15 34.5-18.5T221-438l99 53v-365q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v415q0 17-14.5 25.5t-29.5.5l-100-53 156 198q10 12 23.76 18 13.76 6 29.24 6h205q38 0 64-26t26-64v-170q0-25.5-17.25-42.75T680-460H490q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h190q50 0 85 35t35 85v170q0 63-43.5 106.5T650-80H445Zm43-250Zm-16.7-320q-13.3 0-21.8-8.63-8.5-8.62-8.5-21.37 0-1.5 4-15 7-12 11-26t4-29.48Q460-796 427.88-828q-32.12-32-78-32T272-827.92q-32 32.09-32 77.92 0 15 4 29t11 26q2 3 3 6.5t1 8.5q0 12.75-8.58 21.37-8.58 8.63-21.84 8.63-8.58 0-15.58-4t-11.17-11.84Q191-685 185.5-706.25q-5.5-21.25-5.5-44.2 0-70.55 49.5-120.05T350-920q71 0 120.5 49.5T520-750.31q0 22.99-5.7 44.28-5.71 21.29-16.3 40.03-4 8-11.04 12-7.05 4-15.66 4Z',
-  fan: 'M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33 10t-33 4q-63 0-111.5-55T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55-112.5T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-22 14-35.5 36T539-606l12 6q6 3 11 7l92-34q17-6 32.5-9.5T719-640q81 0 121 67t40 149q0 51-32 77.5T777-320q-25 0-48.5-11.5T689-367q-14-22-36-35.5T606-421l-6 12q-3 6-7 11l33 92q6 16 10 30.5t4 30.5q1 65-54 115T424-80Zm56-340q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z',
-  blinds: 'M160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v560h40q17 0 28.5 11.5T880-160q0 17-11.5 28.5T840-120H120q-17 0-28.5-11.5T80-160q0-17 11.5-28.5T120-200h40Zm80-480h320v-80H240v80Zm0 160h320v-80H240v80Zm0 320h480v-240h-80v73q14 10 22 25t8 32q0 29-20.5 49.5T600-240q-29 0-49.5-20.5T530-310q0-17 8-32t22-25v-73H240v240Zm400-480h80v-80h-80v80Zm0 160h80v-80h-80v80Z',
-  play: 'M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z',
-  thermostat: 'M553-580q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h170q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553Zm0-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h260q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H553ZM167-174.24Q114-227.47 114-303q0-48 24-90.5t66-68.5v-286q0-38.33 26.76-65.17 26.77-26.83 65-26.83Q334-840 361-813.17q27 26.84 27 65.17v286q42 26 66 68.5t24 90.5q0 75.53-53 128.76Q372-121 296-121t-129-53.24ZM174-303h244q0-40-19-71.5T348-420l-20-9v-319q0-13.6-9.2-22.8-9.2-9.2-22.8-9.2-13.6 0-22.8 9.2-9.2 9.2-9.2 22.8v319l-20 9q-32 14-51 46t-19 71Z',
-  scene: 'm646-438-86 138q-11 17-30.5 14T505-309l-28-112-273 273q-11 11-27.5 11.5T148-148q-11-11-11-28t11-28l273-274-112-28q-20-5-23-24.5t14-30.5l138-85-12-163q-2-20 16-29t33 4l125 105 151-61q19-8 33 6t6 33l-61 151 105 124q13 15 4 33t-29 16l-163-11ZM134-706q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6l-52-52Zm572 572-52-52q-6-6-6-14t6-14l52-52q6-6 14-6t14 6l52 52q6 6 6 14t-6 14l-52 52q-6 6-14 6t-14-6Z',
-};
-const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
-
+const plural = (count, one, more) => `${count} ${count === 1 ? one : more}`;
 const TEXTS = {
   en: {
-    home: 'Home', atHome: 'At home', away: 'Away', rooms: 'Rooms', lights: 'Lights', allLights: 'All lights', all: 'All', music: 'Music',
-    windows: 'Windows', doors: 'Doors', openings: 'Windows & doors', outside: 'Outside', status: 'Status',
-    on: 'On', off: 'Off', open: 'Open', closed: 'Closed', allOff: 'All off', allClosed: 'All closed', backOn: 'Turn back on',
-    playing: 'Playing', paused: 'Paused', unreachable: 'Unreachable', offline: 'Offline', unlocked: 'Unlocked', alarm: 'Alarm',
-    hazards: { moisture: ['Water leak', 'Water'], smoke: ['Smoke', 'Smoke'], gas: ['Gas', 'Gas'], carbon_monoxide: ['Carbon monoxide', 'CO'] },
-    countOn: (n) => `${n} on`, roomsOn: (n) => (n === 1 ? '1 room on' : `${n} rooms on`), roomCount: (n) => (n === 1 ? '1 room' : `${n} rooms`),
-    countOpen: (n) => `${n} open`, isOpen: (what) => `${what} open`, sensors: (n) => (n === 1 ? '1 sensor' : `${n} sensors`),
-    connect: 'Connect Home Assistant', tapToConnect: 'Tap to connect', openApp: 'Open Home Assistant',
-    allOffLabel: 'Turn off all lights', backOnLabel: 'Turn the lights back on', turnOn: (name) => `Turn on ${name}`,
-    turnOff: (name) => `Turn off ${name}`, toggle: (name) => `Switch ${name}`, playPause: (name) => `Play or pause ${name}`,
-    runScene: (name) => `Scene ${name}`, runScript: (name) => `Run ${name}`, openClose: (name) => `Open or close ${name}`,
+    home: 'Smart Home', light: 'Lights on', lightOn: 'Lights on', inRoom: (room) => `in ${room}`, inRooms: (count) => `Lights on in ${count} rooms`,
+    roomsOn: (count) => `${plural(count, 'room', 'rooms')} on`, lampsOn: (count) => (count === 1 ? 'One light on' : `${count} lights on`),
+    allOff: ['All lights off', 'All off'], humidity: (percent) => `${percent} humidity`, allClosed: 'Everything closed',
+    window: ['window'], door: ['door'], gate: ['gate'], garage: ['garage door', 'garage'], opening: (what, room) => `${room} ${what}`,
+    isOpen: (what) => `${what} open`, open: 'Open',
+    openings: (windows, doors) => [windows && plural(windows, 'window', 'windows'), doors && plural(doors, 'door', 'doors')],
+    unlocked: (door) => [`${door} unlocked`, door, 'Unlocked'],
+    hazards: { smoke: 'Smoke', carbon_monoxide: 'Carbon monoxide', gas: 'Gas', moisture: 'Water leak' }, alarm: 'Alarm',
+    others: (count) => plural(count, 'more alarm', 'more alarms'),
+    unreachable: ['Home Assistant unreachable', 'Unreachable', 'Offline'], asOf: (time) => `As of ${time}`, retry: 'Try again',
+    connect: ['Connect Home Assistant', 'Connect', 'Address'], toConnect: 'Tap and enter its address',
+    noLights: ['No lights found', 'No lights', 'None'], toAdd: 'Add them in Home Assistant',
+    turnAllOff: 'Turn off all lights', turnBackOn: 'Turn the lights back on', openApp: 'Open Home Assistant', chosen: 'Your own action',
+    turnOn: (name) => `Turn on ${name}`, turnOff: (name) => `Turn off ${name}`, playPause: (name) => `Play or pause ${name}`, next: 'Next track',
   },
   de: {
-    home: 'Zuhause', atHome: 'Zuhause', away: 'Abwesend', rooms: 'Räume', lights: 'Lichter', allLights: 'Alle Lichter', all: 'Alle', music: 'Musik',
-    windows: 'Fenster', doors: 'Türen', openings: 'Fenster & Türen', outside: 'Draußen', status: 'Status',
-    on: 'An', off: 'Aus', open: 'Offen', closed: 'Zu', allOff: 'Alle aus', allClosed: 'Alle zu', backOn: 'Wieder an',
-    playing: 'Spielt', paused: 'Pausiert', unreachable: 'Nicht erreichbar', offline: 'Offline', unlocked: 'Nicht abgeschlossen', alarm: 'Alarm',
-    hazards: { moisture: ['Wasser erkannt', 'Wasser'], smoke: ['Rauch erkannt', 'Rauch'], gas: ['Gas erkannt', 'Gas'], carbon_monoxide: ['Kohlenmonoxid', 'CO'] },
-    countOn: (n) => `${n} an`, roomsOn: (n) => (n === 1 ? '1 Raum an' : `${n} Räume an`), roomCount: (n) => (n === 1 ? '1 Raum' : `${n} Räume`),
-    countOpen: (n) => `${n} offen`, isOpen: (what) => `${what} offen`, sensors: (n) => (n === 1 ? '1 Sensor' : `${n} Sensoren`),
-    connect: 'Home Assistant verbinden', tapToConnect: 'Zum Verbinden tippen', openApp: 'Home Assistant öffnen',
-    allOffLabel: 'Alle Lichter ausschalten', backOnLabel: 'Lichter wieder einschalten', turnOn: (name) => `${name} einschalten`,
-    turnOff: (name) => `${name} ausschalten`, toggle: (name) => `${name} schalten`, playPause: (name) => `${name} abspielen oder pausieren`,
-    runScene: (name) => `Szene ${name}`, runScript: (name) => `${name} starten`, openClose: (name) => `${name} öffnen oder schließen`,
+    home: 'Smart Home', light: 'Licht', lightOn: 'Licht an', inRooms: (count) => `Licht in ${count} Räumen`,
+    inRoom(room) {
+      const [word] = room.split(/[\s/&]/);
+      if (/(zimmer|raum|bad|büro|flur|gang|keller|haus|garten|studio|wc)$/i.test(word)) return `im ${room}`;
+      return /(küche|kammer|stube|diele|garage|halle|toilette|werkstatt)$/i.test(word) ? `in der ${room}` : `· ${room}`;
+    },
+    roomsOn: (count) => `${plural(count, 'Raum', 'Räume')} an`, lampsOn: (count) => (count === 1 ? 'Eine Lampe an' : `${count} Lampen an`),
+    allOff: ['Alle Lichter aus', 'Alles aus'], humidity: (percent) => `${percent} Feuchte`, allClosed: 'Alles geschlossen',
+    window: ['Fenster'], door: ['Tür'], gate: ['Tor'], garage: ['Garagentor', 'Tor'], opening: (what, room) => `${what} ${room}`,
+    isOpen: (what) => `${what} offen`, open: 'Offen',
+    openings: (windows, doors) => [windows && `${windows} Fenster`, doors && plural(doors, 'Tür', 'Türen')],
+    unlocked: (door) => [`${door} nicht abgeschlossen`, door, 'Offen'],
+    hazards: { smoke: 'Rauch', carbon_monoxide: 'Kohlenmonoxid', gas: 'Gas', moisture: 'Wasser' }, alarm: 'Alarm',
+    others: (count) => plural(count, 'weiterer Alarm', 'weitere Alarme'),
+    unreachable: ['Home Assistant nicht erreichbar', 'Nicht erreichbar', 'Offline'], asOf: (time) => `Stand ${time}`, retry: 'Erneut versuchen',
+    connect: ['Home Assistant verbinden', 'Verbinden', 'Adresse'], toConnect: 'Antippen und Adresse eingeben',
+    noLights: ['Keine Lampen gefunden', 'Keine Lampen', 'Leer'], toAdd: 'Füge sie in Home Assistant hinzu',
+    turnAllOff: 'Alle Lichter ausschalten', turnBackOn: 'Lichter wieder einschalten', openApp: 'Home Assistant öffnen', chosen: 'Eigene Aktion',
+    turnOn: (name) => `${name} einschalten`, turnOff: (name) => `${name} ausschalten`, playPause: (name) => `${name} abspielen oder pausieren`,
+    next: 'Nächster Titel',
   },
 };
-const T = TEXTS[widget.locale.split('-')[0]] || TEXTS.en;
-document.documentElement.lang = widget.locale;
+const language = widget.locale.split('-')[0];
+const T = TEXTS[language] || TEXTS.en, locale = TEXTS[language] ? widget.locale : 'en';
+document.documentElement.lang = locale;
 
-const VW = widget.width, VH = widget.height;
-const WC = VW < 110 ? 1 : VW < 220 ? 2 : VW < 300 ? 3 : 4;
-const HC = VH < 100 ? 1 : VH < 230 ? 2 : VH < 300 ? 3 : VH < 400 ? 4 : 5;
-// Below 112 dp high the header and the buttons do not fit above each other, and below 128 dp wide their texts do not fit.
-const MODE = VW < 128 ? (VH < 112 ? 'mini' : 'column') : VH < 112 ? 'row' : WC === 2 ? 'narrow'
-  : HC === 2 ? 'wide' : HC === 3 ? 'compact' : HC === 4 ? 'large' : 'tall';
-Object.assign(document.documentElement.dataset, { w: WC, h: HC, mode: MODE });
+// Material Symbols Rounded, Apache License 2.0
+const SYMBOLS = {
+  laundry: 'M225-66q-33 0-56-23t-23-56v-670q0-33 23-57t56-23h510q33 0 57 23t23 57v670q0 33-23 56-24 23-57 23zm389-193q55-55 55-134t-55-134-134-55-134 55-55 134 55 134 134 55 134-55m-134-33q-21 0-41-7-19-8-35-22l147-147q16 14 23 34 7 19 7 41 0 42-29 71-30 30-72 30M313-695q15 0 24-10 10-10 10-24 0-15-10-24-10-10-24-10-15 0-24 10-10 10-10 24t10 24 24 10m166-10q10-10 10-24 0-15-10-24-10-10-24-10-15 0-24 10-10 10-10 24t10 24 24 10 24-10',
+  toilet: 'M199-113v-267h-12q-16 0-27-11t-11-27v-190q0-29 22-50t50-22h117q29 0 50 22 22 21 22 50v190q0 16-11 27t-27 11h-12v267q0 16-11 28t-29 11h-81q-17 0-29-11t-11-28m24-638q-23-23-23-56t23-56 56-23 57 23 23 56-23 56-56 23-57-23m407 638v-194h-54q-20 0-31-16-12-15-7-34l74-269q8-26 29-40 22-14 49-14 28 0 50 14 21 14 29 40l74 269q6 19-6 34-12 16-32 16h-54v194q0 16-11 28t-29 11h-41q-17 0-29-11t-11-28m4-638q-23-23-23-56t23-56 56-23 57 23 23 56-23 56-56 23-57-23',
+  bathroom: 'M217-645q-23-23-23-55t23-55 54-22 55 22q23 23 23 55t-23 55q-22 22-55 22-32 0-54-22M197-66q-21 0-37-13-15-13-15-32-33 0-56-23t-23-56v-234q0-17 11-28 12-11 28-11h89v-24q0-38 28-65 27-28 66-28 22 0 42 9t36 26l51 56 14 14 15 12h289v-308q0-18-13-31-12-13-30-13-10 0-18 2-9 2-15 8l-45 43q5 21-2 43-8 21-21 39L473-792q19-16 41-22 22-7 46-1l51-48q16-16 37-24t44-8q51 0 87 37 36 36 36 87v308h40q16 0 28 11t12 28v234q0 33-23 56-24 23-57 23 0 19-15 32-16 13-38 13z',
+  children: 'M618-510q14-14 14-34 0-21-14-35t-34-14-34 14-14 35 14 34 34 14 34-14m-209 0q14-14 14-34 0-21-14-35t-34-14-34 14-14 35 14 34 34 14 34-14m175 194q48-31 73-84H303q25 53 73 84 48 30 104 30t104-30M335-135q-68-30-119-81t-81-119-29-145 29-145 81-119 119-81 145-30 145 30q68 30 119 81t81 119 30 145-30 145-81 119-119 81-145 29-145-29m161-499q33 0 47-10 13-10 13-25 0-10-8-16t-19-6l-16 2q-8 2-20 1-22 0-38-15-15-15-15-38l2-19 2-19-27 5q-12 2-26 7l-3 14-1 14q0 45 31 75 30 30 78 30',
+  living: 'M203-90q-17 0-29-11-11-11-11-28v-50h-19q-50 0-84-36-33-37-33-87v-242q0-34 22-58t56-24 55 24 22 58v173h596v-173q0-33 22-58 23-24 55-24t56 24q22 24 22 58v242q0 50-33 87-34 36-83 36h-20v50q0 17-11 28-12 11-29 11t-28-11-11-29v-49H243v50q0 17-12 28t-28 11m39-341v-113q0-52-30-91-31-40-81-48v-54q0-47 32-82 32-34 79-34h476q47 0 80 34t32 82v54q-50 9-81 48-31 40-31 91v113z',
+  dining: 'M279-606v-244q0-15 10-26 11-10 26-10t26 10 10 26v244h65v-244q0-16 11-26t26-10 26 10 11 26v244q0 63-42 109t-97 56v331q0 15-10 26-11 10-26 10t-26-10-10-26v-331q-55-10-97-56-41-46-41-109v-244q0-16 10-26 11-10 26-10 16 0 26 10t11 26v244zm434 212h-75q-17 0-29-11t-11-28v-272q0-71 44-126 45-55 102-55 18 0 30 13t12 32v731q0 15-11 26t-26 10-26-10-10-26z',
+  storage: 'M126-51q-12-12-12-29v-800q0-17 12-29t28-11 29 11 11 29v35h572v-35q0-17 12-29 11-11 28-11t29 11 11 29v800q0 17-12 29-11 11-28 11t-28-11q-12-12-12-29v-36H194v36q0 17-11 29t-29 11-28-11m68-459h93v-121q0-17 12-28 11-12 28-12h152q17 0 28 12 11 11 11 28v121h248v-255H194zm0 323h248v-121q0-16 12-28t28-11h152q16 0 28 11t11 28v121h93v-252H194z',
+  kitchen: 'M245-146q-58 0-99-41-40-41-40-99v-323q0-17 11-29 12-12 28-12h669q17 0 29 12t12 29v323q0 58-41 99t-99 41zm117-625v-44q0-16 12-28 11-12 27-12h157q17 0 28 12 12 12 12 28v44h217q16 0 28 12 12 11 12 28t-12 29-29 12H145q-16 0-28-12t-11-29 12-28 28-12z',
+  bedroom: 'M66-217v-230q0-26 10-50 9-25 30-38v-111q0-50 35-85 34-35 85-35h180q21 0 41 9 19 10 33 25 14-15 33-25 19-9 40-9h180q50 0 86 35t36 85v111q20 13 30 38t10 50v230q0 17-12 28-12 12-29 12-16 0-28-12-11-11-11-28v-40H145v40q0 17-11 28-12 12-29 12-16 0-28-12-11-11-11-28m444-330h265v-99q0-17-12-29-12-11-30-11H545q-15 0-25 12t-10 28zm-325 0h265v-99q0-16-10-28t-25-12H226q-17 0-29 12t-12 28z',
+  office: 'M145-106q-32 0-56-23-23-24-23-56v-463q0-33 23-56 24-24 56-24h162v-100q0-32 23-55 24-24 56-24h188q32 0 56 24 23 23 23 55v100h162q33 0 56 24 24 23 24 56v463q0 32-24 56-23 23-56 23zm241-622h188v-100H386z',
+  stairs: 'M105-186q-16 0-28-11t-11-29 11-28q12-11 28-11h211v-216q0-16 11-28t28-11h210v-215q0-16 11-28t28-12h251q16 0 28 12t12 29-12 28-28 11H644v214q0 17-11 29t-29 11H395v216q0 16-12 28t-28 11z',
+  hallway: 'M228-225h504L481-424zm183-465q-5 11-14 18-10 7-23 7-16 0-28-11-11-11-11-28v-8q0-5 2-9 19-42 58-68t86-26q64 0 109 45 46 45 46 110 0 51-33 91-34 39-83 55v20l359 277q7 6 12 14t4 17q0 17-12 29-12 11-28 11H106q-17 0-29-11-11-12-11-29 0-9 4-17t12-14l359-277v-50q0-16 11-28t27-12q32 0 55-22 22-22 22-54 0-31-22-53t-53-22q-23 0-42 13-19 12-28 32',
+  garage: 'M201-190v37q0 20-14 33-14 14-34 14t-33-14-14-34v-309l1-13q0-6 3-13l77-232q8-24 28-39 21-15 46-15h438q25 0 46 15 20 15 29 39l76 232 4 13 1 13v310q0 20-14 33-15 14-34 14t-35-14q-14-14-14-35v-35zm8-344h542l-53-161H262zm80 217q22 0 38-16 16-15 16-38t-16-39-38-17q-24 0-40 16-16 17-16 40t16 39q16 15 40 15m384 0q23 0 39-16 17-15 17-38t-17-39-39-17-39 16-15 40 15 39 39 15',
+  garden: 'M480-583q32 0 54-23 23-23 23-54 0-32-23-54-22-22-54-22-31 0-54 22t-23 54q0 31 23 54t54 23m-70 189q-32-23-46-61l-14 1h-13q-51 0-88-36-36-36-36-87 0-22 9-43 8-20 24-40-15-19-23-40-9-21-9-42 0-51 36-88 36-36 87-36h13l14 1q14-37 46-60 31-23 70-23t71 23 46 60l13-1h13q51 0 87 36 36 37 36 88 0 21-8 42t-24 40q15 20 23 41 9 20 9 42 0 51-36 87t-87 36h-13l-13-1q-15 38-46 61-32 22-71 22t-70-22m70 340q0-141 89-247 89-107 222-131 14-3 29 0t24 15q11 12 14 28 2 15-1 31-26 130-133 217-106 87-244 87m0 0q0-141-89-248T169-433q-14-3-29 1-15 3-24 15-11 12-14 28-2 16 1 32 26 130 133 216 106 87 244 87',
+  terrace: 'M444-110v-490H117q-15 0-20-14t8-22l352-250q11-6 23-6t23 6l353 250q12 8 7 22t-20 14H516v490q0 15-10 26-11 10-26 10t-26-10-10-26m-350 0v-181L67-436q-3-14 7-26 9-13 23-15 15-3 27 5 11 8 14 23l26 133h130q17 0 28 11t12 28v167q0 16-11 26t-26 10-26-10-10-27v-133h-94v134q0 15-11 26-10 10-26 10-15 0-26-10-10-11-10-26m532-1v-166q0-16 12-28t28-11h131l25-133q3-15 15-23t27-5q14 2 23 15 9 12 6 26l-27 145v181q0 15-11 26-10 10-26 10-15 0-26-10-10-11-10-26v-134h-93v134q0 16-11 26t-26 10-26-10-11-27',
+  fitness: 'M831-578 578-832l29-29q24-25 60-25t62 26l131 131q25 25 25 61t-25 60zM353-101q-25 26-61 26-35 0-61-26L86-246q-19-19-19-47 0-27 20-46l43-43 252 252zm135-6q-11 11-26 11t-26-11L106-437q-10-11-10-25 0-15 11-26l96-96q11-11 26-11 14 0 25 11l70 70 123-122-70-71q-11-10-11-25t11-26l96-97q10-10 25-10t26 10l330 331q11 11 11 26t-10 25l-97 96q-11 11-26 11t-26-11l-70-70-122 123 70 70q10 11 11 25 0 15-11 26z',
+  media: 'm427-379 181-117q16-10 16-27 0-18-16-28L427-667q-16-11-33-1-17 11-17 30v230q0 20 17 30t33-1M145-186q-32 0-56-23-23-24-23-56v-510q0-33 23-56 24-24 56-24h670q33 0 56 24 24 23 24 56v510q0 32-24 56-23 23-56 23H638v41q0 16-12 28-11 11-28 11H362q-17 0-28-11-11-12-11-28v-41z',
+  workshop: 'M348-360q-103 0-175-72-71-71-71-173 0-20 3-38l11-38q3-8 10-14 7-5 16-7 8-2 17 0 8 3 15 10l110 109 92-86-115-114q-7-7-9-16-2-8 0-16t7-15 14-11q20-7 37-11 18-4 38-4 104 0 177 73t73 178q0 22-4 45-4 22-12 45l229 228q31 30 30 73-1 42-32 72-30 28-71 27-41 0-70-30L437-376q-21 7-43 11-21 5-46 5',
+  room: 'M367-149q-48-43-53-107H185q-32 0-56-23-23-24-23-56 0-154 95-261 95-108 239-122v-101q0-17 12-28 11-12 28-12t28 12q12 11 12 28v101q144 14 240 122 95 107 95 261 0 32-24 56-24 23-56 23H646q-5 64-53 107t-113 43-113-43M185-335h590q0-128-86-216-86-89-209-89t-209 89-86 216',
+  lamp: 'M480-80q-34 0-57.5-23.5T399-161h162q0 34-23.5 57.5T480-80ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
+  floorLamp: 'M453-212q-12-11-12-28v-280H230q-21 0-33-16-12-17-5-36l82-269q9-25 30-40 21-16 47-16h260q26 0 47 16 21 15 30 40l83 269q6 19-6 36-12 16-33 16H521v280q0 17-12 28t-28 11-28-11M361-61q-17 0-28-11t-12-29 12-28q11-12 28-12h240q17 0 28 12 12 11 12 28 0 18-12 29-11 11-28 11z',
+  tableLamp: 'M550-120q-17 0-28-11t-12-29 12-28 28-12h260q17 0 28 12t12 29-12 28-28 11zm102-131q-12-12-12-28v-373q0-14-9-24-10-9-24-9H448v134q0 17-11 28t-28 11H147q-22 0-34-17-11-18-3-38l102-234q11-22 30-35 19-12 43-12h84q26 0 46 15t27 38v30h158q50 0 85 35t35 85v366q0 16-12 28-11 11-28 11t-28-11',
+  window: 'M185-106q-33 0-56-23t-23-56v-590q0-33 23-57t56-23h590q33 0 57 23t23 57v590q0 33-23 56-24 23-57 23zm325-344v265h265v-265zm0-60h265v-265H510zm-60 0v-265H185v265zm0 60H185v265h265z',
+  door: 'M146-106q-17 0-29-11t-11-29 11-28q12-12 29-12h40v-574q0-33 23-56 23-24 57-24h428q34 0 57 24 23 23 23 56v574h41q16 0 28 12t11 28-11 29q-12 11-28 11zm548-80v-574H514v-37q42 7 70 41 27 33 27 76v447q0 29-19 51t-47 27v-31zM433-443q15 0 26-11t11-26-11-27-26-11-27 11-11 27 11 26 27 11',
+  unlocked: 'M225-67q-33 0-56-23-23-24-23-56v-424q0-33 23-56 23-24 56-24h372v-83q0-50-34-84-34-35-83-35-41 0-71 25-31 25-41 62-5 14-17 23t-28 9q-17 0-27-15t-6-31q9-61 62-107 54-45 128-45 82 0 139 57 57 58 57 141v83h59q33 0 56 24 24 23 24 56v424q0 32-24 56-23 23-56 23zm310-236q22-22 22-53 0-30-23-55t-54-24-54 24-23 55 23 53 54 22 55-22',
+  water: 'M266-146q-33 0-56-23t-23-56v-304l-82 63q-13 10-30 8-16-2-26-15t-8-29q2-17 16-27l375-289q22-16 48-16t48 16l376 290q13 10 15 26t-9 29-26 15-29-8l-81-63v304q0 33-23 56-24 23-57 23zm271-197q23-23 23-57 0-28-13-52-12-25-67-104-55 79-67 104-13 24-13 52 0 34 23 57t57 23 57-23',
+  smoke: 'M452-100q-12-12-12-29v-140q0-16 12-28t28-11 28 11q12 12 12 28v140q0 17-12 29t-28 11-28-11m367-128q-12 12-28 12-16 1-28-11l-99-100q-11-11-11-27t12-29q11-12 28-11 16 0 28 12l98 99q11 12 12 28 0 16-12 27m-678 0q-12-12-12-28 0-15 12-27l99-100q12-12 28-12t28 12 12 28-12 29l-99 99q-12 11-28 11t-28-12m158-425 18 60h327l17-60zm18 140q-28 0-49-16-21-17-29-43l-23-81h-48q-33 0-56-23t-23-56v-60q0-33 23-56 23-24 56-24h624q33 0 56 24 24 23 24 56v60q0 33-24 56-23 23-56 23h-48l-26 82q-8 26-29 42-22 16-49 16z',
+  warning: 'M97-113q-12 0-21-5-9-6-14-15-5-8-6-19t6-21l384-662q6-10 15-15t19-5 19 5 15 15l384 662q6 11 6 21-1 11-6 19-5 9-14 15-9 5-21 5zm410-134q9-10 9-23 0-14-9-23t-23-9-23 9-9 23 9 23 23 9 23-9m-1-109q8-9 8-22v-159q0-13-8-22t-22-8-21 8-9 22v159q0 13 9 22t21 8 22-8',
+  music: 'M275-150q-46-47-46-114t46-113q47-46 113-46 26 0 46 6 20 7 35 19v-418q0-17 11-29 12-11 28-11h184q17 0 28 11 12 12 12 29v75q0 17-12 28-11 11-28 11H548v438q0 67-46 113t-114 47-113-47',
+  play: 'M306-250v-466q0-18 12-29t27-11l11 1q5 1 11 5l367 234q9 6 13 14 5 9 5 19t-5 19q-4 8-13 14L367-216q-6 4-11 5l-11 1q-15 0-27-11-12-10-12-29',
+  pause: 'M628-174q-33 0-56-23-24-24-24-57v-452q0-33 24-57 23-23 56-23h55q33 0 56 23 23 24 23 57v452q0 33-23 57-23 23-56 23zm-351 0q-32 0-56-23-23-24-23-57v-452q0-33 23-57 24-23 56-23h55q33 0 57 23 23 24 23 57v452q0 33-24 57-23 23-56 23z',
+  next: 'M687-253v-454q0-17 12-28 11-12 28-12t28 12q12 11 12 28v454q0 17-12 28-11 12-28 12t-28-12-12-28m-494-36v-382q0-18 12-29t28-11l12 2q6 2 11 6l275 190q9 6 14 15 4 9 4 18t-4 18-14 15L256-257q-5 4-11 6l-12 2q-16 0-28-11t-12-29',
+  link: 'M280-266q-89 0-152-62-62-63-62-152t62-152 152-63h124q17 0 28 12 12 12 12 29t-12 28-28 11H280q-57 0-96 39t-39 96 39 96 96 39h124q17 0 28 11 12 12 12 29t-12 28-28 11zm69-181q-14 0-24-9-10-10-10-24 0-15 10-24 9-9 24-9h262q14 0 24 9 10 10 10 24 0 15-10 24-9 9-24 9zm207 181q-17 0-28-11t-12-29 12-28 28-11h124q57 0 96-39t39-96-39-96-96-39H556q-17 0-28-11-12-12-12-29t12-28 28-12h124q89 0 152 63t63 152-63 152-152 62z',
+  retry: 'M229-477q0 61 23 105 22 45 61 78l27 17v-80q0-14 9-24 10-9 24-9t24 9 9 24v166q0 17-11 28-12 11-29 11H201q-14 0-24-9t-9-24 9-23 25-10h82l-9-8q-65-54-95-114-31-61-31-137 0-99 53-179 54-81 142-122 14-6 26 2t17 23-2 29-21 22q-62 33-98 94-37 60-37 131m502-6q0-46-23-93-23-48-59-85l-25-22v80q0 14-10 24t-24 9-23-10-10-23v-166q0-17 11-28 12-11 29-11h165q14 0 24 9t9 23-9 24-24 10h-84l10 10q61 57 92 123 31 65 31 126 0 98-52 177T621-183q-14 7-27 0-14-8-19-24-6-15 1-29 7-15 22-22 61-32 97-93t36-132',
+  fan: 'M421-47q-58 0-88-35-31-34-31-80 0-29 13-56t41-46q21-13 35-35 14-23 22-62l2 1h1l-119 42q-19 7-37 11-18 5-36 5-70 0-123-61-54-60-54-176 0-58 34-88 35-31 79-31 29 0 57 13t47 41q13 21 37 36 24 16 60 21v1l-1 1-42-118q-7-18-11-36-5-18-5-35 0-71 61-125 60-54 176-54 58 0 88 34 31 35 31 78 0 30-13 58t-41 46q-25 17-39 44-14 26-17 55l-1-1h-2l118-44q18-7 36-11 17-4 35-4 90 0 135 74 44 73 44 163 0 58-36 88-37 31-81 31-28 0-55-14-26-13-44-40-14-21-36-35-23-15-62-23-1 0 0 0v-1l43 118q7 17 11 34 5 17 5 34 0 72-60 127T421-47m59-376q24 0 40-17t17-40-17-40-40-17-40 17-17 40q0 23 17 40t40 17',
+  blinds: 'M141-181v-598q0-34 23-57t57-23h518q34 0 57 23t23 57v598h41q16 0 28 12 11 11 11 28 0 18-11 29-12 11-28 11H101q-17 0-29-11t-11-29 11-28 29-12zm80-502h351v-96H221zm0 167h351v-96H221zm0 335h518v-263h-96v81q13 8 20 21 8 14 8 30 0 27-19 46-18 18-44 18-28 0-47-19-19-18-19-45 0-17 8-32t22-23v-77H221zm422-502h96v-96h-96zm0 167h96v-96h-96z',
+  scene: 'M833-45v-657q0-37-25-62t-62-25h-45v56q0 12-8 20-9 8-20 8H430q-16 0-23-16t-2-28l82-173q6-15 20-24t33-9h104q24 0 40 18 17 18 17 42v27h45q70 0 118 48 49 48 49 118v657zm-660 0q-53 0-90-36-36-36-36-90v-109q0-29 20-49t49-20q30 0 50 20 19 20 19 49v99h403v-103q0-29 21-48 20-19 49-19 28 0 48 19t20 48v113q0 54-36 90t-89 36zm49-172v-67q0-46-21-71-20-25-59-31v-93q0-33 24-56t56-23h330q32 0 56 23 23 23 23 56v93q-38 6-59 31-20 25-20 71v67z',
+  air: 'M565-574q-16 0-27-10-10-11-10-26t10-26 26-10h177q15 0 26 10 10 11 10 26t-10 26-26 10zm-1-132q-15 0-26-11-10-11-10-26t10-26 26-11h267q15 0 26 11t10 26-10 26-26 11zM144-164q-57-57-57-139 0-50 24-93 23-44 66-72v-280q0-44 31-76 31-31 75-31t75 31 31 76v280q43 28 66 72 24 43 24 93 0 82-57 139t-139 57-139-57m23-139h233q0-42-21-74-20-32-54-46l-15-5v-320q0-11-8-19t-19-8-19 8-7 19v320l-15 5q-35 14-55 47-20 32-20 73',
+  vacuum: 'M68-108q-34-35-34-86t34-86q35-34 86-34t86 34q34 35 34 86t-34 86q-35 34-86 34t-86-34m125-48q15-15 15-38t-16-38q-15-16-38-16t-38 16q-16 15-16 38t16 38q15 16 38 16t38-16m155 82q-19 0-27-15t-1-33q8-17 11-35t3-37q0-73-50-126t-124-54h-19q-10 0-19 2-18 2-32-7-14-10-14-27v-114q0-32 22-55 23-22 55-22h48v-147q0-76 53-129t130-53q55 0 102 30t68 82l277 668h59q15 0 26 10 10 11 10 26t-10 26-26 10H684q-15 0-26-10-10-11-10-26t10-26 26-10h70L483-784q-14-30-41-50-26-20-59-20-46 0-78 32-32 33-32 78v147h70q66 0 112 45 45 46 45 112v290q0 32-22 54t-54 22z',
+  switch: 'M280-227q-105 0-179-74T27-480t74-179 179-74h400q105 0 179 74t74 179-74 179-179 74zm473-181q29-30 29-72t-29-71-72-30-72 29-29 72 29 72q30 29 72 29t72-29',
+  tap: 'M432-66q-36 0-69-15t-55-43L111-376q-11-14-9-31 1-17 14-28l5-5q19-16 44-19 24-3 47 9l87 45v-347q0-16 11-27t26-11 27 11 11 27v224h291q62 0 106 44 44 43 44 105v156q0 66-46 111-46 46-112 46zm31-574q-15 0-26-11t-11-27q0-5 5-19 7-12 11-26t4-29q0-46-32-78t-78-32-78 32-32 78q0 15 4 29t11 26q3 4 4 9 2 4 2 10 0 16-11 27t-27 11q-12 0-21-6t-13-14q-12-22-18-44-6-23-6-48 0-77 54-131t131-54 132 54 54 131q0 26-6 48t-18 44q-5 9-14 14-9 6-21 6',
+};
+/** What a room is, by the words in its name. The first kind that fits counts. */
+const ROOMS = {
+  laundry: /wasch|hauswirtschaft|\bhwr\b|laundry|utility/i,
+  toilet: /\bwc\b|toilet|klo\b|restroom|powder/i,
+  bathroom: /bad\b|badezimmer|bath|dusch|shower|ensuite/i,
+  children: /kind|baby|spiel|\bkids?\b|child|nursery|playroom/i,
+  living: /wohn|living|lounge|stube|salon|sitting|family/i,
+  dining: /ess(zimmer|platz|bereich|ecke|tisch)|speisezimmer|dining/i,
+  storage: /speise|vorrat|pantry|abstell|lager|storage|keller|basement|cellar|speicher|dachboden|attic/i,
+  kitchen: /küche|kitchen/i,
+  bedroom: /schlaf|bett|bed|gäste|gast|guest|sleep/i,
+  office: /büro|arbeit|office|study/i,
+  stairs: /trepp|stair/i,
+  hallway: /flur|diele|hall|korridor|corridor|gang\b|\bentr|garderobe|ankleide|wardrobe|closet|foyer|landing/i,
+  garage: /garage|carport/i,
+  garden: /garten|garden|yard|hof\b/i,
+  terrace: /terrasse|terrace|balkon|balcony|patio|veranda|porch|außen|outside|outdoor/i,
+  fitness: /fitness|sport|gym|training|workout/i,
+  media: /fernseh|\btv\b|kino|cinema|medien|media|theater/i,
+  workshop: /werk|workshop|hobby|technik|heizung|boiler/i,
+};
+/** The same for a lamp of its own. */
+const LAMPS = { floorLamp: /steh|floor|standing/i, tableLamp: /tisch|nacht|lese|table|desk|night|reading/i, ...ROOMS };
+const kindOf = (name, kinds, other) => Object.keys(kinds).find((kind) => kinds[kind].test(name)) || other;
+
+const byId = (id) => document.getElementById(id);
+const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
+const symbol = (name, kind = '') =>
+  `<svg class="icon ${kind}" data-symbol="${name}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${SYMBOLS[name]}"/></svg>`;
+
+const main = document.querySelector('main'), status = byId('status'), allLights = byId('all-lights'), rooms = byId('rooms');
+const GAP = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 0;
+// The space for the home, and the layout that suits it.
+let VW = widget.width, VH = widget.height, narrow, slim, layout;
+
+function chooseLayout() {
+  makeRoom();
+  narrow = VW < 110;
+  slim = VW < 220;
+  layout = widget.width < 110 && VH < 100 ? 'tile' : VW >= 150 && VH >= (slim ? 230 : 130) ? 'card' : 'keys';
+  document.body.dataset.layout = layout;
+}
+
+/** Moves what the editor inserted below the rest or beside it. */
+function makeRoom() {
+  const inserted = main.querySelectorAll(':scope > div:not([class]), :scope > [id] > div:not([class])');
+  const isBeside = VH < 200 && VW >= 130;
+  if (!inserted.length) return;
+  const added = box(isBeside ? 'added aside' : 'added', ...inserted);
+  main.append(added);
+  const { width, height } = added.getBoundingClientRect();
+  if (isBeside) VW -= width;
+  else VH -= height;
+  main.style.setProperty(isBeside ? '--beside' : '--below', (isBeside ? width : height) + 'px');
+}
 
 const APP = 'app:io.homeassistant.companion.android';
-const BEFORE = 'scene.ginko_lights_before';
-const ROOM_MIN = 64;
-const SENSOR_WORD = /^(kontaktsensor|kontakt|contact|sensor|öffnungssensor|öffnung|opening)$/i;
-const BARE_OPENING = /^(fenster|window|tür|türe|door)$/i;
-const MEASURE_WORD = /^(temperatur|temperature|temp|thermometer|sensor)$/i;
-const DEVICE_WORD = /^(licht|lichter|lampe|lampen|light|lights|lamp|schalter|switch|steckdose|plug|szene|scene|skript|script)$/i;
-const ROOM_NOUN = /^(.{3,}?)(zimmer|raum|kammer|küche|stube|garten|keller|boden|bereich)$/i;
+const LIGHTS_BEFORE = 'scene.ginko_lights_before';
+const HOUR = 3600;
 const now = new Date(widget.now);
-const fonts = document.fonts.load('600 16px "Google Sans Flex"');
-const $ = (id) => document.getElementById(id);
-const make = (tag, cls, text) => {
-  const element = document.createElement(tag);
-  if (cls) element.className = cls;
-  if (text !== undefined) element.textContent = text;
-  return element;
+const degrees = (value) => (Math.round(value) || 0).toString().replace('-', '−') + '°';
+const percent = (value) => new Intl.NumberFormat(locale, { style: 'percent' }).format(Math.round(value) / 100);
+const clock = (date) => {
+  const hour = date.getHours(), minutes = ':' + String(date.getMinutes()).padStart(2, '0');
+  return widget.hourCycle === 'h12' ? `${hour % 12 || 12}${minutes}\xa0${hour < 12 ? 'AM' : 'PM'}` : hour + minutes;
 };
-const numeric = (value) => {
-  const number = parseFloat(value);
-  return Number.isFinite(number) ? number : null;
-};
-const sum = (values) => values.reduce((total, value) => total + value, 0);
-const mean = (values) => (values?.length ? sum(values) / values.length : null);
-const degrees = (value, digits = 0) =>
-  value.toLocaleString(widget.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−') + '°';
-const percentFormat = new Intl.NumberFormat(widget.locale, { style: 'percent', maximumFractionDigits: 0 });
-const percent = (value) => percentFormat.format(value / 100);
-const watts = (value) => `${Math.round(value).toLocaleString(widget.locale)} W`;
+const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+/** When the data is from: the time, with the day if that was long ago. */
+const timeOf = (date) => (now - date > 20 * HOUR * 1000 ? `${weekday.format(date).replace('.', '')} ${clock(date)}` : clock(date));
+const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+
+// Words in the names of devices that say nothing more about them here.
+const DEVICE_WORD = /^(licht|lichter|lampe|lampen|lights?|lamp|schloss|türschloss|lock)$/i;
+const SENSOR_WORD = /^(kontaktsensor|kontakt|contact|sensor|öffnungssensor|öffnung|opening)$/i;
+const DOOR = /tür|door|tor\b|gate/i, BARE_OPENING = /^(fenster|window|tür|türe|door)$/i;
 const without = (name, words) => name.split(/\s+/).filter((word) => !words.test(word)).join(' ') || name;
 const shortName = (name) => without(name, DEVICE_WORD);
-const playing = (player) => ['playing', 'buffering'].includes(player?.state);
-const placeOf = (player) => player.area || shortName(player.name);
-const abbreviated = (word) => word.replace(ROOM_NOUN, (_, name, noun) => name + noun[0] + '.');
-const withoutGroups = (lights) => {
-  const single = lights.filter((light) => !light.group);
-  return single.length ? single : lights;
-};
-const act = (element, action, entity, label) => {
-  element.dataset.action = action;
-  if (entity) element.dataset.entity = entity; else delete element.dataset.entity;
-  element.setAttribute('aria-label', label);
-};
+const isOn = ({ state }) => state === 'on';
+/** The lights themselves, and groups of them only if there is nothing else. */
+const withoutGroups = (lights) => (lights.some(({ group }) => !group) ? lights.filter(({ group }) => !group) : lights);
+const isWindow = ({ name, kind }) => kind === 'window' || (kind === 'opening' && !DOOR.test(name));
 
-function contactName({ name, area }) {
-  const words = without(name, SENSOR_WORD).split(' ');
-  const place = area?.toLowerCase().split(/\s+/);
-  const at = place ? words.findIndex((_, i) => place.every((part, k) => words[i + k]?.toLowerCase() === part)) : -1;
-  const rest = (at < 0 ? words : [...words.slice(0, at), ...words.slice(at + place.length)]).join(' ');
-  return rest && !BARE_OPENING.test(rest) ? rest : area || rest;
+const mean = (values) => (values.length ? values.reduce((a, b) => a + b) / values.length : null);
+const meanOf = (places, what) => mean(places.map((place) => place[what]).filter((value) => value !== null));
+
+/** The mean of what is measured in each room, without values that no room has. */
+function byRoom(readings, least, most) {
+  const values = new Map();
+  for (const { state, area } of readings) {
+    const value = parseFloat(state);
+    if (area && value >= least && value <= most) values.set(area, [...(values.get(area) || []), value]);
+  }
+  return new Map([...values].map(([area, all]) => [area, mean(all)]));
 }
 
-function model(ha) {
-  const byArea = (readings, valueOf) => {
-    const areas = new Map();
-    for (const reading of readings) {
-      const value = valueOf(reading);
-      if (value !== null && reading.area) areas.set(reading.area, [...(areas.get(reading.area) || []), value]);
-    }
-    return areas;
-  };
-  const within = (from, to) => ({ state }) => {
-    const value = numeric(state);
-    return value !== null && value >= from && value <= to ? value : null;
-  };
-  const power = ({ state, unit }) => {
-    const value = numeric(state);
-    return value !== null && /^kW$/i.test(unit) ? value * 1000 : value;
-  };
-  const fahrenheit = ha.temperatures.some((reading) => /F/.test(reading.unit));
-  const plausible = fahrenheit ? within(41, 95) : within(5, 35);
-  const temperatures = byArea(ha.temperatures, plausible);
-  const thermostats = byArea(ha.climates, plausible);
-  const humidities = byArea(ha.humidities, within(0, 100));
-  const loads = byArea(ha.power, power);
-  const areas = ha.rooms.map((room) => {
-    const lights = withoutGroups(ha.lights.filter((light) => light.area === room.id));
-    const load = loads.get(room.id);
+/** The words for anything that opens, the shortest last. */
+const wordsFor = (one) => T[one.kind.startsWith('garage') ? 'garage' : one.kind === 'gate' ? 'gate' : isWindow(one) ? 'window' : 'door'];
+
+/** What a window or a door is called: by its own name if that says what it is, otherwise by its room. */
+function openingName(one) {
+  const own = without(one.name, SENSOR_WORD), isBare = BARE_OPENING.test(own), [word] = wordsFor(one);
+  if (one.kind === 'garage_door') return word;
+  if (!isBare && (DOOR.test(own) || /fenster|window/i.test(own))) return own;
+  return T.opening(word, one.area || (isBare ? '' : own)).trim();
+}
+
+/** What is open, in a sentence, followed by shorter versions of that. */
+function openNotice(open, alerts) {
+  const unlocked = alerts.find(({ type }) => type === 'unlocked'), gate = alerts.find(({ type }) => type === 'open');
+  if (unlocked) return { symbol: 'unlocked', texts: T.unlocked(shortName(unlocked.name).replace(/(.)schloss$/i, '$1')) };
+  if (gate) return { symbol: 'door', texts: [...[gate.name, ...wordsFor(gate)].map(T.isOpen).map(capital), T.open] };
+  if (!open.length) return null;
+  const count = open.length, windows = open.filter(isWindow).length, [first] = open;
+  const texts = count > 1 ? [T.openings(windows, count - windows).filter(Boolean).join(', '), String(count)].map(T.isOpen)
+    : [openingName(first), ...wordsFor(first)].map(T.isOpen).concat(first.area || []);
+  return { symbol: windows ? 'window' : 'door', texts: [...texts.map(capital), T.open] };
+}
+
+/** The speaker that plays, or that was paused a short while ago. */
+function speaker(media) {
+  const playing = media.filter(({ state }) => state !== 'paused');
+  const candidates = playing.length ? playing : media.filter(({ changed }) => now / 1000 - changed < HOUR);
+  return candidates.find(({ title, area }) => title && area) || candidates.find(({ title }) => title) || candidates[0];
+}
+
+/** What the widget shows of a home. */
+function readHome(ha) {
+  const fahrenheit = ha.temperatures.some(({ unit }) => /F/.test(unit)) || ha.climates.some(({ state }) => state > 45);
+  const range = fahrenheit ? [41, 95] : [5, 35];
+  const temperatures = new Map([...byRoom(ha.climates, ...range), ...byRoom(ha.temperatures, ...range)]);
+  const humidities = byRoom(ha.humidities, 0, 100);
+  const open = ha.contacts.filter((contact) => contact.open), alerts = ha.alerts.filter(Boolean);
+  /** A room or a lamp, which a tap switches. */
+  const place = (name, kind, lights) => ({
+    name, symbol: kind, lights, lit: lights.some(isOn), temperature: null, humidity: null, open: null,
+    changed: Math.max(0, ...lights.map(({ changed }) => changed).filter((changed) => now / 1000 - changed < HOUR)),
+  });
+  const areas = ha.rooms.map(({ id, name }) => {
+    const here = open.filter(({ area }) => area === name);
     return {
-      ...room, lights, on: lights.filter((light) => light.state === 'on'),
-      temperature: mean(temperatures.get(room.id) || thermostats.get(room.id)),
-      humidity: mean(humidities.get(room.id)),
-      power: load ? sum(load) : null,
+      ...place(name, kindOf(name, ROOMS, 'room'), withoutGroups(ha.lights.filter(({ area }) => area === id))),
+      temperature: temperatures.get(id) ?? null, humidity: humidities.get(id) ?? null,
+      open: here.length ? (here.some(isWindow) ? 'window' : 'door') : null,
     };
   });
-  const rooms = areas.filter((room) => room.lights.length);
-  const living = rooms.some((room) => room.temperature !== null) ? rooms : areas;
-  const known = (key) => living.map((room) => room[key]).filter((value) => value !== null);
-  const contacts = ha.contacts.map((contact) => ({ ...contact, label: contactName(contact) }));
-  const only = (kind) => contacts.every((contact) => contact.kind.includes(kind));
-  const unreachable = now - new Date(ha.time) > 3 * 60 * 1000;
+  const lights = withoutGroups(ha.lights), lit = lights.filter(isOn).length;
+  const withLights = areas.filter((area) => area.lights.length);
+  const places = withLights.length ? withLights
+    : lights.length ? lights.map((light) => place(shortName(light.name), kindOf(light.name, LAMPS, 'lamp'), [light]))
+      : areas.filter((area) => area.temperature !== null || area.open);
+  // A symbol that several have in common says as little as the one for everything else.
+  for (const each of places) {
+    each.unclear = ['room', 'lamp'].includes(each.symbol) || places.some((other) => other !== each && other.symbol === each.symbol);
+  }
+  const measured = withLights.some(({ temperature }) => temperature !== null) ? withLights : areas;
+  const rank = ({ kind }) => (Object.keys(T.hazards).indexOf(kind) + 10) % 10;
   return {
-    name: ha.home || T.home,
-    people: ha.people.length > 0,
-    away: ha.people.length > 0 && !ha.people.includes('home'),
-    inside: mean(known('temperature')),
-    humidity: mean(known('humidity')),
-    outside: numeric(ha.outdoor),
-    outsideName: ha.outdoorName ? without(ha.outdoorName, MEASURE_WORD) : T.outside,
-    outsideHumidity: numeric(ha.outdoorHumidity),
-    rooms,
-    roomsOn: rooms.filter((room) => room.on.length),
-    lightsOn: withoutGroups(ha.lights).filter((light) => light.state === 'on').length,
-    side: rooms.length ? areas.find((area) => !area.lights.length && area.temperature !== null) : null,
-    contacts,
-    openingsLabel: only('window') ? T.windows : only('door') ? T.doors : T.openings,
-    shortOpeningsLabel: only('door') ? T.doors : T.windows,
-    open: contacts.filter((contact) => contact.open),
-    player: speaker(ha.media),
-    restore: ha.restore,
-    assigned: new Map(ha.assigned.map((entity) => [entity.id, entity])),
-    notice: unreachable
-      ? { icon: 'link_off', label: 'Home Assistant', shortLabel: T.status, value: T.unreachable, short: T.offline, stale: true }
-      : ha.alerts[0] && alertNotice(ha.alerts[0]),
+    places, lights: lights.length, lit, hasRooms: withLights.length > 0, litPlaces: places.filter((each) => each.lit),
+    temperature: meanOf(measured, 'temperature'), humidity: meanOf(measured, 'humidity'),
+    contacts: ha.contacts.length, notice: openNotice(open, alerts), player: speaker(ha.media), restore: ha.restore,
+    hazards: alerts.filter(({ type }) => type === 'hazard').sort((a, b) => rank(a) - rank(b)),
+    time: new Date(ha.time), stale: now - new Date(ha.time) > 180000, assigned: new Map(ha.assigned.map((entity) => [entity.id, entity])),
   };
 }
 
-function speaker(media) {
-  const active = media.filter(playing);
-  const pool = active.length ? active : media.filter((player) => player.state === 'paused');
-  const player = pool.find((candidate) => candidate.area) || pool[0];
-  return player && { ...player, title: player.title || pool.find((candidate) => candidate.title)?.title };
+/** So many of the places: first those with light, then those whose light has just changed. They keep the order of the home. */
+function choose(places, count) {
+  const chosen = [...places].sort((a, b) => b.lit - a.lit || b.changed - a.changed).slice(0, count);
+  return places.filter((each) => chosen.includes(each));
 }
 
-function alertNotice(alert) {
-  if (alert.type === 'unlocked') return { icon: 'lock_open', label: shortName(alert.name), value: T.unlocked, short: T.open };
-  if (alert.type === 'open') return { icon: 'garage', label: shortName(alert.name), value: T.open, short: T.open };
-  const [value, short] = T.hazards[alert.kind] || [T.alarm, T.alarm];
-  return { icon: alert.kind === 'moisture' ? 'water_drop' : 'smoke', label: alert.area || shortName(alert.name), value, short };
-}
-
-function noticeText(notice) {
-  return notice.stale ? notice.short : `${notice.label} · ${notice.short}`;
-}
-
-function lightsValue(m, wide) {
-  const on = m.roomsOn;
-  if (!on.length) return m.lightsOn ? T.countOn(m.lightsOn) : T.allOff;
-  if (on.length === 1) return on[0].name;
-  if (!wide) return MODE === 'narrow' ? T.countOn(on.length) : T.roomCount(on.length);
-  return on.length <= 3 ? on.map((room) => room.name).join(', ') : T.roomsOn(on.length);
-}
-
-function openingsValue(m, style) {
-  const open = m.open.length;
-  if (!open) return T.allClosed;
-  if (style === 'count' || (open > 1 && style === 'name') || open > 3) return T.countOpen(open);
-  if (open > 1) return T.isOpen(m.open.map((contact) => contact.label).join(', '));
-  return style === 'name' ? m.open[0].label : T.isOpen(m.open[0].label);
-}
-
-function statusItems(m, wide) {
-  const items = [];
-  if (m.notice) {
-    const { label, shortLabel, value, short } = m.notice;
-    items.push({ ...m.notice, label: wide ? label : shortLabel || label, value: wide ? value : short, short: null, alert: true, notice: true });
+// A key that is narrower than this breaks the names of most rooms, and has no space for a temperature.
+const ROOMY = 84;
+/** Columns and rows for so many keys, or for as many as there is room for, in the shape that suits them best. */
+function arrange(count, width, height, leastWidth, leastHeight) {
+  const most = (length, least) => Math.max(1, Math.floor((length + GAP) / (least + GAP)));
+  const size = (length, parts) => (length + GAP) / parts - GAP;
+  let best = { score: -Infinity };
+  for (let columns = Math.min(count, most(width, leastWidth)); columns > 0; columns--) {
+    const keyWidth = size(width, columns), isRoomy = keyWidth >= ROOMY;
+    const rows = Math.min(Math.ceil(count / columns), most(height, leastHeight(isRoomy)));
+    const shown = Math.min(count, columns * rows), holes = columns * rows - shown, keyHeight = size(height, rows);
+    const score = 10 * shown - 0.2 * holes - (isRoomy ? 0 : 0.3) - Math.abs(Math.log(keyWidth / keyHeight / 1.1));
+    if (score > best.score && holes <= rows) best = { score, columns, rows, shown, holes, keyWidth, keyHeight };
   }
-  items.push({
-    icon: m.lightsOn ? 'lightbulb' : 'lightbulb_off', label: T.lights, value: lightsValue(m, wide), quiet: !m.lightsOn,
-    short: m.roomsOn.length > 1 ? (wide ? T.roomsOn(m.roomsOn.length) : T.countOn(m.roomsOn.length)) : null,
-  });
-  if (m.contacts.length) {
-    items.push({
-      icon: 'sensor_window', label: wide ? m.openingsLabel : m.shortOpeningsLabel,
-      value: openingsValue(m, wide ? 'sentence' : MODE === 'narrow' ? 'count' : 'name'),
-      alert: m.open.length > 0, quiet: !m.open.length,
-      short: !m.open.length ? T.closed : !wide ? null : m.open.length === 1 ? m.open[0].label : T.countOpen(m.open.length),
-    });
-  }
-  if (playing(m.player)) {
-    const place = placeOf(m.player);
-    items.push({ icon: 'music_note', label: T.music, value: wide ? `${T.playing} · ${place}` : place, short: wide ? place : T.playing });
-  }
-  if (m.outside !== null && (!playing(m.player) || MODE === 'narrow' && HC === 5)) {
-    const humid = wide && m.outsideHumidity !== null ? ` · ${percent(m.outsideHumidity)}` : '';
-    items.push({ icon: 'deck', label: m.outsideName, value: degrees(m.outside, 1) + humid, short: humid ? degrees(m.outside, 1) : null });
-  }
-  return items;
+  return best;
+}
+const inGrid = ({ columns, rows }) => `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
+
+/** Whether the text is no wider than its element, which scrollWidth would round. */
+function fitting(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
 }
 
-function renderHead(m, presence) {
-  $('head').hidden = false;
-  $('home-icon').innerHTML = icon('home');
-  $('title').textContent = m.name;
-  const state = m.away ? T.away : T.atHome;
-  if (presence && m.people && WC >= 4 && state.toLowerCase() !== m.name.toLowerCase()) {
-    $('presence').textContent = '· ' + state;
-    $('presence').hidden = false;
-  }
-  const parts = [];
-  if (m.inside !== null) parts.push(`<span>${icon('device_thermostat')}${degrees(m.inside)}</span>`);
-  if (m.humidity !== null) parts.push(`<span>${icon('water_drop')}${percent(m.humidity)}</span>`);
-  $('chip').innerHTML = parts.join('<i></i>');
-  $('chip').hidden = !parts.length;
-  if (MODE === 'narrow' && !parts.length) $('head').hidden = true;
-}
-
-function valueOf(item) {
-  const value = make('b', 'num' + (item.quiet ? ' quiet' : ''), item.value);
-  if (item.short) value.dataset.short = item.short;
-  return value;
-}
-
-function renderStatus(items) {
-  const box = $('status');
-  box.hidden = false;
-  box.replaceChildren(...items.map((item) => {
-    const row = make('div', 'row' + (item.alert ? ' alert' : '') + (item.notice ? ' notice' : ''));
-    const label = make('span');
-    label.innerHTML = icon(item.icon);
-    label.append(make('em', '', item.label));
-    row.append(label, valueOf(item));
-    return row;
-  }));
-}
-
-function renderCells(box, cells) {
-  box.hidden = !cells.length;
-  box.replaceChildren(...cells.map((cell) => {
-    const element = make('div', 'cell' + (cell.alert ? ' alert' : ''));
-    element.append(make('small', '', cell.label), valueOf(cell));
-    if (cell.note) {
-      const note = make('em', 'num', cell.note);
-      if (cell.shortNote) note.dataset.short = cell.shortNote;
-      element.append(note);
+/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
+function fit(element, texts, narrowest = 80) {
+  for (const text of texts) {
+    element.textContent = text;
+    for (let width = 100; width >= narrowest; width -= 2) {
+      element.style.fontStretch = width + '%';
+      if (fitting(element)) return true;
     }
-    return element;
-  }));
-}
-
-function renderTrio(m) {
-  const cells = [];
-  if (m.outside !== null) {
-    cells.push({ label: m.outsideName, value: degrees(m.outside, 1), note: m.outsideHumidity !== null ? percent(m.outsideHumidity) : '' });
   }
-  if (m.contacts.length) {
-    const open = m.open.length;
-    cells.push({
-      label: m.shortOpeningsLabel, value: open ? T.countOpen(open) : T.allClosed, alert: open > 0,
-      note: open ? m.open.map((contact) => contact.label).join(', ') : T.sensors(m.contacts.length),
-      shortNote: open > 1 ? `${m.open[0].label} +${open - 1}` : null,
-    });
-  }
-  if (m.side) {
-    const side = m.side;
-    const humid = side.humidity !== null ? percent(side.humidity) : '';
-    const note = [humid, side.power !== null && watts(side.power)].filter(Boolean).join(' · ');
-    cells.push({ label: side.name, value: degrees(side.temperature, 1), note, shortNote: humid || null });
-  }
-  renderCells($('trio'), cells.slice(0, WC >= 4 ? 3 : 2));
+  return false;
 }
 
-function roomAction(element, room) {
-  const lights = room.lights.map((light) => light.id).join(',');
-  if (room.on.length) act(element, 'ha:light.turn_off', lights, T.turnOff(room.name));
-  else act(element, 'ha:light.turn_on', lights, T.turnOn(room.name));
-}
+// Where a reader would break a name that is too long for a line, and how to shorten it.
+const NOUN = /(.)(zimmer|raum|kammer|küche|stube|garten|keller|boden|bereich|haus|geschoss|toilette|lampe|leuchte|licht|strahler|room|light|lamp)$/i;
+const halves = (name) => (/\s/.test(name) ? name.split(/\s+(.*)/) : name.replace(NOUN, '$1-\n$2').split('\n')).slice(0, 2);
+const shorter = (name) => name.replace(/hauswirtschaftsraum/i, 'HWR').replace(/(.)([zrl])(immer|aum|ampe|euchte)\b/gi, '$1$2.')
+  .replace(/(.)\s?(room|lamp)\b/gi, '$1');
 
-function roomTile(room, upright) {
-  const tile = make('div', 'room' + (room.on.length ? ' on' : ''));
-  const top = make('div', 'room-top');
-  top.innerHTML = icon(room.on.length ? 'lightbulb' : 'lightbulb_off');
-  if (!upright && room.temperature !== null) top.append(make('span', 'num', degrees(room.temperature, 1)));
-  tile.append(top, make('b', '', room.name));
-  roomAction(tile, room);
-  return tile;
-}
-
-function fitName(element) {
-  const box = getComputedStyle(element.parentElement);
-  const space = element.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
-  const wide = (word) => measure(element, word) > space;
-  const words = element.textContent.split(' ');
-  if (!words.some(wide)) return;
-  const short = words.map((word) => (wide(word) ? abbreviated(word) : word));
-  element.textContent = short.some(wide) ? words.map((word) => word.replace(ROOM_NOUN, '$1\u00ad$2')).join(' ') : short.join(' ');
-}
-
-function fitNames(grid) {
-  for (const name of grid.querySelectorAll('.room b')) {
-    fitName(name);
-    if (name.scrollHeight > name.clientHeight + 1) name.classList.add('line');
-  }
-}
-
-function measure(element, text) {
-  const probe = make('span', '', text);
-  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
-  element.append(probe);
-  const width = probe.getBoundingClientRect().width;
-  probe.remove();
-  return width;
-}
-
-function pickRooms(rooms, count) {
-  const rank = (room) => (room.on.length ? 0 : room.temperature !== null ? 1 : 2);
-  const kept = new Set([...rooms].sort((a, b) => rank(a) - rank(b)).slice(0, count));
-  return rooms.filter((room) => kept.has(room));
-}
-
-const rowsIn = (grid) => Math.max(1, Math.floor((grid.clientHeight + 8) / (ROOM_MIN + 8)));
-
-function fitRooms(m) {
-  const grid = $('grid');
-  const count = m.rooms.length;
-  const columns = Math.min(count, WC >= 4 ? (count === 4 ? 2 : 3) : 2);
-  let rows = Math.min(rowsIn(grid), Math.ceil(count / columns));
-  if (rows > 1 && count - (rows - 1) * columns <= columns / 2) rows -= 1;
-  grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-  grid.replaceChildren(...pickRooms(m.rooms, columns * rows).map((room) => roomTile(room, false)));
-  fitNames(grid);
-}
-
-function renderRooms(m, contactsShown) {
-  $('rooms').hidden = false;
-  const label = $('rooms-label');
-  const warning = m.notice ? `${m.notice.label} · ${m.notice.value}` : !contactsShown && m.open.length ? openingsValue(m, 'sentence') : null;
-  label.textContent = warning || T.rooms;
-  label.classList.toggle('alert', Boolean(warning));
-  if (warning) label.dataset.short = m.notice ? [noticeText(m.notice), m.notice.short].join('\n') : openingsValue(m, 'count');
-  const button = $('all-lights');
-  button.classList.add('pill');
-  $('rooms-head').append(button);
-  showButton(button, m, 'ha:light.turn_off', () => {
-    if (m.lightsOn || m.restore) showLights(button, m, true);
-    else button.replaceWith(make('span', '', T.allOff));
+/** Writes names on one line or on two, all in letters of the same width. */
+function fitNames(names, onTwoLines) {
+  const NARROWEST = 82;
+  const isWhole = (element, text, width) => {
+    element.textContent = text;
+    element.style.fontStretch = width + '%';
+    return fitting(element);
+  };
+  const lines = names.map((element) => {
+    const name = element.textContent, whole = (text) => isWhole(element, text, NARROWEST);
+    if (whole(name)) return [name];
+    const two = onTwoLines && [name, shorter(name)].map(halves).find((half) => half.every(whole));
+    const forms = [shorter(name), without(name, /(zimmer|raum|room)$/i)];
+    return two || [forms.find(whole) || forms[0]];
+  });
+  const fits = lines.map((texts, index) => texts.every((text) => isWhole(names[index], text, NARROWEST)));
+  let width = 100;
+  while (width > NARROWEST && names.some((element, index) => fits[index] && !lines[index].every((text) => isWhole(element, text, width)))) width -= 2;
+  names.forEach((element, index) => {
+    element.style.fontStretch = (fits[index] ? width : NARROWEST) + '%';
+    element.textContent = lines[index].join('\n');
   });
 }
 
-function renderMedia(m) {
-  const player = m.player;
-  if (!player) return;
-  const bar = $('media');
-  const on = playing(player);
-  bar.hidden = false;
-  bar.className = 'media' + (on ? ' playing' : '');
-  bar.innerHTML = icon('music_note');
-  const text = make('div', 'text');
-  const state = on ? T.playing : T.paused;
-  const where = make('small', '', [state, player.area].filter(Boolean).join(' · '));
-  if (player.area) where.dataset.short = player.area;
-  text.append(make('b', '', player.title || shortName(player.name)), where);
-  const button = make('div', 'play');
-  button.innerHTML = icon(on ? 'pause' : 'play_arrow');
-  act(button, 'ha:media_player.media_play_pause', player.id, T.playPause(shortName(player.name)));
-  bar.append(text, button);
+/** An element with texts or other elements. */
+function box(name, ...content) {
+  const element = document.createElement('div');
+  element.className = name;
+  element.append(...content);
+  return element;
 }
 
-function fill(element, symbol, title, note, on) {
-  element.classList.toggle('on', Boolean(on));
-  element.innerHTML = icon(symbol);
-  const text = make('div');
-  text.append(make('b', '', title));
-  if (note) text.append(make('small', 'num', note));
-  element.append(text);
+/** Gives an element another action than the one in its tag, and a name. */
+function act(element, action, entity, label) {
+  element.dataset.action = action;
+  if (entity) element.dataset.entity = entity;
+  else delete element.dataset.entity;
+  element.setAttribute('aria-label', label);
 }
 
-function lightsAction(element, m) {
-  if (m.lightsOn) act(element, 'ha:light.turn_off', 'all', T.allOffLabel);
-  else if (m.restore) act(element, 'ha:scene.turn_on', BEFORE, T.backOnLabel);
-  else act(element, APP, null, T.openApp);
+/** What no one should miss, in red instead of the lights. A tap on it is a tap on the widget. */
+function alarmKey(home) {
+  const { hazards, stale, time } = home, [{ kind, name, area }] = hazards;
+  const key = box('key alarm');
+  key.innerHTML = symbol(kind === 'moisture' ? 'water' : T.hazards[kind] ? 'smoke' : 'warning');
+  allLights.remove();
+  if (layout !== 'card') return key;
+  const title = box('title'), more = box('more');
+  key.append(box('words', title, more));
+  status.replaceWith(key);
+  fit(title, sentence(home));
+  const others = hazards.length > 1 ? T.others(hazards.length - 1) : '', from = stale ? T.asOf(timeOf(time)) : '';
+  fit(more, [[from, name, others], [from || others || name], [area]].map((texts) => texts.filter(Boolean).join(' · ')).filter(Boolean), 84);
+  return key;
 }
 
-function showLights(element, m, pill = false) {
-  if (m.lightsOn) {
-    fill(element, 'lightbulb', pill ? T.allOff : T.allLights, m.roomsOn.length ? T.roomsOn(m.roomsOn.length) : T.countOn(m.lightsOn), true);
-    if (m.roomsOn.length) element.querySelector('small').dataset.short = T.countOn(m.roomsOn.length);
-  } else if (m.restore) {
-    fill(element, 'undo', pill ? T.backOn : T.allLights, T.backOn, false);
-  } else {
-    fill(element, 'lightbulb_off', T.allLights, T.allOff, false);
+/** What matters most, in a sentence, followed by shorter versions of that: an alarm, or what the lights do. */
+function sentence({ hazards, stale, hasRooms, litPlaces, lit, lights, contacts, notice }) {
+  if (hazards.length) {
+    const [{ kind, area }] = hazards, what = T.hazards[kind] || T.alarm;
+    return area ? [`${what} ${T.inRoom(area)}`, what] : [what];
   }
-  lightsAction(element, m);
+  if (stale) return T.unreachable;
+  if (!lights) return [contacts && !notice ? T.allClosed : T.home];
+  if (!lit) return T.allOff;
+  if (!hasRooms || !litPlaces.length) return [T.lampsOn(lit), T.lightOn];
+  const count = litPlaces.length;
+  return [count === 1 ? `${T.light} ${T.inRoom(litPlaces[0].name)}` : T.inRooms(count), T.roomsOn(count), T.lightOn];
 }
 
-function showEntity(element, entity) {
-  const [domain] = entity.id.split('.');
-  const name = shortName(entity.name);
-  const on = ['on', 'open', 'opening', 'playing', 'home', 'cleaning', 'heat', 'cool', 'heat_cool', 'auto'].includes(entity.state);
-  const value = numeric(entity.state);
-  const state = value !== null && entity.unit ? `${value.toLocaleString(widget.locale)} ${entity.unit}`
-    : entity.state === 'open' ? T.open : entity.state === 'closed' ? T.closed : on ? T.on : entity.state === 'off' ? T.off : null;
-  const symbol = { light: on ? 'lightbulb' : 'lightbulb_off', fan: 'fan', cover: 'blinds', scene: 'scene', script: 'play',
-    climate: 'thermostat', vacuum: 'vacuum', media_player: 'music_note', sensor: 'device_thermostat' }[domain] || 'toggle';
-  fill(element, symbol, name, domain === 'scene' || domain === 'script' ? null : state, on && domain !== 'sensor');
-  if (element.dataset.action) return;
-  if (['light', 'switch', 'input_boolean', 'fan'].includes(domain)) act(element, `ha:${domain}.toggle`, entity.id, T.toggle(name));
-  else if (domain === 'scene') act(element, 'ha:scene.turn_on', entity.id, T.runScene(name));
-  else if (domain === 'script') act(element, 'ha:script.turn_on', entity.id, T.runScript(name));
-  else if (domain === 'cover') act(element, 'ha:cover.toggle', entity.id, T.openClose(name));
+/** What is on, how warm it is, and what is open. */
+function fillStatus(home) {
+  const { stale, time, notice, temperature, humidity } = home, title = box('title'), more = box('more');
+  status.append(title);
+  fit(title, sentence(home));
+  const air = temperature === null ? '' : degrees(temperature), damp = humidity === null ? '' : percent(humidity);
+  const texts = stale ? [T.asOf(timeOf(time)), timeOf(time)] : [[air, damp && T.humidity(damp)], [air, damp], [air]].map((values) => values.filter(Boolean).join(' · '));
+  if (!notice || stale) {
+    if (texts[0]) status.append(more);
+    fit(more, texts, 84);
+    return;
+  }
+  more.innerHTML = `<span>${air}</span><div class="notice">${symbol(notice.symbol, 'mark')}<span></span></div>`;
+  status.append(more);
+  const [warmth, what] = more.querySelectorAll('span');
+  if (air && fit(what, notice.texts, 84)) return;
+  warmth.remove();
+  fit(what, notice.texts, 84);
 }
 
-function showChosen(element) {
-  fill(element, 'tap', element.getAttribute('aria-label'));
-  const app = /^app:(\S+)$/.exec(element.dataset.action)?.[1];
-  if (!app) return;
-  const symbol = element.firstElementChild;
-  const image = make('img', 'icon');
-  image.alt = '';
-  image.onerror = () => image.replaceWith(symbol);
-  image.src = '/app-icon/' + app;
-  symbol.replaceWith(image);
-}
-
-function showMainRoom(element, m) {
-  const [room] = [...m.rooms].sort((a, b) => b.lights.length - a.lights.length);
-  if (!room) return;
-  const note = [room.on.length ? T.on : T.off, room.temperature !== null && degrees(room.temperature, 1)].filter(Boolean).join(' · ');
-  fill(element, room.on.length ? 'lightbulb' : 'lightbulb_off', room.name, note, room.on.length);
-  roomAction(element, room);
-}
-
-// What the editor assigned to a button counts. Only the default is filled in here, and without an action a button just shows its state.
-function showButton(element, m, standard, showStandard) {
-  const { action, entity } = element.dataset;
+/** The key for all lights, unless the editor gave it something else to do. */
+function fillAllLights({ stale, lights, lit, litPlaces, restore, assigned }) {
+  const { action, entity } = allLights.dataset;
   if (entity && entity !== 'all') {
-    if (m.assigned.has(entity)) showEntity(element, m.assigned.get(entity));
-  } else if (action && action !== standard) {
-    showChosen(element);
+    showEntity(assigned.get(entity));
+  } else if (action && action !== 'ha:light.turn_off') {
+    showChosen(action);
+  } else if (!lights) {
+    allLights.remove();
   } else {
-    showStandard(element, m);
-    if (!action) delete element.dataset.action;
+    allLights.classList.toggle('on', lit > 0 && !stale);
+    allLights.innerHTML = symbol(stale ? 'retry' : 'lamp');
+    if (layout === 'keys' && litPlaces.length && !stale) allLights.append(box('count', String(litPlaces.length)));
+    if (!action) return;
+    if (stale) act(allLights, 'refresh', null, T.retry);
+    else if (lit) allLights.setAttribute('aria-label', T.turnAllOff);
+    else if (restore) act(allLights, 'ha:scene.turn_on', LIGHTS_BEFORE, T.turnBackOn);
+    else act(allLights, APP, null, T.openApp);
   }
 }
 
-function renderDock(m, second) {
-  $('dock').hidden = false;
-  showButton($('all-lights'), m, 'ha:light.turn_off', showLights);
-  if (second) showButton($('second'), m, 'ha:light.turn_on', showMainRoom);
-}
-
-function renderBrief(m) {
-  const brief = $('brief');
-  brief.hidden = false;
-  const line = make('span', 'num');
-  const climate = [m.inside !== null && degrees(m.inside), MODE === 'row' && m.humidity !== null && percent(m.humidity)].filter(Boolean);
-  if (MODE !== 'mini') line.innerHTML = icon('home');
-  line.append(climate.join(' · ') || (MODE === 'row' ? m.name : '–'));
-  if (climate.length > 1) line.dataset.short = climate[0];
-  const alert = m.notice || m.open.length > 0;
-  const note = make('small', alert ? 'alert' : 'num');
-  if (alert) {
-    const count = openingsValue(m, 'count');
-    const tiny = MODE === 'mini' || MODE === 'column';
-    note.textContent = tiny ? (m.notice ? m.notice.short : count) : m.notice ? noticeText(m.notice) : openingsValue(m, 'sentence');
-    note.dataset.short = m.notice ? m.notice.short : count;
-  } else if (MODE === 'mini') {
-    note.innerHTML = icon(m.lightsOn ? 'lightbulb' : 'lightbulb_off');
-    note.append(m.lightsOn ? T.countOn(m.roomsOn.length || m.lightsOn) : T.off);
-  } else if (MODE === 'row') {
-    note.textContent = lightsValue(m, true);
-    if (m.roomsOn.length > 1) note.dataset.short = [T.roomsOn(m.roomsOn.length), T.countOn(m.roomsOn.length)].join('\n');
-    else if (!m.lightsOn) note.dataset.short = T.off;
+/** What the key shows instead of the lights: a device chosen in the editor. */
+function showEntity({ id = '', name = T.chosen, state = '', unit = '' } = {}) {
+  const KINDS = { light: 'lamp', fan: 'fan', cover: 'blinds', scene: 'scene', script: 'play', climate: 'air', vacuum: 'vacuum', media_player: 'music' };
+  const number = unit && parseFloat(state);
+  allLights.setAttribute('aria-label', shortName(name));
+  allLights.classList.toggle('on', !unit && /^(on|open|opening|playing|home|cleaning|heat|cool|heat_cool|auto)$/.test(state));
+  if (!Number.isFinite(number)) {
+    allLights.innerHTML = symbol(KINDS[id.split('.')[0]] || 'switch');
+    return;
   }
-  brief.append(line);
-  if (note.textContent) brief.append(note);
+  const count = box('count'), forms = [{ maximumFractionDigits: 1 }, { maximumFractionDigits: 0 }, { notation: 'compact' }];
+  count.dataset.texts = forms.map((form) => number.toLocaleString(locale, form) + (/°/.test(unit) ? '°' : '')).join('\n');
+  allLights.replaceChildren(count);
 }
 
-function renderColumn(m) {
-  $('rooms').hidden = false;
-  $('rooms-head').hidden = true;
-  const all = make('div', 'room' + (m.lightsOn ? ' on' : ''));
-  all.innerHTML = icon(m.lightsOn ? 'lightbulb' : m.restore ? 'undo' : 'lightbulb_off');
-  const name = make('b', '', T.allLights);
-  name.dataset.short = T.all;
-  all.append(name);
-  lightsAction(all, m);
-  const tiles = [all, ...m.rooms.map((room) => roomTile(room, true))];
-  return () => {
-    const grid = $('grid');
-    const rows = rowsIn(grid);
-    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-    grid.replaceChildren(...tiles.slice(0, rows));
-    fitNames(grid);
-  };
+/** An app shows its own symbol. */
+function showChosen(action) {
+  const app = /^app:([^@]\S*)$/.exec(action)?.[1];
+  allLights.innerHTML = symbol('tap');
+  allLights.setAttribute('aria-label', T.chosen);
+  if (!app) return;
+  const image = new Image();
+  image.alt = '';
+  image.onerror = () => image.replaceWith(other);
+  image.src = '/app-icon/' + app;
+  const other = allLights.firstChild;
+  other.replaceWith(image);
 }
 
-function overflows(element) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  const style = getComputedStyle(element);
-  const inner = element.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-  return range.getBoundingClientRect().width > inner + 0.01;
-}
-
-function ease(tight, steps) {
-  for (const step of steps) {
-    if (!tight()) return;
-    step();
+/** A key that switches the lights of a room. Small ones show its symbol, or its name if the symbol is not clear. */
+function placeKey({ name, symbol: kind, lights, lit, temperature, open, unclear }, { keyWidth }) {
+  const key = box(lit ? 'key place on' : 'key place'), mark = open ? symbol(open, 'mark') : '';
+  const isNamed = lights.length > 0 && unclear && keyWidth >= 52;
+  const air = temperature !== null && (layout === 'card' ? keyWidth >= ROOMY : !lights.length && !open) ? degrees(temperature) : '';
+  if (layout === 'card') key.innerHTML = `${symbol(kind)}<div class="air">${mark}${air}</div>`;
+  else key.innerHTML = `${isNamed && keyWidth < NAMED ? '' : symbol(kind)}${air && `<div class="count">${air}</div>`}${mark}`;
+  if (layout === 'card' || keyWidth >= NAMED || isNamed) key.append(box('name', name));
+  if (!lights.length) {
+    key.classList.add('reading');
+    return key;
   }
+  act(key, lit ? 'ha:light.turn_off' : 'ha:light.turn_on', lights.map(({ id }) => id).join(), lit ? T.turnOff(name) : T.turnOn(name));
+  return key;
 }
+/** From this width on, a key has room for a name beside its symbol. */
+const NAMED = 110;
 
-const crowded = (box) => () => [...box.querySelectorAll('b, small, em')].some(overflows);
-
-function shortForms(root) {
-  for (const element of root.querySelectorAll('[data-short]')) {
-    ease(() => overflows(element), element.dataset.short.split('\n').map((form) => () => { element.lastChild.textContent = form; }));
+/** The music, with its cover if there is one. */
+function playerRow({ id, name, state, title, artist, area, picture, next }) {
+  const row = box('player'), isPlaying = state !== 'paused', shown = title || shortName(name);
+  let cover = box('cover');
+  cover.innerHTML = symbol('music');
+  if (picture?.startsWith('/')) {
+    const other = cover;
+    cover = new Image();
+    cover.className = 'cover';
+    cover.alt = '';
+    cover.onerror = () => cover.replaceWith(other);
+    cover.src = '/ha/' + picture.slice(1);
   }
-}
-
-function fitCard(card, m) {
-  if (card.scrollHeight <= card.clientHeight) return;
-  card.hidden = true;
-  if (m.notice || m.open.length) renderWarning(m);
-}
-
-function fitCells(box, cells) {
-  shortForms(box);
-  while (!box.hidden && cells.length > 2 && crowded(box)()) {
-    cells.splice(cells.findLastIndex((cell) => !cell.alert), 1);
-    renderCells(box, cells);
-    shortForms(box);
+  const words = box('words', box('title', shown), box('more')), play = box('key play on');
+  play.innerHTML = symbol(isPlaying ? 'pause' : 'play');
+  act(play, 'ha:media_player.media_play_pause', id, T.playPause(shown));
+  row.append(cover, words, play);
+  rooms.after(row);
+  const { width } = row.getBoundingClientRect();
+  if (width < 230) cover.remove();
+  if (next && width > 300) {
+    const skip = box('skip');
+    skip.innerHTML = symbol('next');
+    act(skip, 'ha:media_player.media_next_track', id, T.next);
+    row.append(skip);
   }
+  const from = [artist, area].filter((text) => text && text !== shown);
+  fit(words.firstChild, [shown]);
+  if (from.length) fit(words.lastChild, [from.join(' · '), from[0]], 82);
+  else words.lastChild.remove();
 }
 
-function renderWarning(m) {
-  const notice = m.notice;
-  const chip = $('chip');
-  $('head').hidden = false;
-  $('head').classList.add('alert');
-  chip.hidden = false;
-  chip.innerHTML = icon(notice ? notice.icon : 'sensor_window');
-  const text = make('em', '', notice ? `${notice.label} · ${notice.value}` : openingsValue(m, 'sentence'));
-  text.dataset.short = notice ? [noticeText(notice), notice.short].join('\n') : openingsValue(m, 'count');
-  chip.append(text);
-}
+const LAYOUTS = {
+  tile(home) {
+    // What the editor inserted may take all the space.
+    if (VH < 24) {
+      allLights.remove();
+      return;
+    }
+    main.style.setProperty('--scale', clamp(Math.min(VW, VH) / 64, VH < widget.height ? 0.6 : 1, 1.35));
+    if (home.hazards.length) main.prepend(alarmKey(home));
+    else fillAllLights(home);
+    if (!main.querySelector('.key')) main.prepend(box('key', box('count', home.temperature === null ? '–' : degrees(home.temperature))));
+  },
 
-function shorten() {
-  const chip = $('chip');
-  const line = $('brief').firstElementChild;
-  ease(() => overflows($('title')), [() => { $('presence').hidden = true; }, () => chip.classList.add('tight'), () => { $('home-icon').hidden = true; }]);
-  if (MODE === 'column') ease(() => overflows(line), [() => line.firstElementChild.remove()]);
-  const boxes = [[$('media'), crowded($('media'))], [$('dock'), crowded($('dock'))], [$('rooms-head'), crowded($('rooms-head'))]];
-  if (MODE === 'narrow') boxes.push([chip, () => overflows(chip)]);
-  const icons = ([box, tight]) => {
-    box.classList.remove('tight');
-    box.classList.toggle('tight', tight());
-  };
-  boxes.forEach(icons);
-  shortForms(document);
-  // Shorter texts may leave room for the icons again.
-  boxes.forEach(icons);
-  if (MODE === 'narrow') ease(crowded($('status')), [() => $('status').classList.add('tight')]);
-  for (const name of document.querySelectorAll('.action b')) {
-    if (overflows(name)) name.textContent = name.textContent.split(' ').map(abbreviated).join(' ');
+  keys(home) {
+    const isRow = widget.width >= 110 && VH < 130;
+    if (home.hazards.length) main.prepend(alarmKey(home));
+    else fillAllLights(home);
+    const own = main.querySelector('.key') ? 1 : 0;
+    const margins = 2 * parseFloat(getComputedStyle(main).paddingLeft);
+    const plan = arrange(home.places.length + own, VW - margins, VH - margins, 50, () => (isRow ? 40 : 50));
+    main.style.gridTemplate = inGrid(plan);
+    rooms.append(...choose(home.places, plan.shown - own).map((place) => placeKey(place, plan)));
+    main.querySelector('.key').style.gridColumn = `span ${1 + plan.holes}`;
+    main.classList.toggle('slender', plan.keyWidth < 48);
+    if (plan.keyWidth < 48 && plan.keyHeight < 48) allLights.querySelector('.count')?.remove();
+    fitNames([...rooms.querySelectorAll('.name')], plan.keyWidth < NAMED);
+  },
+
+  card(home) {
+    if (home.hazards.length) {
+      alarmKey(home);
+    } else {
+      fillAllLights(home);
+      fillStatus(home);
+    }
+    const PLAYER = 62 + GAP;
+    const { width, height } = rooms.getBoundingClientRect();
+    // Without lights, a room has nothing to show but how warm it is.
+    const leastWidth = home.lights ? 60 : ROOMY;
+    const inHeight = (left) => arrange(home.places.length, width, left, leastWidth, (isRoomy) => (isRoomy ? 58 : 72));
+    let plan = inHeight(height);
+    if (home.player && width > 190 && height - PLAYER >= 58) {
+      const less = inHeight(height - PLAYER);
+      if (less.rows > 1 || less.shown === plan.shown) {
+        plan = less;
+        playerRow(home.player);
+      }
+    }
+    rooms.style.gridTemplate = inGrid(plan);
+    rooms.append(...choose(home.places, plan.shown).map((place) => placeKey(place, plan)));
+    // Rooms at the start of a row fill what would stay empty.
+    for (let row = 0; row < plan.holes; row++) rooms.children[row * (plan.columns - 1)].style.gridColumn = 'span 2';
+    rooms.classList.toggle('low', plan.keyHeight < 72);
+    rooms.classList.toggle('narrow', plan.keyWidth < ROOMY);
+    rooms.classList.toggle('slender', plan.keyWidth < 72);
+    // The symbols start where the names do, without the empty space in their drawings.
+    for (const icon of rooms.querySelectorAll('.place > .icon')) {
+      icon.style.marginLeft = `${-icon.firstChild.getBBox().x * icon.getBoundingClientRect().width / 960}px`;
+    }
+    fitNames([...rooms.querySelectorAll('.name')], plan.keyHeight >= (plan.keyWidth < 72 ? 72 : 78));
+  },
+};
+
+/** In place of the rooms: what is missing or open, and a tap that helps. */
+function message(titles, hint, kind, action) {
+  const element = box('message');
+  document.body.dataset.layout = 'message';
+  if (action) element.dataset.action = action;
+  (action ? element : main).setAttribute('aria-label', `${T.home}: ${titles[0]}`);
+  for (const each of [status, allLights, rooms]) each.remove();
+  main.prepend(element);
+  document.body.toggleAttribute('data-narrow', narrow);
+  if (narrow) {
+    element.innerHTML = `${symbol(kind)}<div class="word"></div>`;
+    element.style.zoom = clamp(Math.min(VW, VH) / 64, 0.9, 1.35);
+    fit(element.lastElementChild, titles.slice(-2), 76);
+    return;
   }
-}
-
-function message(symbol, title, short, detail, action, label) {
-  const box = make('div', 'message');
-  box.innerHTML = icon(symbol);
-  const text = make('div');
-  const heading = make('strong', '', WC === 1 ? short : title);
-  const note = make('span', '', detail);
-  text.append(heading, note);
-  box.append(text);
-  act(box, action, null, label);
-  $('content').replaceChildren(box);
-  const steps = [() => { note.hidden = true; }, () => { heading.textContent = short; }, () => box.classList.add('small'), () => { text.hidden = true; }];
-  const LINE_BOX_DISTANCE = 6;
-  const close = () => {
-    const edge = box.getBoundingClientRect();
-    return [box.firstElementChild, text].some((part) => {
-      const r = part.getBoundingClientRect();
-      return Math.min(r.left - edge.left, r.top - edge.top, edge.right - r.right, edge.bottom - r.bottom) < LINE_BOX_DISTANCE;
-    });
-  };
-  fonts.then(() => ease(close, steps));
-}
-
-function render(ha) {
-  const m = model(ha);
-  const later = [];
-  if (MODE === 'mini') {
-    renderBrief(m);
-  } else if (MODE === 'row') {
-    renderBrief(m);
-    renderDock(m, false);
-  } else if (MODE === 'column') {
-    renderBrief(m);
-    later.push(renderColumn(m));
-  } else if (MODE === 'narrow') {
-    renderHead(m, false);
-    const items = statusItems(m, false);
-    renderStatus(HC === 2 ? items.filter((item) => item.label !== T.lights).slice(0, 1) : items.slice(0, HC === 5 ? 4 : 3));
-    renderDock(m, HC >= 4);
-    later.push(() => fitCard($('status'), m));
-  } else if (MODE === 'wide') {
-    renderHead(m, false);
-    const cells = statusItems(m, false).slice(0, 3);
-    renderCells($('strip'), cells);
-    renderDock(m, WC >= 4);
-    later.push(() => fitCard($('strip'), m), () => fitCells($('strip'), cells));
-  } else if (MODE === 'compact' || !m.rooms.length) {
-    renderHead(m, MODE !== 'compact');
-    renderStatus(statusItems(m, WC >= 4).slice(0, 4));
-    renderDock(m, WC >= 4);
-  } else {
-    renderHead(m, true);
-    if (MODE === 'tall') renderTrio(m);
-    renderRooms(m, MODE === 'tall' && m.contacts.length > 0);
-    renderMedia(m);
-    later.push(() => fitRooms(m));
+  element.innerHTML = `<div class="topic">${T.home}</div><div class="heading"></div><div class="more">${hint}</div><div class="key">${symbol(kind)}</div>`;
+  const [heading, more, button] = ['.heading', '.more', '.key'].map((name) => element.querySelector(name)), isStrip = VH < 100;
+  if (isStrip) document.body.dataset.strip = slim ? 'slim' : 'wide';
+  fit(heading, titles, 76);
+  if (isStrip) {
+    fit(more, [hint], 76);
+    return;
   }
-  fonts.then(() => {
-    for (const step of later) step();
-    shorten();
-  });
+  const { bottom } = more.getBoundingClientRect();
+  if (bottom > VH - 12) more.remove();
+  else if (bottom > button.getBoundingClientRect().top) button.remove();
 }
 
-let ha = null;
-if (widget.homeAssistant) {
+function show(ha) {
+  const home = readHome(ha), { places, hazards, stale, time, notice } = home;
+  document.body.classList.toggle('stale', stale);
+  if (!places.length && !hazards.length) {
+    main.classList.toggle('open', !stale && notice !== null);
+    if (stale) message(T.unreachable, T.asOf(timeOf(time)), 'retry', 'refresh');
+    else if (notice) message(notice.texts, '', notice.symbol);
+    else message(T.noLights, T.toAdd, 'lamp');
+    return;
+  }
+  LAYOUTS[layout](home);
+  for (const element of main.querySelectorAll('[data-texts]')) {
+    if (!fit(element, element.dataset.texts.split('\n'), 82)) element.style.fontSize = '11px';
+  }
+  const words = [...main.querySelectorAll('.title, .more')].slice(0, 2).map((element) => element.textContent);
+  main.setAttribute('aria-label', `${T.home}: ${(words.length ? words : [sentence(home)[0]]).join(', ')}`);
+}
+
+/** What Home Assistant filled in. Its numbers can be NaN, which JSON does not know. */
+function filledIn() {
   try {
-    ha = JSON.parse($('ha').content.textContent.replace(/([:,[]\s*)-?(NaN|Infinity)(?=\s*[,\]}])/g, '$1null'));
+    return JSON.parse(byId('ha').content.textContent.replace(/([:,[]\s*)-?(NaN|Infinity)(?=\s*[,\]}])/g, '$1null'));
   } catch (error) {
     console.warn('Home Assistant data unreadable: ' + error.message);
+    return null;
   }
 }
-if ($('content').dataset.action === APP) $('content').setAttribute('aria-label', T.openApp);
-if (!ha) message('link_off', T.connect, 'Home Assistant', T.tapToConnect, 'url:ginko://settings', T.connect);
-else render(ha);
+
+document.fonts.load('600 16px "Google Sans Flex"').then(() => {
+  chooseLayout();
+  const ha = widget.homeAssistant ? filledIn() : null;
+  if (ha) show(ha);
+  else message(T.connect, T.toConnect, 'link', 'url:ginko://settings');
+});
 </script>
 </body>
 </html>
