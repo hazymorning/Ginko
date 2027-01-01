@@ -67,6 +67,7 @@
     <string name="action_insert">Einfügen</string>
     <string name="action_close">Schließen</string>
     <string name="action_done">Fertig</string>
+    <string name="action_copy">Kopieren</string>
     <string name="action_apply">Übernehmen</string>
     <string name="settings_place_title">Ort für das Wetter</string>
     <string name="settings_place_none">Noch kein Ort festgelegt</string>
@@ -85,6 +86,7 @@
     <string name="permission_location">Ort und Vorhersage für das Wetter nutzen</string>
     <string name="permission_calendar">Kalendertermine lesen</string>
     <string name="permission_bluetooth">Verbundene Bluetooth-Geräte sehen</string>
+    <string name="permission_values">Werte zeigen, die andere Apps senden</string>
     <string name="device_unnamed">Unbenanntes Gerät</string>
     <string name="event_untitled">(Kein Titel)</string>
     <string name="weather_clear_day">Sonnig</string>
@@ -251,6 +253,7 @@
     <string name="hotspot_own_location">Öffnet den Ort für das Wetter in dieser App</string>
     <string name="hotspot_own_calendar">Fragt nach Zugriff auf deinen Kalender</string>
     <string name="hotspot_own_bluetooth">Fragt nach Zugriff auf deine Bluetooth-Geräte</string>
+    <string name="hotspot_own_values">Öffnet die Werte aus anderen Apps in dieser App</string>
     <string name="hotspot_call">Öffnet Telefon mit %1$s</string>
     <string name="hotspot_message">Nachricht an %1$s</string>
     <string name="hotspot_email">E-Mail an %1$s</string>
@@ -373,6 +376,8 @@
     <string name="warning_no_place">Für das Wetter ist noch kein Ort festgelegt. Das geht in den Einstellungen.</string>
     <string name="warning_no_calendar">Um deine Termine zu lesen, braucht die App die Android-Berechtigung „Kalender“. Du kannst sie in den Android-Einstellungen dieser App erlauben.</string>
     <string name="warning_no_bluetooth">Um deine Bluetooth-Geräte zu sehen, braucht die App die Android-Berechtigung „Geräte in der Nähe“. Du kannst sie in den Android-Einstellungen dieser App erlauben.</string>
+    <string name="warning_values_off">Werte aus anderen Apps sind ausgeschaltet. Du kannst sie in den Einstellungen einschalten.</string>
+    <string name="warning_value_not_sent">Noch keine App hat einen Wert „%1$s“ gesendet. Wie das geht, steht in den Einstellungen unter „Werte aus anderen Apps“.</string>
     <string name="warning_cut_off">Bei %1$s wird Text %2$s abgeschnitten. Passe die Vorlage an oder vergrößere das Widget auf dem Startbildschirm.</string>
     <string name="side_left">links</string>
     <string name="side_right">rechts</string>
@@ -448,13 +453,45 @@
     <string name="privacy_no_tracking">Ginko enthält keine Werbung und keine Dienste für Analyse, Tracking oder Absturzberichte.</string>
     <string name="privacy_no_account">Die App braucht kein Konto und schickt keine Daten an den Entwickler.</string>
     <string name="privacy_sandbox">Vorlagen laufen abgeschottet: Sie können sich nur mit Servern im Internet verbinden, die du für jede Vorlage einzeln erlaubst.</string>
-    <string name="privacy_shared_data">Termine, Bluetooth-Geräte, Ort, Wetter und Daten aus Home Assistant gibt die App nur an Vorlagen weiter, die dafür eine Berechtigung haben.</string>
+    <string name="privacy_shared_data">Termine, Bluetooth-Geräte, Ort, Wetter, Werte aus anderen Apps und Daten aus Home Assistant gibt die App nur an Vorlagen weiter, die dafür eine Berechtigung haben.</string>
     <string name="privacy_location">Deinen ungefähren Standort ermittelt die App nur, wenn du auf „Aktuellen Standort verwenden“ tippst, nie im Hintergrund.</string>
     <string name="privacy_weather">Für das Wetter erhält Open-Meteo deinen Ort, auf etwa einen Kilometer gerundet.</string>
     <string name="privacy_updates">Für Updates fragt die App bei GitHub nach der neuesten Version, bei jedem Start, solange du das nicht ausschaltest. Ein Update lädt sie erst herunter, wenn du auf „Installieren“ tippst.</string>
     <string name="privacy_home_assistant">Dein Zugang zu Home Assistant ist verschlüsselt auf deinem Gerät gespeichert und kommt nie in ein Backup.</string>
     <string name="privacy_local_http">Über unverschlüsseltes http verbindet sich die App nur in deinem lokalen Netzwerk mit Home Assistant.</string>
     <string name="privacy_backup">Ins Cloud-Backup von Android kommen nur deine Vorlagen und ihre Zuordnung zu den Widgets, und das nur, wenn es Ende-zu-Ende-verschlüsselt ist.</string>
+
+    <string name="received_title">Werte aus anderen Apps</string>
+    <string name="received_off">Aus</string>
+    <string name="received_on_empty">An, noch nichts empfangen</string>
+    <plurals name="received_on">
+        <item quantity="one">An, %d Wert empfangen</item>
+        <item quantity="other">An, %d Werte empfangen</item>
+    </plurals>
+    <string name="received_switch">Werte empfangen</string>
+    <string name="received_switch_text">Apps wie Tasker können Texte und Zahlen senden, die deine Widgets zeigen. Solange das an ist, kann jede App auf diesem Gerät Werte senden, aber keine kann sie lesen.</string>
+    <string name="received_off_hint">Sobald das an ist, steht hier, wie Apps Werte senden.</string>
+    <string name="received_turn_off">Ausschalten</string>
+    <string name="received_turn_off_text">Beim Ausschalten werden die empfangenen Werte gelöscht. Widgets zeigen sie dann nicht mehr.</string>
+    <string name="received_section">Empfangene Werte</string>
+    <string name="received_none">Noch keine App hat einen Wert gesendet. Neue Werte erscheinen hier sofort.</string>
+    <string name="received_use">Um einen Wert in einem Widget zu zeigen, öffne eine Vorlage und tippe auf „Einfügen“.</string>
+    <string name="received_full">Für weitere Werte ist kein Platz (Obergrenze: %1$d). Lösche welche, damit neue ankommen.</string>
+    <plurals name="received_cut">
+        <item quantity="one">Auf %,d Zeichen gekürzt</item>
+        <item quantity="other">Auf %,d Zeichen gekürzt</item>
+    </plurals>
+    <string name="received_delete">„%1$s“ löschen</string>
+    <string name="received_delete_all">Alle löschen</string>
+    <plurals name="received_deleted">
+        <item quantity="one">%d Wert gelöscht</item>
+        <item quantity="other">%d Werte gelöscht</item>
+    </plurals>
+    <string name="send_title">So senden Apps Werte</string>
+    <string name="send_tasker">Füge in Tasker die Aktion „Send Intent“ mit diesen Angaben hinzu und lass die übrigen Felder, wie sie sind. MacroDroid, Automate und andere Apps haben etwas Ähnliches.</string>
+    <string name="send_result">Damit kommt die Tasker-Variable %1$s als Wert „%2$s“ an. Mit weiteren Extras sendest du mehrere Werte auf einmal.</string>
+    <string name="send_home_assistant">Beispiel für eine Automatisierung, die einen Wert über die Home-Assistant-App auf diesem Gerät sendet</string>
+    <string name="send_copied">Kopiert</string>
 
     <string name="live_updates_channel">Live-Updates</string>
     <string name="live_updates_notification">Widgets werden aktualisiert</string>
@@ -504,4 +541,8 @@
     <string name="settings_ha_token_unreadable">Das gespeicherte Token lässt sich auf diesem Gerät nicht entschlüsseln. Gib es noch einmal ein.</string>
     <string name="insert_ha_value">Wert aus Home Assistant</string>
     <string name="insert_ha_search">Entitäten suchen</string>
+    <string name="insert_received">Wert aus einer anderen App</string>
+    <string name="insert_received_hint">z.\u00A0B. aus Tasker</string>
+    <string name="insert_received_name">Name des Werts</string>
+    <string name="insert_received_none">Noch keine App hat einen Wert gesendet. Kennst du schon den Namen eines Werts, kannst du ihn trotzdem einfügen.</string>
 </resources>

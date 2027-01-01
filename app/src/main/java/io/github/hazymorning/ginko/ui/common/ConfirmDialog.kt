@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.hazymorning.ginko.R
 
 @Composable
@@ -60,12 +61,14 @@ fun DialogListItem(
     text: String,
     onClick: () -> Unit,
     supporting: String? = null,
+    supportingLines: Int = Int.MAX_VALUE,
     leading: @Composable (() -> Unit)? = null,
 ) {
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = leading,
-        supportingContent = supporting?.let { { Text(it) } },
+        supportingContent =
+            supporting?.let { { Text(it, maxLines = supportingLines, overflow = TextOverflow.Ellipsis) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     ) {
         Text(text)

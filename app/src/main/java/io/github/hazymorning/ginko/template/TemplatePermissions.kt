@@ -10,6 +10,7 @@ object TemplatePermissions {
     const val LOCATION = "location"
     const val CALENDAR = "calendar"
     const val BLUETOOTH = "bluetooth"
+    const val VALUES = "values"
     private const val INTERNET = "internet:"
     private const val HA_CALL = "ha:"
     private const val HTTPS_PORT = 443
@@ -76,8 +77,9 @@ object TemplatePermissions {
         Kind.Location -> 1
         Kind.Calendar -> 2
         Kind.Bluetooth -> 3
-        is Kind.Internet -> 4
-        is HaActionPolicy.Approval -> 5
+        Kind.Values -> 4
+        is Kind.Internet -> 5
+        is HaActionPolicy.Approval -> 6
     }
 
     sealed interface Kind {
@@ -90,6 +92,8 @@ object TemplatePermissions {
         data object Calendar : Kind
 
         data object Bluetooth : Kind
+
+        data object Values : Kind
     }
 
     fun kindOf(permission: String): Kind? = when {
@@ -97,6 +101,7 @@ object TemplatePermissions {
         permission == LOCATION -> Kind.Location
         permission == CALENDAR -> Kind.Calendar
         permission == BLUETOOTH -> Kind.Bluetooth
+        permission == VALUES -> Kind.Values
         permission.startsWith(INTERNET) -> Kind.Internet(permission.removePrefix(INTERNET))
         else -> HaActionPolicy.approvalOf(permission)
     }

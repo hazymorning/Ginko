@@ -100,6 +100,13 @@
     bridge.postMessage(JSON.stringify({ token, viewport: viewportAtStart, elements, blocked: Array.from(blocked), ...inspection }));
   };
 
+  // As in ValueName.kt, so that a script finds a value under the name it was sent with, too.
+  const valueName = (written) => written.normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_|_$/g, '').toLowerCase();
+  widget.values = new Proxy(Object.freeze(widget.values), {
+    get: (values, name) => values[typeof name !== 'string' || name in values ? name : valueName(name)],
+  });
+
   Object.freeze(widget.battery);
   Object.freeze(widget.grid);
   window.widget = Object.freeze({ ...widget, done: () => { if (isAsync) report(); } });

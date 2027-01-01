@@ -16,6 +16,7 @@ enum class DataKind(
     LOCATION(listOf("widget.location", "widget.weather"), TemplatePermissions.LOCATION),
     CALENDAR(listOf("widget.events"), TemplatePermissions.CALENDAR, Manifest.permission.READ_CALENDAR),
     BLUETOOTH(listOf("widget.bluetooth"), TemplatePermissions.BLUETOOTH, Manifest.permission.BLUETOOTH_CONNECT),
+    VALUES(listOf("widget.values"), TemplatePermissions.VALUES),
     STORAGE(listOf("widget.storage")),
     NETWORK(listOf("widget.network")),
     SOUND(listOf("widget.sound")),

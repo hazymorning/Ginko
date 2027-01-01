@@ -34,6 +34,7 @@ import io.github.hazymorning.ginko.render.SourceNode
 import io.github.hazymorning.ginko.render.SystemColors
 import io.github.hazymorning.ginko.render.TemplatePreview
 import io.github.hazymorning.ginko.render.WidgetSize
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import io.github.hazymorning.ginko.sources.SampleData
 import io.github.hazymorning.ginko.sources.WidgetData
 import io.github.hazymorning.ginko.template.DataKind
@@ -52,12 +53,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -227,6 +234,11 @@ class EditorViewModel(
 
     suspend fun entities(): HaResult<List<HaEntity>> = graph.homeAssistant.entities()
 
+    val received: Flow<ReceivedValues> = graph.receivedValues.values
+
+    /** Whether the editor is on the screen. Only then does the preview follow what other apps send. */
+    val shown = MutableStateFlow(false)
+
     /** What values show in this template, or an example where they show nothing yet. */
     suspend fun values(): Map<WidgetValue, ValueShown> {
         val now = ZonedDateTime.now()
@@ -274,9 +286,22 @@ class EditorViewModel(
                 val typing = view == EditorView.CODE && last != null && last?.source != current.source
                 last = current
                 if (typing) delay(PREVIEW_DELAY_MILLIS)
-                renderPreview(current)
+                val features = withContext(Dispatchers.Default) { TemplateFeatures.of(current.source) }
+                receivedBy(features).conflate().collect {
+                    renderPreview(current, features)
+                    delay(RECEIVED_INTERVAL_MILLIS)
+                }
             }
         }
+    }
+
+    /** What other apps have sent, as far as a template with [features] shows it: a new preview is due with each change. */
+    private fun receivedBy(features: TemplateFeatures): Flow<Any> {
+        if (DataKind.VALUES !in features.data) return flowOf(Unit)
+        return combine(shown, received) { shown, received -> received.takeIf { shown } }
+            .filterNotNull()
+            .map { (on, all) -> on to all.filterKeys(features::showsReceived).mapValues { it.value.text } }
+            .distinctUntilChanged()
     }
 
     private fun open(source: String) {
@@ -608,14 +633,10 @@ class EditorViewModel(
             picked ?: PreviewSizes.default(sizes, openedForWidget = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
     }
 
-    private suspend fun renderPreview(inputs: PreviewInputs) {
-        val (features, asked) =
-            withContext(Dispatchers.Default) {
-                val features = TemplateFeatures.of(inputs.source)
-                features to TemplatePermissions.requestedBy(inputs.source, features)
-            }
+    private suspend fun renderPreview(inputs: PreviewInputs, features: TemplateFeatures) {
         themed = features.themed
-        askedBySource = asked
+        askedBySource =
+            withContext(Dispatchers.Default) { TemplatePermissions.requestedBy(inputs.source, features) }
         rendering = true
         try {
             preview = previewOf(inputs, features)
@@ -712,7 +733,7 @@ class EditorViewModel(
         }
     }
 
-    private fun warnings(features: TemplateFeatures, data: WidgetData): List<String> = buildList {
+    private suspend fun warnings(features: TemplateFeatures, data: WidgetData): List<String> = buildList {
         features.unknownValues.forEach { add(application.getString(R.string.warning_unknown_value, it)) }
         val needed = features.values.mapNotNull { it.data }
         if (DataKind.LOCATION in needed && data.location == JsonNull) {
@@ -723,6 +744,13 @@ class EditorViewModel(
         }
         if (DataKind.BLUETOOTH in needed && data.bluetooth == JsonNull) {
             add(application.getString(R.string.warning_no_bluetooth))
+        }
+        if (DataKind.VALUES in features.data) {
+            val (on, all) = received.first()
+            if (!on) add(application.getString(R.string.warning_values_off))
+            (features.receivedValues - all.keys).takeIf { on }?.forEach {
+                add(application.getString(R.string.warning_value_not_sent, it))
+            }
         }
     }
 
@@ -755,6 +783,7 @@ class EditorViewModel(
 
     companion object {
         private const val PREVIEW_DELAY_MILLIS = 500L
+        private const val RECEIVED_INTERVAL_MILLIS = 500L
         private const val KEY_UNSAVED = "unsaved"
 
         private const val PIXEL_ROUNDING_DP = 1.5f

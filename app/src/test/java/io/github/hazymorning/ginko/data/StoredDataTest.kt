@@ -2,6 +2,8 @@ package io.github.hazymorning.ginko.data
 
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.settings.Settings
+import io.github.hazymorning.ginko.sources.ReceivedValue
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import io.github.hazymorning.ginko.template.TemplateCatalog
 import io.github.hazymorning.ginko.widget.WidgetCatalog
 import java.nio.file.Files
@@ -51,6 +53,16 @@ class StoredDataTest {
             ForwardCompatibleJson.decodeFromString(Settings.serializer(), minimal),
         ).isEqualTo(Settings(liveUpdates = false))
         assertThat(ForwardCompatibleJson.decodeFromString(Settings.serializer(), full).place?.name).isEqualTo("Berlin")
+    }
+
+    @Test
+    fun `values json reads with few fields and with all of them`() {
+        val minimal = """{"on":true}"""
+        val full = """{"on":true,"all":{"test":{"text":"21.5 °C","receivedAt":1764115200000,"cut":true}}}"""
+        assertThat(ForwardCompatibleJson.decodeFromString(ReceivedValues.serializer(), minimal))
+            .isEqualTo(ReceivedValues(on = true))
+        assertThat(ForwardCompatibleJson.decodeFromString(ReceivedValues.serializer(), full).all)
+            .containsExactly("test", ReceivedValue("21.5 °C", 1_764_115_200_000, cut = true))
     }
 
     @Test

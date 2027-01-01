@@ -10,9 +10,11 @@ import androidx.work.workDataOf
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.widget.WidgetProvider
 import java.time.Duration
+import kotlinx.coroutines.delay
 
 class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
+        delay(inputData.getLong(KEY_GATHER_MILLIS, 0))
         val graph = applicationContext.graph
         val widgetIds =
             when {
@@ -24,7 +26,8 @@ class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
 
                 else -> graph.scheduler.periodicWidgets().keys
             }
-        graph.updater.update(widgetIds, inputData.getBoolean(KEY_FORCE, false))
+        val force = inputData.getBoolean(KEY_FORCE, false)
+        graph.updater.update(widgetIds, force, urgent = inputData.getBoolean(KEY_URGENT, force))
         return Result.success()
     }
 
@@ -32,11 +35,26 @@ class RenderWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         const val KEY_PERIODIC = "periodic"
         private const val KEY_WIDGET_IDS = "widgetIds"
         private const val KEY_FORCE = "force"
+        private const val KEY_URGENT = "urgent"
+        private const val KEY_GATHER_MILLIS = "gatherMillis"
 
-        fun enqueue(context: Context, widgetIds: IntArray?, force: Boolean, delay: Duration = Duration.ZERO) {
-            val request =
-                OneTimeWorkRequestBuilder<RenderWorker>()
-                    .setInputData(workDataOf(KEY_WIDGET_IDS to widgetIds, KEY_FORCE to force))
+        /** The update waits for the time to [gather], so that it also shows what comes until then. */
+        fun enqueue(
+            context: Context,
+            widgetIds: IntArray?,
+            force: Boolean,
+            delay: Duration = Duration.ZERO,
+            urgent: Boolean = force,
+            gather: Duration = Duration.ZERO,
+        ) {
+            val input =
+                workDataOf(
+                    KEY_WIDGET_IDS to widgetIds,
+                    KEY_FORCE to force,
+                    KEY_URGENT to urgent,
+                    KEY_GATHER_MILLIS to gather.toMillis(),
+                )
+            val request = OneTimeWorkRequestBuilder<RenderWorker>().setInputData(input)
             if (delay == Duration.ZERO) {
                 request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             } else {

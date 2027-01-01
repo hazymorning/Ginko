@@ -106,6 +106,9 @@ class WidgetUpdater(
         force = false,
     )
 
+    /** Whether an update of the widget has shown an error within the last minute, and none has done better since. */
+    fun hasJustFailed(widgetId: Int): Boolean = failures[widgetId]?.isWithin(BACKOFF_START_MILLIS) == true
+
     suspend fun shownHash(widgetId: Int): String? = shown[widgetId]?.hash ?: widgets.record(widgetId)?.renderedHash
 
     private suspend fun updateOrShowFault(widgetId: Int, force: Boolean) {

@@ -82,13 +82,13 @@ fun GroupItem(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     supportingColor: Color = Color.Unspecified,
+    supportingContent: (@Composable () -> Unit)? = supporting?.let { { Text(it, color = supportingColor) } },
     icon: Int? = null,
     leading: (@Composable () -> Unit)? = icon?.let { { IconCircle(it) } },
     verticalAlignment: Alignment.Vertical = ListItemDefaults.verticalAlignment(),
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    val supportingContent: (@Composable () -> Unit)? = supporting?.let { { Text(it, color = supportingColor) } }
     if (onClick != null) {
         SegmentedListItem(
             onClick = onClick,

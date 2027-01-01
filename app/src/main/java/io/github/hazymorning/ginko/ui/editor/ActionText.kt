@@ -61,6 +61,7 @@ class ActionText(private val context: Context) {
     private fun appScreen(uri: String): String = when (AppLink.of(uri)) {
         AppLink.SETTINGS -> text(R.string.hotspot_own_settings)
         AppLink.PLACE -> text(R.string.hotspot_own_location)
+        AppLink.VALUES -> text(R.string.hotspot_own_values)
         AppLink.CALENDAR_ACCESS -> text(R.string.hotspot_own_calendar)
         AppLink.BLUETOOTH_ACCESS -> text(R.string.hotspot_own_bluetooth)
         null -> text(R.string.hotspot_invalid, uri)

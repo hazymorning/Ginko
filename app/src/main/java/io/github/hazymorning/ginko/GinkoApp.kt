@@ -25,15 +25,19 @@ import io.github.hazymorning.ginko.render.WidgetRenderer
 import io.github.hazymorning.ginko.render.forgetBrowsingData
 import io.github.hazymorning.ginko.settings.SettingsStore
 import io.github.hazymorning.ginko.sources.PlaceSearch
+import io.github.hazymorning.ginko.sources.ReceivedValueStore
 import io.github.hazymorning.ginko.sources.WeatherRepository
 import io.github.hazymorning.ginko.sources.WidgetDataSource
 import io.github.hazymorning.ginko.template.DataKind
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.TemplateImporter
+import io.github.hazymorning.ginko.template.TemplateInfo
+import io.github.hazymorning.ginko.template.TemplatePermissions
 import io.github.hazymorning.ginko.template.TemplateRepository
 import io.github.hazymorning.ginko.update.PendingWorkKeeper
 import io.github.hazymorning.ginko.update.RenderWorker
 import io.github.hazymorning.ginko.update.UpdateScheduler
+import io.github.hazymorning.ginko.update.ValueUpdates
 import io.github.hazymorning.ginko.update.WidgetUpdater
 import io.github.hazymorning.ginko.widget.DefaultApps
 import io.github.hazymorning.ginko.widget.PinRequests
@@ -48,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 open class GinkoApp : Application() {
@@ -144,7 +149,8 @@ class AppGraph(private val context: Context) {
     val renderer = WidgetRenderer(context, appIcons, homeAssistant.images)
     val templates = TemplateRepository(context)
     val weather = WeatherRepository(context, http)
-    val widgetData = WidgetDataSource(context, settings, weather)
+    val receivedValues = ReceivedValueStore(context)
+    val widgetData = WidgetDataSource(context, settings, weather, receivedValues)
     val placeSearch = PlaceSearch(http)
 
     val templatesPrepared: Deferred<List<String>> =
@@ -174,6 +180,7 @@ class AppGraph(private val context: Context) {
             widgetData,
             scope,
         )
+    private val valueUpdates = ValueUpdates(context, updater::hasJustFailed)
     private val apkInstaller = ApkInstaller(context)
 
     /** An update may take as long as it needs, but never comes over plain http. */
@@ -188,6 +195,8 @@ class AppGraph(private val context: Context) {
         )
 
     suspend fun grant(templateId: String, permissions: Set<String>) {
+        // A template that may show values from other apps is of no use while they are turned off.
+        if (TemplatePermissions.VALUES in permissions) receivedValues.turnOn()
         templates.grant(templateId, permissions)
         renderWidgetsUsing(setOf(templateId))
     }
@@ -224,16 +233,33 @@ class AppGraph(private val context: Context) {
     }
 
     suspend fun bluetoothChanged(connected: Boolean) {
-        val showingDevices =
-            widgets.records().values.map { it.templateId }.distinct().filter { templateId ->
-                val source = templates.source(templateId)
-                source != null && DataKind.BLUETOOTH in TemplateFeatures.of(source).data
-            }
-        val widgetIds = widgets.idsUsing(showingDevices)
+        val widgetIds = widgetsWith { _, source -> DataKind.BLUETOOTH in TemplateFeatures.of(source).data }
         if (widgetIds.isEmpty()) return
         RenderWorker.enqueue(context, widgetIds, force = false)
         if (connected) RenderWorker.enqueue(context, widgetIds, force = false, delay = UNTIL_BATTERY_LEVEL)
     }
+
+    /** Updates the widgets that show a value from another app with one of these [names]. */
+    suspend fun valuesChanged(names: Set<String>) {
+        if (names.isEmpty()) return
+        val widgetIds =
+            widgetsWith { info, source ->
+                TemplatePermissions.VALUES in info.permissions &&
+                    TemplateFeatures.of(source).let { names.any(it::showsReceived) }
+            }
+        valueUpdates.enqueue(widgetIds)
+    }
+
+    private suspend fun widgetsWith(template: (TemplateInfo, source: String) -> Boolean): IntArray =
+        withContext(Dispatchers.Default) {
+            val matching =
+                widgets.records().values.map { it.templateId }.distinct().filter { templateId ->
+                    val info = templates.info(templateId)
+                    val source = templates.source(templateId)
+                    info != null && source != null && template(info, source)
+                }
+            widgets.idsUsing(matching)
+        }
 
     private companion object {
         val CONNECT_TIMEOUT = 10.seconds.toJavaDuration()

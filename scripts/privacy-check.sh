@@ -47,6 +47,7 @@ activity io.github.hazymorning.ginko.ui.MainActivity permission=- filters=action
 activity io.github.hazymorning.ginko.widget.ConfigureActivity permission=- filters=action=android.appwidget.action.APPWIDGET_CONFIGURE
 receiver io.github.hazymorning.ginko.widget.WidgetProvider permission=- filters=action=android.appwidget.action.APPWIDGET_UPDATE
 receiver io.github.hazymorning.ginko.update.SystemEventReceiver permission=- filters=action=android.bluetooth.device.action.ACL_CONNECTED,action=android.bluetooth.device.action.ACL_DISCONNECTED,action=android.intent.action.BOOT_COMPLETED,action=android.intent.action.LOCALE_CHANGED,action=android.intent.action.MY_PACKAGE_REPLACED,action=android.intent.action.TIMEZONE_CHANGED,action=android.intent.action.TIME_SET | action=android.intent.action.PACKAGE_FULLY_REMOVED,data.scheme=package
+receiver io.github.hazymorning.ginko.update.ValuesReceiver permission=- filters=action=io.github.hazymorning.ginko.SET_VALUES
 service androidx.work.impl.background.systemjob.SystemJobService permission=android.permission.BIND_JOB_SERVICE filters=-
 receiver androidx.work.impl.diagnostics.DiagnosticsReceiver permission=android.permission.DUMP filters=action=androidx.work.diagnostics.REQUEST_DIAGNOSTICS
 receiver androidx.profileinstaller.ProfileInstallReceiver permission=android.permission.DUMP filters=action=androidx.profileinstaller.action.BENCHMARK_OPERATION | action=androidx.profileinstaller.action.INSTALL_PROFILE | action=androidx.profileinstaller.action.SAVE_PROFILE | action=androidx.profileinstaller.action.SKIP_FILE

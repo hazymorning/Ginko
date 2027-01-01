@@ -65,6 +65,7 @@ class ActionTextTest {
                 "content://com.android.calendar/time/1" to "Opens Calendar",
                 "ginko://settings" to "Opens the settings of this app",
                 "ginko://settings/location" to "Opens the weather location in this app",
+                "ginko://settings/values" to "Opens the values from other apps in this app",
                 "ginko://permission/calendar" to "Asks for access to your calendar",
                 "ginko://permission/bluetooth" to "Asks for access to your Bluetooth devices",
                 "unknown:thing" to "Opens unknown:thing",

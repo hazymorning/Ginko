@@ -20,6 +20,7 @@ fun permissionText(permission: String): String = when (val kind = TemplatePermis
     TemplatePermissions.Kind.Location -> stringResource(R.string.permission_location)
     TemplatePermissions.Kind.Calendar -> stringResource(R.string.permission_calendar)
     TemplatePermissions.Kind.Bluetooth -> stringResource(R.string.permission_bluetooth)
+    TemplatePermissions.Kind.Values -> stringResource(R.string.permission_values)
     null -> permission
 }
 
@@ -50,6 +51,7 @@ private fun permissionIcon(permission: String): Int = when (TemplatePermissions.
     TemplatePermissions.Kind.Location -> R.drawable.ic_location
     TemplatePermissions.Kind.Calendar -> R.drawable.ic_event
     TemplatePermissions.Kind.Bluetooth -> R.drawable.ic_bluetooth
+    TemplatePermissions.Kind.Values -> R.drawable.ic_extension
     null -> R.drawable.ic_shield
 }
 

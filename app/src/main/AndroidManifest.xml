@@ -114,6 +114,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Exported: any app may send values. They count only while the user has turned them on. -->
+        <receiver
+            android:name=".update.ValuesReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="io.github.hazymorning.ginko.SET_VALUES" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".update.LiveUpdateService"
             android:exported="false"

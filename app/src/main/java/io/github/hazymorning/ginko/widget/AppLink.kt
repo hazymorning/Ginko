@@ -6,6 +6,7 @@ import io.github.hazymorning.ginko.template.DataKind
 enum class AppLink(val uri: String, val access: DataKind? = null) {
     SETTINGS("ginko://settings"),
     PLACE("ginko://settings/location"),
+    VALUES("ginko://settings/values"),
     CALENDAR_ACCESS("ginko://permission/calendar", DataKind.CALENDAR),
     BLUETOOTH_ACCESS("ginko://permission/bluetooth", DataKind.BLUETOOTH),
     ;

@@ -27,6 +27,7 @@ import io.github.hazymorning.ginko.render.forgetBrowsingData
 import io.github.hazymorning.ginko.settings.Settings
 import io.github.hazymorning.ginko.sources.Place
 import io.github.hazymorning.ginko.sources.PlaceSearch
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import io.github.hazymorning.ginko.ui.common.whileShown
 import io.github.hazymorning.ginko.update.RenderWorker
 import kotlinx.coroutines.Dispatchers
@@ -75,9 +76,11 @@ class SettingsViewModel(private val application: Application) : ViewModel() {
 
     val liveServiceBlocked: StateFlow<Boolean> = graph.scheduler.liveServiceBlocked
 
+    val received: StateFlow<ReceivedValues> = graph.receivedValues.values.whileShown(viewModelScope, ReceivedValues())
+
     val update: StateFlow<UpdateState> = graph.updates.state
 
-    fun diagnosticInfo(): String = DiagnosticInfo.text(application, graph.renderer.log.entries())
+    fun diagnosticInfo(): String = DiagnosticInfo.text(application, received.value, graph.renderer.log.entries())
 
     var url by mutableStateOf("")
 

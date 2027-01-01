@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -50,6 +51,7 @@ import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.appupdate.UpdateMessages
 import io.github.hazymorning.ginko.appupdate.UpdateState
 import io.github.hazymorning.ginko.settings.HomeAssistantSettings
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import io.github.hazymorning.ginko.ui.common.AppSnackbarHost
 import io.github.hazymorning.ginko.ui.common.BackButton
 import io.github.hazymorning.ginko.ui.common.CollapsingBarScreen
@@ -69,12 +71,14 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     onBack: () -> Unit,
     onSignIn: (String) -> Unit,
+    onOpenValues: () -> Unit,
     onOpenPrivacy: () -> Unit,
     openPlace: Boolean = false,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val blocked by viewModel.liveServiceBlocked.collectAsStateWithLifecycle()
+    val received by viewModel.received.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     UpdateMessages(snackbar)
     CollapsingBarScreen(
@@ -97,7 +101,7 @@ fun SettingsScreen(
             Group {
                 GroupSwitchItem(
                     index = 0,
-                    count = 2,
+                    count = 3,
                     headline = stringResource(R.string.settings_live_updates),
                     checked = settings.liveUpdates,
                     onCheckedChange = viewModel::setLiveUpdates,
@@ -113,13 +117,32 @@ fun SettingsScreen(
                         }
                     },
                 )
-                BatteryOptimization(index = 1, count = 2)
+                BatteryOptimization(index = 1, count = 3)
+                GroupItem(
+                    index = 2,
+                    count = 3,
+                    headline = stringResource(R.string.received_title),
+                    supporting = summary(received),
+                    icon = R.drawable.ic_extension,
+                    onClick = onOpenValues,
+                    trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                )
             }
             GroupTitle(stringResource(R.string.updates_title))
             UpdatesSection(viewModel, settings.lookForUpdates)
             GroupTitle(stringResource(R.string.settings_section_about))
             About(viewModel, snackbar, onOpenPrivacy)
         }
+    }
+}
+
+@Composable
+private fun summary(received: ReceivedValues): String {
+    val count = received.all.size
+    return when {
+        !received.on -> stringResource(R.string.received_off)
+        count == 0 -> stringResource(R.string.received_on_empty)
+        else -> pluralStringResource(R.plurals.received_on, count, count)
     }
 }
 

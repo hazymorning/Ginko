@@ -24,6 +24,7 @@ import io.github.hazymorning.ginko.ui.configure.ConfigureScreen
 import io.github.hazymorning.ginko.ui.configure.ConfigureViewModel
 import io.github.hazymorning.ginko.ui.editor.EditorScreen
 import io.github.hazymorning.ginko.ui.editor.EditorViewModel
+import io.github.hazymorning.ginko.ui.settings.ValuesScreen
 import io.github.hazymorning.ginko.ui.theme.GinkoTheme
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -90,6 +91,9 @@ private data object ConfigureRoute
 @Serializable
 private data class EditorRoute(val templateId: String)
 
+@Serializable
+private data object ValuesRoute
+
 @Composable
 private fun ConfigureNavigation(widgetId: Int, onApplied: (liveUpdates: Boolean) -> Unit, onClose: () -> Unit) {
     val navController = rememberNavController()
@@ -109,7 +113,11 @@ private fun ConfigureNavigation(widgetId: Int, onApplied: (liveUpdates: Boolean)
             EditorScreen(
                 viewModel(factory = EditorViewModel.factory(templateId, widgetError = null, widgetId)),
                 onBack = { navController.popBackStack() },
+                onOpenValues = { navController.navigate(ValuesRoute) },
             )
+        }
+        composable<ValuesRoute> {
+            ValuesScreen(onBack = { navController.popBackStack() })
         }
     }
 }

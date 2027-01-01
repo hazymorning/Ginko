@@ -40,6 +40,7 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 | `widget.storage` | `{ free, total }` in bytes, `free` in steps of 100 MB, or `null` if Android does not say |
 | `widget.network` | `{ type, online }`: `type` is `"wifi"`, `"mobile"`, `"ethernet"`, `"other"` or `null` (no connection), `online` is `true` if Android reaches the internet over it |
 | `widget.sound` | `{ mode, doNotDisturb }`: `mode` is `"normal"`, `"vibrate"` or `"silent"`, `doNotDisturb` is `true` or `false` |
+| `widget.values` | What other apps such as Tasker have sent (see [below](#values-from-other-apps-widgetvalues)), each value as text under its name: `{ kitchen: "21.5" }`. Empty if there is nothing or without permission |
 | `widget.homeAssistant` | `true` if Home Assistant rendered this document (also for the last render of an optional template, see [Home Assistant](#home-assistant-optional)), otherwise `false` |
 | `widget.done()` | Reports "done" in asynchronous templates (see below) |
 
@@ -74,8 +75,9 @@ An element with `data-widget-value` shows a value, in the language and the forma
 | `storage` | `42 GB free` |
 | `network` | `Wi-Fi`, `Mobile data`, `Ethernet`, `Connected` (any other way) or `Offline` |
 | `sound` | `Sound on`, `Vibrate`, `Silent` or `Do Not Disturb` |
+| `values.<name>` | What another app has sent under this name, unchanged; `values.kitchen` for example (see [below](#values-from-other-apps-widgetvalues)) |
 
-The value replaces everything the element has in it, before the template's scripts run. As long as there is none (no alarm set, no weather yet), the element keeps what the template has there. The next event is the next one to start, else one that has started, else one that lasts all day. The `weather` values need the same permission as `widget.weather`, the `event` values the same as `widget.events`, the `bluetooth` values the same as `widget.bluetooth`. The attribute must be in the source literally, not set by a script or by Jinja; the editor warns about values the app does not know.
+The value replaces everything the element has in it, before the template's scripts run. As long as there is none (no alarm set, no weather yet, nothing sent), the element keeps what the template has there. The next event is the next one to start, else one that has started, else one that lasts all day. The `weather` values need the same permission as `widget.weather`, the `event` values the same as `widget.events`, the `bluetooth` values the same as `widget.bluetooth`, the `values.…` ones the same as `widget.values`. The attribute must be in the source literally, not set by a script or by Jinja; the editor warns about values the app does not know.
 
 ### The home screen grid: `widget.grid`
 
@@ -142,9 +144,79 @@ A widget with the battery levels of the phone and everything connected to it:
 </script>
 ```
 
+### Values from other apps: `widget.values`
+
+Other apps can send text and numbers to Ginko: automation apps such as Tasker, the Home Assistant app, or one of your own. Ginko remembers them and updates the widgets that show them. To begin with, this is off: turn it on in Settings › "Values from other apps", or allow a template to show such values. That page then has everything to enter in Tasker, ready to copy, and lists what has arrived.
+
+```html
+<p>Kitchen: <b data-widget-value="values.kitchen">–</b> °C</p>
+<div id="progress" style="height: 8px; border-radius: 4px; background: var(--sys-primary)"></div>
+<script>
+  document.getElementById('progress').style.width = `${Number(widget.values.progress ?? 0)}%`;
+</script>
+```
+
+In the editor, "Insert" › "Value from another app" adds an element like the first one. In a script, every value is text, also a number; one that has not been sent is `undefined`. For a list or several fields in one value, send JSON and read it with `JSON.parse(widget.values.list ?? '[]')`. Line breaks arrive, too, and show with `white-space: pre-line`. Put values into the page with `textContent`, not `innerHTML`, as any app can send them.
+
+**Names:** upper and lower case, spaces and punctuation make no difference. `Living Room`, `living-room` and `%LIVING_ROOM` are all the value `living_room`, both where an app sends it and where a template asks for it (`values.Living Room`, `widget.values['Living Room']`). Letters of any language are fine. A name has at most 100 characters.
+
+**Limits:** Ginko keeps up to 100 values with up to 10,000 characters each and cuts off what is longer. When all 100 places are taken, those values still change, but new ones have to wait until you delete some in Settings.
+
+#### Sending values
+
+An app sends values as a broadcast with the action `io.github.hazymorning.ginko.SET_VALUES` to the package `io.github.hazymorning.ginko`. The package is required: without it, Android does not deliver the broadcast. Each extra is one value, with its key as the name. It can be text, a number, or true or false, and one broadcast can have several. Empty text deletes the value.
+
+**Tasker:** the action "Send Intent" (under "Misc") with these entries. The other fields stay as they are.
+
+| Field | Entry |
+|---|---|
+| Action | `io.github.hazymorning.ginko.SET_VALUES` |
+| Extra | `kitchen:%temp` (name, colon and value, here that of the variable `%temp`) |
+| Package | `io.github.hazymorning.ginko` |
+| Target | `Broadcast Receiver` |
+
+Tasker turns what looks like a number into one: `007` arrives as `7`, `1.50` as `1.5`, and long numbers can lose digits (decimals with more than seven digits, whole numbers above 2,147,483,647). With other text around it, such as `%temp °C`, a value arrives as it is. If a variable is not set, its name arrives (`%temp`).
+
+**Home Assistant:** an action in an automation, with the name of your phone in the first line. The Home Assistant app on the phone carries it out:
+
+```yaml
+action: notify.mobile_app_your_phone
+data:
+  message: command_broadcast_intent
+  data:
+    intent_package_name: io.github.hazymorning.ginko
+    intent_action: io.github.hazymorning.ginko.SET_VALUES
+    intent_extras: "kitchen:{{ states('sensor.kitchen_temperature') | urlencode }}:String.urlencoded"
+```
+
+A comma separates several extras. This way, a widget shows states without Ginko being connected to Home Assistant.
+
+**MacroDroid** ("Send Intent"), **Automate** ("Broadcast send") and similar apps have the same fields.
+
+**An app of your own:**
+
+```kotlin
+context.sendBroadcast(
+    Intent("io.github.hazymorning.ginko.SET_VALUES")
+        .setPackage("io.github.hazymorning.ginko")
+        .putExtra("kitchen", "21.5")
+        .putExtra("progress", 40),
+)
+```
+
+**From a computer,** to try it out:
+
+```sh
+adb shell am broadcast -a io.github.hazymorning.ginko.SET_VALUES -p io.github.hazymorning.ginko --es kitchen 21.5 --ei progress 40
+```
+
+If you have stopped Ginko with "Force stop" in Android's settings, it receives nothing until you open it again.
+
 ### When data changes
 
 Templates that use `widget.location`, `widget.weather`, `widget.events`, `widget.bluetooth`, `widget.storage`, `widget.network`, `widget.sound` or a `data-widget-value` are updated regularly, like clocks, but only redrawn when their data has changed. A Bluetooth device that connects or disconnects updates the widgets that show devices right away; with live updates, so do plugging in the phone and changing the ringer mode. `widget.now`, `widget.battery` and `widget.nextAlarm` alone do not do that; a template that shows them needs [`widget-refresh`](#meta-tags).
+
+Values from other apps need no regular updates: each one that arrives with a new text updates the widgets that show it. While the screen is on, this happens at once, up to twice a second. While it is off, it happens at most once a minute, and values sent within two seconds show together; if one is still waiting when the screen goes on, it shows within a minute or two. With battery saver on, Android can hold it back until the next value arrives, unless battery optimization is off for Ginko. A template that has just failed also waits a minute before the next try.
 
 The app reads from the source which data a template uses, so these names must appear in it literally (`widget.weather`, not `const { weather } = widget`).
 
@@ -163,7 +235,7 @@ Elements with `data-action` become tappable. The tap area has exactly the size o
 | `url:<uri>` | Open a link or deep link: `https:`, `tel:`, `sms:`, `mailto:`, `geo:`, app schemes such as `spotify:` |
 | `intent` | Send any activity intent (see below) |
 | `refresh` | Render the widget again |
-| `url:ginko://settings` | Open the app's settings; `url:ginko://settings/location` opens the weather location dialog directly, `url:ginko://permission/calendar` asks for calendar access, `url:ginko://permission/bluetooth` for access to Bluetooth devices |
+| `url:ginko://settings` | Open the app's settings; `url:ginko://settings/location` opens the weather location dialog directly, `url:ginko://settings/values` the values from other apps, `url:ginko://permission/calendar` asks for calendar access, `url:ginko://permission/bluetooth` for access to Bluetooth devices |
 | `ha:<domain>.<action>` | Home Assistant action, e.g. `ha:light.toggle` with `data-entity="light.kitchen"` |
 
 ```html
@@ -222,7 +294,7 @@ Elements with `data-action` become tappable. The tap area has exactly the size o
 ```html
 <meta name="widget-refresh" content="60">
 ```
-Renders the template again at regular intervals. The value is in seconds, at least 60, and is rounded to whole minutes (90 becomes 2 minutes). While the screen is on and live updates are enabled, this happens in step with the system clock; otherwise about every 15 minutes. Without this tag, the template is only rendered again on events: placing or resizing the widget, saving in the editor, a tap on `refresh`, a reboot, an app update, a change of time, time zone or language, new system colors, new permissions; at app start only widgets whose inputs have changed (also after a WebView update).
+Renders the template again at regular intervals. The value is in seconds, at least 60, and is rounded to whole minutes (90 becomes 2 minutes). While the screen is on and live updates are enabled, this happens in step with the system clock; otherwise about every 15 minutes. Without this tag, the template is only rendered again on events: placing or resizing the widget, saving in the editor, a tap on `refresh`, a reboot, an app update, a change of time, time zone or language, new system colors, new permissions, a new value from another app; at app start only widgets whose inputs have changed (also after a WebView update).
 
 ```html
 <meta name="widget-async">
@@ -250,7 +322,7 @@ If a template contains `{{` or `{%`, the app has Home Assistant render it as a J
 - Values from Home Assistant are HTML-escaped automatically (`{% autoescape true %}`): a state `<b>x</b>` appears as text. Mark intended HTML with `|safe`.
 - If Home Assistant is not set up, such a template shows "Needs Home Assistant", unless it uses Home Assistant only optionally (see below).
 - Every template gets the variable `entities`: the `data-entity` values that appear literally in the source and are valid entity IDs (`domain.name` of lowercase letters, digits and `_`), each once, in source order. This is how a template uses the entity you give an element in the editor.
-- You allow Home Assistant data (`{{ }}`, `{% %}`, `/ha/…`) once per template in the editor, and likewise location and weather (`widget.location`, `widget.weather`), events (`widget.events`; Android then asks once for calendar access) and Bluetooth devices (`widget.bluetooth`; Android then asks once for access to nearby devices). `ha:` actions ask for confirmation on the first tap. With "Run this action without asking from now on", exactly this call then runs directly: the same action on the same entities with the same data (`data-data`); if the template changes any of these, the next tap asks again. Only the number of a stepper may change: for `climate.set_temperature` the permission covers any number in `temperature`, `target_temp_low` and `target_temp_high`, for `cover.set_cover_position` any number in `position`; if anything other than a number is there, every tap asks. In the editor, calls written literally on an element can be allowed in advance. Only actions on individually named entities of their own domain can be allowed (`light.turn_on` on `light.…`), and `all` only for lights, fans, climate, humidifiers, water heaters, media players, vacuums and lawn mowers. These ask on every tap:
+- You allow Home Assistant data (`{{ }}`, `{% %}`, `/ha/…`) once per template in the editor, and likewise location and weather (`widget.location`, `widget.weather`), events (`widget.events`; Android then asks once for calendar access), Bluetooth devices (`widget.bluetooth`; Android then asks once for access to nearby devices) and values from other apps (`widget.values`; Ginko receives them from then on). `ha:` actions ask for confirmation on the first tap. With "Run this action without asking from now on", exactly this call then runs directly: the same action on the same entities with the same data (`data-data`); if the template changes any of these, the next tap asks again. Only the number of a stepper may change: for `climate.set_temperature` the permission covers any number in `temperature`, `target_temp_low` and `target_temp_high`, for `cover.set_cover_position` any number in `position`; if anything other than a number is there, every tap asks. In the editor, calls written literally on an element can be allowed in advance. Only actions on individually named entities of their own domain can be allowed (`light.turn_on` on `light.…`), and `all` only for lights, fans, climate, humidifiers, water heaters, media players, vacuums and lawn mowers. These ask on every tap:
   - Locks, alarm panels and valves, groups, and covers (`cover`) that are not blinds, shades, shutters, awnings, curtains or dampers (also when the device class cannot be determined), wherever they appear in the call; likewise scenes and cover groups that contain any of these. On every tap, the app looks up covers and scenes in Home Assistant before running the call.
   - Cross-domain actions (`homeassistant.toggle`), integration actions (`mqtt.publish`), `script.<name>`, and calls on devices, areas, floors, labels or (except for the domains listed above) `all`, whose members the app cannot see.
 
@@ -317,6 +389,6 @@ What saving, updating or reloading a template replaces stays under "Earlier vers
 
 ## Security
 
-Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, Bluetooth devices, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location, events and Bluetooth devices. In "Design", the editor lists what each tap area does.
+Templates run JavaScript. They have no access to files, other apps or the Home Assistant token. Anything beyond their own page is allowed per template: Home Assistant data, location and weather, events, Bluetooth devices, values from other apps, individual internet hosts and Home Assistant actions. Without a permission, a Content Security Policy and the app itself block all connections to other hosts, and WebRTC is disabled. When you reload a template from its URL, it loses its permissions for internet hosts, actions, location, events, Bluetooth devices and values from other apps. In "Design", the editor lists what each tap area does.
 
 A template is still not fully isolated: a tap can open any other app and send it any intent. So only import templates from sources you trust; imports from a URL work over https only. What the app processes overall and where data goes is described in [PRIVACY.md](PRIVACY.md).

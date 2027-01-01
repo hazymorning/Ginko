@@ -8,6 +8,7 @@ import androidx.webkit.WebViewCompat
 import io.github.hazymorning.ginko.R
 import io.github.hazymorning.ginko.render.RenderError
 import io.github.hazymorning.ginko.render.RenderLog
+import io.github.hazymorning.ginko.sources.ReceivedValues
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -16,7 +17,7 @@ import java.time.format.DateTimeFormatter
 internal object DiagnosticInfo {
     private val TIME = DateTimeFormatter.ofPattern("HH:mm:ss")
 
-    fun text(context: Context, renders: List<RenderLog.Entry>): String = buildString {
+    fun text(context: Context, received: ReceivedValues, renders: List<RenderLog.Entry>): String = buildString {
         val webView = WebViewCompat.getCurrentWebViewPackage(context)
         val powerSave = context.getSystemService(PowerManager::class.java).isPowerSaveMode
         appendLine("Ginko ${context.getString(R.string.app_version)} (${context.packageName})")
@@ -25,6 +26,7 @@ internal object DiagnosticInfo {
         )
         appendLine("WebView ${webView?.let { "${it.packageName} ${it.versionName}" } ?: "missing"}")
         appendLine("Battery saver ${if (powerSave) "on" else "off"}")
+        appendLine("Values from other apps ${if (received.on) "on, ${received.all.size} received" else "off"}")
         appendLine()
         if (renders.isEmpty()) {
             append("No renders since the app started.")

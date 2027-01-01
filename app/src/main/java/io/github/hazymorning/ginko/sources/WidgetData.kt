@@ -12,6 +12,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -23,6 +25,8 @@ data class WidgetData(
     val storage: JsonElement = JsonNull,
     val network: JsonElement = JsonNull,
     val sound: JsonElement = JsonNull,
+    /** What other apps have sent, by name, as far as the template shows it. */
+    val values: JsonObject = JsonObject(emptyMap()),
     val texts: Map<WidgetValue, String> = emptyMap(),
 ) {
     val version: String by lazy { sha256(toString()) }
@@ -36,6 +40,7 @@ class WidgetDataSource(
     private val context: Context,
     private val settings: SettingsStore,
     private val weather: WeatherRepository,
+    private val received: ReceivedValueStore,
 ) {
     private val calendar = CalendarEvents(context)
     private val bluetooth = BluetoothDevices(context)
@@ -50,7 +55,17 @@ class WidgetDataSource(
         if (features.data.isEmpty() && features.values.isEmpty()) return WidgetData.NONE
         val now = ZonedDateTime.now()
         val data = read(features.data intersect permissions.data, now) { weather.forecast(it, retryNow = userAsked) }
-        return data.copy(texts = texts.of(features.values, data, now))
+        return data.copy(values = values(features, permissions), texts = texts.of(features.values, data, now))
+    }
+
+    private suspend fun values(features: TemplateFeatures, permissions: RenderPermissions): JsonObject {
+        val shown =
+            if (DataKind.VALUES in features.data intersect permissions.data) {
+                received.current().all.filterKeys(features::showsReceived)
+            } else {
+                emptyMap()
+            }
+        return JsonObject(shown.mapValues { JsonPrimitive(it.value.text) })
     }
 
     /** What all values show, as far as that is known without a download. */

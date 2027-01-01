@@ -46,7 +46,7 @@ class PageDocumentTest {
         assertThat(document).contains("/assets/fonts/google-sans-flex.woff2")
         assertThat(document).contains(
             """"location":null,"weather":null,"events":null,""" +
-                """"bluetooth":null,"storage":null,"network":null,"sound":null""",
+                """"bluetooth":null,"storage":null,"network":null,"sound":null,"values":{},""",
         )
     }
 
@@ -63,6 +63,18 @@ class PageDocumentTest {
         assertThat(compose(page, data = WidgetData(texts = mapOf(WidgetValue.TIME to "14:05"))))
             .endsWith("""<b data-widget-value="time">14:05</b>""")
         assertThat(compose(page)).endsWith(page)
+    }
+
+    @Test
+    fun `what other apps have sent is text for the page, whatever it looks like`() {
+        val sent = "<b>L'Aquila</b></script> {{ now() }}"
+        val page = """<b data-widget-value="values.test">-</b>"""
+        val document = compose(page, data = WidgetData(values = buildJsonObject { put("test", sent) }))
+        assertThat(document).contains(""""values":{"test":"<b>L\u0027Aquila</b></script> {{ now() }}"}""")
+        assertThat(document).endsWith(
+            """<b data-widget-value="values.test">""" +
+                "&lt;b&gt;L&#39;Aquila&lt;/b&gt;&lt;/script&gt; {{ now() }}</b>",
+        )
     }
 
     @Test

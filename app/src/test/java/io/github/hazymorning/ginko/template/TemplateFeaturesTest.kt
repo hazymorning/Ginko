@@ -116,6 +116,33 @@ class TemplateFeaturesTest {
     }
 
     @Test
+    fun `elements name the values from other apps they show, and a script can read them all`() {
+        val elements =
+            TemplateFeatures.of(
+                """<b data-widget-value="values.test"></b><b data-widget-value='values.Living &amp; dining room'></b>""",
+            )
+        assertThat(elements.data).containsExactly(DataKind.VALUES)
+        assertThat(elements.receivedValues).containsExactly("test", "living_dining_room")
+        assertThat(elements.unknownValues).isEmpty()
+        assertThat(elements.showsReceived("test")).isTrue()
+        assertThat(elements.showsReceived("other")).isFalse()
+
+        val script = TemplateFeatures.of("<script>show(widget.values.test)</script>")
+        assertThat(script.data).containsExactly(DataKind.VALUES)
+        assertThat(script.receivedValues).isEmpty()
+        assertThat(script.showsReceived("other")).isTrue()
+        assertThat(TemplateFeatures.of("<b data-widget-value=time></b>").showsReceived("time")).isFalse()
+    }
+
+    @Test
+    fun `values from other apps update a widget when they come, not every few minutes`() {
+        val source = """<b data-widget-value="values.test"></b><script>show(widget.values)</script>"""
+        assertThat(TemplateFeatures.of(source).needsPeriodicUpdates).isFalse()
+        assertThat(TemplateFeatures.of("""$source<b data-widget-value="time"></b>""").needsPeriodicUpdates).isTrue()
+        assertThat(TemplateFeatures.of("$source<script>show(widget.sound)</script>").needsPeriodicUpdates).isTrue()
+    }
+
+    @Test
     fun `the source names the data a template gets`() {
         val source = "<script>show(widget.bluetooth, widget.storage, widget.network, widget.sound)</script>"
         val features = TemplateFeatures.of(source)
@@ -128,9 +155,13 @@ class TemplateFeaturesTest {
     @Test
     fun `unknown values are reported, those of Home Assistant are not`() {
         val features =
-            TemplateFeatures.of("""<b data-widget-value="tide"></b><b data-widget-value="{{ 'time' }}"></b>""")
+            TemplateFeatures.of(
+                """<b data-widget-value="tide"></b><b data-widget-value="{{ 'time' }}"></b>""" +
+                    """<b data-widget-value="values.{{ name }}"></b><b data-widget-value="values."></b>""",
+            )
         assertThat(features.values).isEmpty()
-        assertThat(features.unknownValues).containsExactly("tide")
+        assertThat(features.receivedValues).isEmpty()
+        assertThat(features.unknownValues).containsExactly("tide", "values.")
     }
 
     @Test
