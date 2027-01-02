@@ -39,6 +39,23 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
 
     fun source(asset: String): String = context.assets.open(asset).bufferedReader().use { it.readText() }
 
+    /**
+     * Every template in every size, with sample data and without. One size after the other, as those share a display:
+     * hundreds of new displays in a row crash Android 17.
+     */
+    suspend fun forEachCase(check: suspend (asset: String, cells: Pair<Int, Int>, withData: Boolean) -> Unit) {
+        renderer.setScreensVisible(true)
+        try {
+            for (cells in CELLS) {
+                for (asset in ASSETS) {
+                    for (withData in listOf(true, false)) check(asset, cells, withData)
+                }
+            }
+        } finally {
+            renderer.setScreensVisible(false)
+        }
+    }
+
     /** With sample data, as in the list of templates; without, as a new widget before its data arrives. */
     suspend fun render(source: String, cells: Pair<Int, Int>, withData: Boolean): RenderResult.Success {
         val features = TemplateFeatures.of(source)
@@ -71,11 +88,11 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
         return result as RenderResult.Success
     }
 
-    companion object {
+    private companion object {
         val ASSETS = BuiltInTemplate.entries.map { it.assetPath } + "templates/skeleton.html"
         val CELLS = listOf(1 to 1, 1 to 2, 2 to 1, 2 to 2, 2 to 4, 3 to 2, 4 to 1, 4 to 2, 4 to 4)
 
-        private val NOW: ZonedDateTime = ZonedDateTime.of(2026, 12, 21, 9, 41, 0, 0, ZoneId.systemDefault())
-        private val ALARM: ZonedDateTime = NOW.plusDays(1).withHour(6).withMinute(30)
+        val NOW: ZonedDateTime = ZonedDateTime.of(2026, 12, 21, 9, 41, 0, 0, ZoneId.systemDefault())
+        val ALARM: ZonedDateTime = NOW.plusDays(1).withHour(6).withMinute(30)
     }
 }

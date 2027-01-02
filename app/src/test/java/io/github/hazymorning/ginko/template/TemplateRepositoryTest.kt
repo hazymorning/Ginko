@@ -18,7 +18,7 @@ class TemplateRepositoryTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private val templates = application.graph.templates
     private val tiles = File("src/main/assets/templates/tiles.html").readText()
-    private val oldTiles = """<div id="calendar"></div><div id="notes"></div><div id="sky"></div>"""
+    private val oldTiles = """<div id="calendar"></div><div id="notes"></div>{% set notes_list = '' %}"""
 
     @Test
     fun `a template started from a built-in gets its updates`() = runBlocking {

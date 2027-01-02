@@ -33,15 +33,10 @@ class TapActionsTest {
     }
 
     private fun everyArea(check: suspend Case.(source: String, where: String, areas: Set<Int>) -> Unit) = runBlocking {
-        for (asset in BuiltInRenderer.ASSETS) {
+        renderer.forEachCase { asset, cells, withData ->
             val source = renderer.source(asset)
-            for (cells in BuiltInRenderer.CELLS) {
-                for (withData in listOf(true, false)) {
-                    val case = Case(cells, withData)
-                    val where = "$asset in $cells cells, sample data $withData"
-                    case.check(source, where, case.run { source.actions() }.keys)
-                }
-            }
+            val case = Case(cells, withData)
+            case.check(source, "$asset in $cells cells, sample data $withData", case.run { source.actions() }.keys)
         }
     }
 

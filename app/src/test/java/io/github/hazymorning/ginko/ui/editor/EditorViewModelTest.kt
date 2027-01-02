@@ -1,15 +1,16 @@
 package io.github.hazymorning.ginko.ui.editor
 
-import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.os.Looper
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.TestApp
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.runWithClockRunning
 import io.github.hazymorning.ginko.template.BuiltInTemplate
@@ -24,7 +25,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class EditorViewModelTest {
-    private val application: Application = ApplicationProvider.getApplicationContext()
+    private val application: TestApp = ApplicationProvider.getApplicationContext()
 
     private fun waitWithClockStopped(condition: () -> Boolean) {
         val end = System.currentTimeMillis() + 10_000
@@ -40,6 +41,7 @@ class EditorViewModelTest {
 
     private fun editor(templateId: String, state: SavedStateHandle) =
         EditorViewModel(application, state, templateId, null, AppWidgetManager.INVALID_APPWIDGET_ID).also { editor ->
+            application.endWithTest(editor.viewModelScope)
             waitWithClockStopped { editor.loaded }
         }
 

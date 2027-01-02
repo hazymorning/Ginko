@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -101,7 +102,10 @@ class HaActionActivityTest {
     @Test
     fun `a cover that cannot be looked up is not offered to be allowed`() {
         ask("cover", "open_cover", "cover.garage")
-        compose.onNodeWithText(text(R.string.ha_confirm_unchecked)).assertExists()
+        // The app looks it up in the background.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(text(R.string.ha_confirm_unchecked)).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(text(R.string.ha_confirm_remember)).assertDoesNotExist()
     }
 }

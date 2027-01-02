@@ -5,223 +5,173 @@
 <meta name="widget-home-assistant" content="optional">
 <style>
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
-  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
+  --panel: var(--sys-surface-container-low);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --control: color-mix(in srgb, var(--sys-on-surface) 7%, transparent);
-  --on-control: var(--sys-on-surface);
-  --on: color-mix(in srgb, var(--sys-secondary) 58%, var(--sys-on-surface));
-  --on-ink: var(--sys-surface-container);
-  --symbol: #ffd79a;
-  --alert: #b3261e;
-  --alert-tile: #b3261e;
-  --on-alert-tile: #fff;
+  --accent: var(--sys-primary);
+  --on-accent: var(--sys-on-primary);
   --radius: var(--sys-widget-radius, 28px);
-  --inner: 16px;
   --pad: 16px;
-  --gap: 8px;
-  --title: 16px;
-  --body: 14px;
+  --title: 15px;
+  --body: 13px;
   --label: 12px;
 }
-body {
-  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
-  --glass: color-mix(in srgb, var(--panel) 35%, transparent);
-  --glass-low: color-mix(in srgb, var(--panel-low) 28%, transparent);
-  --on-low: color-mix(in srgb, var(--on) 65.5%, var(--sys-on-surface));
-  --on-ink-soft: color-mix(in srgb, var(--on-ink) 72%, var(--on-low));
-  --accent-ink: color-mix(in srgb, color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant)) 86%, var(--ink));
-}
 @media (prefers-color-scheme: dark) {
-  :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
-    --control: color-mix(in srgb, var(--sys-on-surface) 4%, transparent);
-    --on: color-mix(in srgb, var(--sys-on-surface) 19%, var(--sys-surface-container));
-    --on-ink: var(--sys-on-surface);
-    --alert: #ff8d80;
-  }
-  body {
-    --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7));
-    --glass: color-mix(in srgb, var(--panel) 89%, transparent);
-    --glass-low: color-mix(in srgb, var(--panel-low) 87%, transparent);
-    --on-low: color-mix(in srgb, var(--on) 79%, var(--sys-surface-container));
-    --on-ink-soft: color-mix(in srgb, var(--sys-on-surface-variant) 40%, var(--on-ink));
-    --accent-ink: color-mix(in srgb, color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant)) 86%, var(--ink));
-  }
+  :root { --panel: var(--sys-surface-container); }
 }
 html, body { margin: 0; height: 100%; }
 body {
+  --accent-faint: color-mix(in srgb, var(--accent) 18%, var(--panel));
   font-family: "Google Sans Flex", system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
 }
 main {
-  --margin: min(var(--pad) - 4px, var(--frame, 12px));
-  position: absolute; inset: 0; box-sizing: border-box; display: grid; overflow: hidden;
-  padding: var(--margin) calc(var(--margin) + var(--beside, 0px)) calc(var(--margin) + var(--below, 0px)) var(--margin);
-  border-radius: var(--radius);
-  background: linear-gradient(var(--panel), var(--panel-low));
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
+  position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--pad); padding-right: calc(var(--pad) + var(--beside, 0px)); padding-bottom: calc(var(--pad) + var(--below, 0px));
+  border-radius: var(--radius); background: var(--panel);
 }
-/* Around small keys there is less of it. */
-@media (max-width: 129px), (max-height: 129px) { main { --frame: 8px; } }
-@media (max-height: 99px) { main { --frame: clamp(4px, 50vh - 20px, 12px); } }
-@media (max-width: 109px) and (max-height: 99px) { main { --frame: 4px; } }
-/* What the editor inserts, like a key: in a row below the rest, or beside it where there is little height. */
+svg { display: block; flex: none; }
+.icon { width: 22px; height: 22px; fill: currentColor; }
+
+/* Text ends at its capitals and its baseline, so every distance below is the one that shows. */
+.label, .heading, .title, .more, .hint, .word { text-box: trim-both cap alphabetic; }
+.label, .title, .more, .word { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+.label { font-size: var(--body); font-weight: 600; color: var(--accent); }
+.title { font-size: var(--title); font-weight: 600; }
+.more { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
+.word { font-size: var(--label); font-weight: 600; }
+.heading { font-size: 24px; font-weight: 600; line-height: 1.12; letter-spacing: -0.015em; }
+.hint { font-size: var(--body); font-weight: 500; line-height: 18px; color: var(--ink-soft); }
+.words { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.button {
+  position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 16px; background: var(--accent-faint); color: var(--accent);
+}
+
+/* In place of the content: what is missing, and a tap that helps. */
+.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; display: flex; flex-direction: column; gap: 13px; padding: var(--pad); }
+.message .button { background: var(--accent); color: var(--on-accent); }
+.message.low { justify-content: center; gap: 10px; padding-block: 0; }
+.message.low .heading { font-size: 16px; letter-spacing: -0.005em; white-space: nowrap; }
+.message.low .hint { white-space: nowrap; }
+.message.low .button { top: 0; bottom: 0; margin-block: auto; }
+.message.small { align-items: center; justify-content: center; gap: 9px; padding: 0 6px; color: var(--accent); }
+.message.small .word { align-self: stretch; text-align: center; color: var(--ink); }
+
+/* Tiles of one size. What is on has the accent color, everything else the color of the cards. */
+:root {
+  --tile: var(--panel);
+  --on: var(--sys-primary);
+  --on-ink: var(--sys-on-primary);
+  --alert: var(--sys-error);
+  --on-alert: var(--sys-on-error);
+  --inner: 22px;
+  --gap: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --on: var(--sys-primary-container); --on-ink: var(--sys-on-primary-container); }
+}
+main { display: grid; gap: var(--gap); padding: 0 var(--beside, 0px) var(--below, 0px) 0; border-radius: 0; background: none; overflow: visible; }
+.key {
+  box-sizing: border-box; display: grid; grid-template: auto 1fr auto / auto minmax(0, 1fr); column-gap: 8px; min-width: 0; min-height: 0;
+  padding: 13px 14px 14px; overflow: hidden; border-radius: var(--inner); background: var(--tile); color: var(--ink);
+}
+.key:only-child { border-radius: var(--radius); }
+.key > .icon { width: 24px; height: 24px; color: var(--ink-soft); }
+.key.on { background: var(--on); color: var(--on-ink); }
+.key.alarm { background: var(--alert); color: var(--on-alert); }
+.key:is(.on, .alarm) > .icon { color: inherit; }
+.key.music > .icon { color: var(--accent); }
+.name, .value .text, .air { text-box: trim-both cap alphabetic; white-space: nowrap; }
+.name, .name .text, .value .text { overflow-x: clip; text-overflow: ellipsis; }
+.name { grid-area: 3 / 1 / auto / span 2; font-size: 14px; font-weight: 600; }
+.name:has(.icon) { display: flex; align-items: center; gap: 5px; overflow: visible; }
+.name .icon { width: 16px; height: 16px; margin-block: -4px; }
+.name .text { flex: 1 1 0; min-width: 0; text-box: inherit; }
+.value .text { min-width: 0; }
+.value { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; height: 24px; font-size: var(--body); font-weight: 600; color: var(--ink-soft); }
+.on .value { color: color-mix(in srgb, currentColor 86%, transparent); }
+.value .icon { width: 16px; height: 16px; margin-block: -4px; }
+.air { align-self: center; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+.slender { padding-inline: 12px; }
+.slender .name { font-size: 13px; }
+.tight:not(.flat) .value [data-symbol="humidity"] { display: none; }
+.low { padding-block: 11px 12px; }
+.low > .icon { width: 21px; height: 21px; }
+.low .value { height: 21px; }
+
+/* Flat ones: the name and the value one below the other, beside the symbol. */
+.flat { grid-template: auto auto / 36px minmax(0, 1fr); align-content: center; align-items: center; gap: 8px 10px; padding: 0 12px; }
+.flat > :is(.icon, .air) { grid-area: 1 / 1 / span 2 / auto; justify-self: center; width: auto; height: 24px; margin: 0; }
+.flat > .air { height: auto; font-size: 25px; }
+.flat .name { grid-area: 1 / 2; }
+.flat .value { grid-area: 2 / 2; justify-content: flex-start; height: auto; font-size: var(--label); font-weight: 500; }
+.flat .value .text { flex: 1 1 0; }
+.flat .value .icon { width: 14px; height: 14px; }
+.flat .value:empty { display: none; }
+.flat .name:has(+ .value:empty), .flat .value:empty + .name { grid-area: 1 / 2 / span 2 / auto; }
+
+/* Narrow ones: the symbol above the name. */
+.small { grid-template: auto auto / 100%; align-content: center; justify-items: center; gap: 10px; padding: 0 6px; }
+.small > .icon { width: 24px; height: 24px; }
+.small .name { grid-area: auto; justify-self: stretch; justify-content: center; text-align: center; font-size: var(--label); }
+.small .name:has(.icon) { gap: 3px; }
+.small .name .icon { width: 13px; height: 13px; }
+.small .name .text { flex: 0 1 auto; }
+@media (max-width: 61px) { .small .name .icon { display: none; } }
+.small .value { display: none; }
+.small .air { margin: 0; padding-left: 0.28em; font-size: 22px; letter-spacing: -0.01em; }
+
+/* What no one should miss, over the whole width. */
+.alarm:not(.small) { display: flex; align-items: center; gap: 14px; padding: 0 16px; }
+.alarm:not(.small) > .icon { width: 30px; height: 30px; }
+.alarm .words { flex: 1 1 0; }
+.alarm .title { font-size: 17px; }
+.alarm .more { color: inherit; }
+.alarm.flat { gap: 10px; padding: 0 12px; }
+.alarm.flat > .icon { width: 28px; margin-inline: 4px; }
+.alarm.flat .title { font-size: 15px; }
+.alarm.flat .words { gap: 8px; }
+
+/* Home Assistant does not answer: what was last known, without the color of what is on. */
+.stale .key.on { background: var(--accent-faint); color: var(--ink); }
+.stale .key:not(.state, .alarm) :is(.name, .value, .icon) { color: var(--ink-soft); }
+
+/* The music over the whole width. */
+.player { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.player .words { flex: 1 1 0; }
+.cover { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--accent-faint); color: var(--accent); }
+.player .play { flex: none; grid-template: 1fr / 1fr; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 18px; }
+.skip { flex: none; display: grid; place-items: center; width: 40px; height: 48px; margin-right: -6px; }
+.skip .icon { width: 26px; height: 26px; }
+
+/* What the editor inserts: in a row below the rest, or beside it where there is little height. */
 .added {
-  position: absolute; inset: auto 0 0; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: var(--gap);
-  max-height: 60%; padding: 0 var(--margin) var(--margin); font-size: var(--body); font-weight: 550; line-height: 1.25;
+  position: absolute; inset: auto 0 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  max-height: 60%; padding: 0 var(--pad) 14px; font-size: 14px; font-weight: 500; line-height: 1.25;
   overflow-wrap: break-word; hyphens: auto;
 }
 .added.aside {
-  inset: 0 0 0 auto; display: grid; grid: repeat(auto-fit, minmax(40px, auto)) / auto-flow auto; align-content: center;
-  max-width: max(60%, 100% - 110px); max-height: none; padding: var(--margin) var(--margin) var(--margin) 0;
+  inset: 0 0 0 auto; display: grid; grid: repeat(auto-fit, minmax(44px, auto)) / auto-flow auto; align-content: center; justify-items: center;
+  max-width: max(60%, 100% - 110px); max-height: none; padding: 0 var(--pad) 0 0;
 }
-.added > * {
-  display: grid; align-items: center; justify-items: center; box-sizing: border-box; max-width: 100%; padding: 3px 6px;
-  border-radius: var(--inner); background: var(--control); color: var(--on-control);
-}
-.added > :has(img) { min-width: 54px; padding: 2px 4px; }
-.added img { display: block; max-width: 80vw; max-height: 40px; object-fit: contain; }
-body:not([data-layout="card"]) .added > * { background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink); }
-@media (max-height: 99px) { .added { font-size: 13px; } }
-@media (min-height: 100px) { .added > * { min-height: 44px; padding-inline: 12px; } }
+.added > * { max-width: 100%; }
+.added img { display: block; max-width: 80vw; max-height: min(44px, 70vh); object-fit: contain; }
 @media (max-width: 109px) {
-  .added { justify-content: center; max-height: 70%; font-size: var(--label); line-height: 13px; text-align: center; }
-  .added > * { padding: 2px 4px; }
-  .added img { max-height: min(40px, 36vh); }
+  .added { justify-content: center; max-height: 70%; padding: 0 6px 6px; font-size: var(--label); line-height: 13px; text-align: center; }
+  .added img { max-height: min(44px, 36vh); }
 }
-.icon { display: block; flex: none; width: 24px; height: 24px; fill: currentColor; }
-.icon[data-symbol="hallway"] { stroke: currentColor; stroke-width: 38; stroke-linejoin: round; }
-.icon.mark { width: 15px; height: 15px; color: var(--alert); }
-:is(.notice, .air) .mark { position: relative; top: -1px; }
-
-/* Something to press: lit, or not. */
-.key {
-  position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden;
-  border-radius: var(--inner); background: var(--control); color: var(--on-control);
-}
-.key > .icon:not(.mark) { opacity: 0.72; }
-.key.on {
-  background: linear-gradient(var(--on), var(--on-low)); color: var(--on-ink);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 8%, transparent), inset 0 0 0 1px color-mix(in srgb, currentColor 4%, transparent);
-}
-.key.on > .icon { opacity: 1; color: var(--symbol); }
-.key.on .mark { color: #ff8d80; }
-.key.alarm { background: var(--alert-tile); color: var(--on-alert-tile); }
-.key.alarm > .icon { opacity: 1; }
-.key img { width: 30px; height: 30px; }
-.stale :is(.place, .player) { opacity: 0.5; }
-
-/* What is on and what is open, and the key for all lights. */
-[data-layout="card"] main { grid-template: minmax(44px, auto) minmax(0, 1fr) / minmax(0, 1fr) auto; }
-#status { align-self: center; min-width: 0; padding: 0 12px 0 4px; }
-.title, .more, .topic, .heading, .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
-.more { font-size: var(--body); line-height: calc(var(--body) + 5px); color: var(--ink-soft); }
-#status .more { display: flex; gap: 6px; }
-:is(#status, .alarm) .more { margin: 1.5px 0 -3.5px; }
-.notice { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 3.5px; font-weight: 600; color: var(--alert); }
-.notice span { flex: 1 1 0; min-width: 0; }
-[data-layout="card"] #all-lights { width: 44px; height: 44px; }
-.alarm .words { flex: 1 1 0; min-width: 0; padding-right: 14px; }
-.alarm .more { color: inherit; opacity: 0.86; }
-[data-layout="card"] .alarm { height: 44px; }
-[data-layout="card"] .alarm > .icon { margin: 0 12px 0 10px; }
-
-/* The rooms. */
-#rooms { grid-column: 1 / -1; display: grid; gap: var(--gap); margin-top: 10px; }
-[data-layout="card"] .place > .icon { position: absolute; left: 12px; top: 11px; width: 23px; height: 23px; }
-.air { position: absolute; right: 11.5px; top: 16px; display: flex; align-items: center; gap: 5px; font-size: var(--label); font-weight: 500; line-height: 16px; color: var(--ink-soft); }
-.on .air { color: var(--on-ink-soft); }
-.name { position: absolute; left: 12px; right: 9px; bottom: 8.5px; font-size: 13px; font-weight: 550; line-height: 14.5px; white-space: pre; }
-.low .place > .icon { top: 8px; }
-.low .air { top: 13px; }
-.narrow .name { right: 5px; }
-.slender .place > .icon { left: 10px; }
-.slender .name { left: 10px; font-size: var(--label); line-height: 13.5px; }
-
-/* The music. */
-.player { grid-column: 1 / -1; display: flex; align-items: center; height: 62px; margin-top: var(--gap); border-radius: var(--inner); background: var(--control); color: var(--on-control); }
-.cover { flex: none; width: 44px; height: 44px; margin: 0 11px 0 9px; border-radius: 10px; object-fit: cover; }
-div.cover { display: grid; place-items: center; background: color-mix(in srgb, currentColor 9%, transparent); }
-.cover .icon { opacity: 0.72; }
-.player .words { flex: 1 1 0; min-width: 0; padding: 3.5px 8px 0 0; }
-.player .words:first-child { padding-left: 14px; }
-.player .more { margin-top: 0.5px; }
-.play { flex: none; width: 44px; height: 44px; margin-right: 9px; border-radius: 14px; }
-.play.on > .icon { color: inherit; }
-.skip { align-self: stretch; flex: none; display: grid; place-items: center; width: 44px; margin-left: -5px; padding-right: 9px; }
-
-/* Smaller, only the keys, in a frame that shows the wallpaper. */
-[data-layout="keys"] main { gap: var(--gap); background: linear-gradient(var(--glass), var(--glass-low)); }
-[data-layout="keys"] #status { display: none; }
-[data-layout="keys"] #rooms { display: contents; }
-[data-layout="keys"] .key { gap: 3.5px; }
-[data-layout="keys"] .slender .key { flex-direction: column; gap: 1px; }
-[data-layout="keys"] .key:has(.icon + .name) { padding-inline: 10px; }
-[data-layout="keys"] .name { position: static; min-width: 0; font-weight: 600; }
-[data-layout="keys"] .name:only-child { flex: none; width: calc(100% - 8px); font-size: var(--label); line-height: 13.5px; text-align: center; }
-/* A room that has no lights. */
-[data-layout="keys"] .reading { gap: 2.5px; }
-[data-layout="keys"] .reading .icon:not(.mark) { width: 17px; height: 17px; }
-[data-layout="keys"] .reading .count { font-size: 13px; }
-.on > .name:only-child { color: var(--symbol); }
-.count { margin: 2px 0 0 0.5px; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
-.count:only-child { max-width: calc(100% - 8px); min-width: 0; }
-@media (prefers-color-scheme: light) {
-  [data-layout="keys"] .key:not(.on, .alarm) {
-    --share: 62%;
-    background: linear-gradient(color-mix(in srgb, var(--on) var(--share), transparent), color-mix(in srgb, var(--on-low) var(--share), transparent));
-    color: var(--on-ink);
-  }
-  [data-layout="keys"] .reading:not(.on, .alarm) { --share: 84%; }
-  [data-layout="keys"] .key:not(.on, .alarm) > .icon:not(.mark) { opacity: 0.86; }
-  [data-layout="keys"] .mark { color: #ff8d80; }
-}
-
-/* One cell is one key. */
-[data-layout="tile"] main { background: linear-gradient(var(--glass), var(--glass-low)); }
-[data-layout="tile"] main:not(:has(.added)) { --margin: 0px; background: none; box-shadow: none; }
-[data-layout="tile"] main:not(:has(.added)) .key { border-radius: inherit; }
-[data-layout="tile"] .key > * { zoom: var(--scale); }
-[data-layout="tile"] .key:not(.on, .alarm) {
-  background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink);
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
-}
-[data-layout="tile"] .icon { width: 26px; height: 26px; opacity: 1; }
-[data-layout="tile"] :is(#status, #rooms) { display: none; }
-
-/* In place of all this: what is missing, or what is open in a home without rooms and lights. */
-.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; padding: var(--pad); }
-.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
-.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 23px; letter-spacing: -0.008em; }
-.message .more { margin-top: 1px; line-height: calc(var(--body) + 7px); white-space: normal; }
-.message .key { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; }
-.message .icon { width: 22px; height: 22px; }
-[data-layout="message"] .key > .icon { opacity: 1; }
-.open .message :is(.heading, .word, .icon) { color: var(--alert); }
-[data-strip] .message { display: flex; flex-direction: column; justify-content: center; padding-block: 0; }
-[data-strip] .message .more { white-space: nowrap; }
-[data-strip] .message .key { display: none; }
-[data-strip] .heading { font-size: 18px; line-height: 21px; }
-[data-strip="wide"] .topic { display: none; }
-[data-strip="wide"] .heading { margin: 0; font-size: var(--title); font-weight: 600; line-height: 20px; letter-spacing: 0; }
-[data-strip="slim"] .message .more { display: none; }
-[data-strip] .open .heading { margin-right: 28px; }
-[data-strip] .open .message .key { display: flex; inset: 0 var(--pad) 0 auto; width: auto; height: auto; background: none; }
-[data-narrow] .message { display: grid; grid-template-columns: 100%; align-content: center; justify-items: center; gap: 4px; padding: 0 6px; text-align: center; }
-.word { justify-self: stretch; font-size: var(--label); font-weight: 600; line-height: 15px; white-space: nowrap; }
+.added { border-radius: var(--inner); background: var(--tile); }
+.added:not(.aside) { padding-top: 14px; }
+.added.aside { padding-left: var(--pad); }
+.message { border-radius: var(--radius); background: var(--panel); }
 </style>
 </head>
 <body>
 <main data-action="app:io.homeassistant.companion.android" aria-label="Smart Home">
-  <div id="status" class="words"></div>
   <div class="key" id="all-lights" data-action="ha:light.turn_off" data-entity="all" aria-label="Turn off all lights"></div>
-  <div id="rooms" class="rooms"></div>
 </main>
 <template id="ha">
 {%- set gone = ['unavailable', 'unknown'] -%}
@@ -283,9 +233,8 @@ div.cover { display: grid; place-items: center; background: color-mix(in srgb, c
 const plural = (count, one, more) => `${count} ${count === 1 ? one : more}`;
 const TEXTS = {
   en: {
-    home: 'Smart Home', light: 'Lights on', lightOn: 'Lights on', inRoom: (room) => `in ${room}`, inRooms: (count) => `Lights on in ${count} rooms`,
-    roomsOn: (count) => `${plural(count, 'room', 'rooms')} on`, lampsOn: (count) => (count === 1 ? 'One light on' : `${count} lights on`),
-    allOff: ['All lights off', 'All off'], humidity: (percent) => `${percent} humidity`, allClosed: 'Everything closed',
+    home: 'Smart Home', allLights: ['All lights'], on: 'On', off: 'Off', countOn: (count) => `${count} on`, inRoom: (room) => `in ${room}`,
+    allClosed: ['Everything closed', 'All closed'], atHome: 'At home',
     window: ['window'], door: ['door'], gate: ['gate'], garage: ['garage door', 'garage'], opening: (what, room) => `${room} ${what}`,
     isOpen: (what) => `${what} open`, open: 'Open',
     openings: (windows, doors) => [windows && plural(windows, 'window', 'windows'), doors && plural(doors, 'door', 'doors')],
@@ -293,20 +242,19 @@ const TEXTS = {
     hazards: { smoke: 'Smoke', carbon_monoxide: 'Carbon monoxide', gas: 'Gas', moisture: 'Water leak' }, alarm: 'Alarm',
     others: (count) => plural(count, 'more alarm', 'more alarms'),
     unreachable: ['Home Assistant unreachable', 'Unreachable', 'Offline'], asOf: (time) => `As of ${time}`, retry: 'Try again',
-    connect: ['Connect Home Assistant', 'Connect', 'Address'], toConnect: 'Tap and enter its address',
+    connect: ['Connect Home\xa0Assistant', 'Connect', 'Address'], toConnect: 'Tap and enter its address',
     noLights: ['No lights found', 'No lights', 'None'], toAdd: 'Add them in Home Assistant',
     turnAllOff: 'Turn off all lights', turnBackOn: 'Turn the lights back on', openApp: 'Open Home Assistant', chosen: 'Your own action',
     turnOn: (name) => `Turn on ${name}`, turnOff: (name) => `Turn off ${name}`, playPause: (name) => `Play or pause ${name}`, next: 'Next track',
   },
   de: {
-    home: 'Smart Home', light: 'Licht', lightOn: 'Licht an', inRooms: (count) => `Licht in ${count} Räumen`,
+    home: 'Smart Home', allLights: ['Alle Lichter', 'Lichter'], on: 'An', off: 'Aus', countOn: (count) => `${count} an`,
     inRoom(room) {
       const [word] = room.split(/[\s/&]/);
       if (/(zimmer|raum|bad|büro|flur|gang|keller|haus|garten|studio|wc)$/i.test(word)) return `im ${room}`;
       return /(küche|kammer|stube|diele|garage|halle|toilette|werkstatt)$/i.test(word) ? `in der ${room}` : `· ${room}`;
     },
-    roomsOn: (count) => `${plural(count, 'Raum', 'Räume')} an`, lampsOn: (count) => (count === 1 ? 'Eine Lampe an' : `${count} Lampen an`),
-    allOff: ['Alle Lichter aus', 'Alles aus'], humidity: (percent) => `${percent} Feuchte`, allClosed: 'Alles geschlossen',
+    allClosed: ['Alles geschlossen', 'Alles zu'], atHome: 'Zuhause',
     window: ['Fenster'], door: ['Tür'], gate: ['Tor'], garage: ['Garagentor', 'Tor'], opening: (what, room) => `${what} ${room}`,
     isOpen: (what) => `${what} offen`, open: 'Offen',
     openings: (windows, doors) => [windows && `${windows} Fenster`, doors && plural(doors, 'Tür', 'Türen')],
@@ -314,7 +262,7 @@ const TEXTS = {
     hazards: { smoke: 'Rauch', carbon_monoxide: 'Kohlenmonoxid', gas: 'Gas', moisture: 'Wasser' }, alarm: 'Alarm',
     others: (count) => plural(count, 'weiterer Alarm', 'weitere Alarme'),
     unreachable: ['Home Assistant nicht erreichbar', 'Nicht erreichbar', 'Offline'], asOf: (time) => `Stand ${time}`, retry: 'Erneut versuchen',
-    connect: ['Home Assistant verbinden', 'Verbinden', 'Adresse'], toConnect: 'Antippen und Adresse eingeben',
+    connect: ['Home\xa0Assistant verbinden', 'Verbinden', 'Adresse'], toConnect: 'Antippen und Adresse eingeben',
     noLights: ['Keine Lampen gefunden', 'Keine Lampen', 'Leer'], toAdd: 'Füge sie in Home Assistant hinzu',
     turnAllOff: 'Alle Lichter ausschalten', turnBackOn: 'Lichter wieder einschalten', openApp: 'Home Assistant öffnen', chosen: 'Eigene Aktion',
     turnOn: (name) => `${name} einschalten`, turnOff: (name) => `${name} ausschalten`, playPause: (name) => `${name} abspielen oder pausieren`,
@@ -353,6 +301,7 @@ const SYMBOLS = {
   door: 'M146-106q-17 0-29-11t-11-29 11-28q12-12 29-12h40v-574q0-33 23-56 23-24 57-24h428q34 0 57 24 23 23 23 56v574h41q16 0 28 12t11 28-11 29q-12 11-28 11zm548-80v-574H514v-37q42 7 70 41 27 33 27 76v447q0 29-19 51t-47 27v-31zM433-443q15 0 26-11t11-26-11-27-26-11-27 11-11 27 11 26 27 11',
   unlocked: 'M225-67q-33 0-56-23-23-24-23-56v-424q0-33 23-56 23-24 56-24h372v-83q0-50-34-84-34-35-83-35-41 0-71 25-31 25-41 62-5 14-17 23t-28 9q-17 0-27-15t-6-31q9-61 62-107 54-45 128-45 82 0 139 57 57 58 57 141v83h59q33 0 56 24 24 23 24 56v424q0 32-24 56-23 23-56 23zm310-236q22-22 22-53 0-30-23-55t-54-24-54 24-23 55 23 53 54 22 55-22',
   water: 'M266-146q-33 0-56-23t-23-56v-304l-82 63q-13 10-30 8-16-2-26-15t-8-29q2-17 16-27l375-289q22-16 48-16t48 16l376 290q13 10 15 26t-9 29-26 15-29-8l-81-63v304q0 33-23 56-24 23-57 23zm271-197q23-23 23-57 0-28-13-52-12-25-67-104-55 79-67 104-13 24-13 52 0 34 23 57t57 23 57-23',
+  humidity: 'M480-80q-137 0-228.5-94T160-408q0-62 28-124t70-119q42-57 91-107t91-87q8-8 18.5-11.5T480-860q11 0 21.5 3.5T520-845q42 37 91 87t91 107q42 57 70 119t28 124q0 140-91.5 234T480-80Zm11-120q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Z',
   smoke: 'M452-100q-12-12-12-29v-140q0-16 12-28t28-11 28 11q12 12 12 28v140q0 17-12 29t-28 11-28-11m367-128q-12 12-28 12-16 1-28-11l-99-100q-11-11-11-27t12-29q11-12 28-11 16 0 28 12l98 99q11 12 12 28 0 16-12 27m-678 0q-12-12-12-28 0-15 12-27l99-100q12-12 28-12t28 12 12 28-12 29l-99 99q-12 11-28 11t-28-12m158-425 18 60h327l17-60zm18 140q-28 0-49-16-21-17-29-43l-23-81h-48q-33 0-56-23t-23-56v-60q0-33 23-56 23-24 56-24h624q33 0 56 24 24 23 24 56v60q0 33-24 56-23 23-56 23h-48l-26 82q-8 26-29 42-22 16-49 16z',
   warning: 'M97-113q-12 0-21-5-9-6-14-15-5-8-6-19t6-21l384-662q6-10 15-15t19-5 19 5 15 15l384 662q6 11 6 21-1 11-6 19-5 9-14 15-9 5-21 5zm410-134q9-10 9-23 0-14-9-23t-23-9-23 9-9 23 9 23 23 9 23-9m-1-109q8-9 8-22v-159q0-13-8-22t-22-8-21 8-9 22v159q0 13 9 22t21 8 22-8',
   music: 'M275-150q-46-47-46-114t46-113q47-46 113-46 26 0 46 6 20 7 35 19v-418q0-17 11-29 12-11 28-11h184q17 0 28 11 12 12 12 29v75q0 17-12 28-11 11-28 11H548v438q0 67-46 113t-114 47-113-47',
@@ -396,34 +345,12 @@ const kindOf = (name, kinds, other) => Object.keys(kinds).find((kind) => kinds[k
 
 const byId = (id) => document.getElementById(id);
 const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
-const symbol = (name, kind = '') =>
-  `<svg class="icon ${kind}" data-symbol="${name}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${SYMBOLS[name]}"/></svg>`;
+const symbol = (name) => `<svg class="icon" data-symbol="${name}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${SYMBOLS[name]}"/></svg>`;
 
-const main = document.querySelector('main'), status = byId('status'), allLights = byId('all-lights'), rooms = byId('rooms');
+const main = document.querySelector('main'), allLights = byId('all-lights');
 const GAP = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 0;
-// The space for the home, and the layout that suits it.
-let VW = widget.width, VH = widget.height, narrow, slim, layout;
-
-function chooseLayout() {
-  makeRoom();
-  narrow = VW < 110;
-  slim = VW < 220;
-  layout = widget.width < 110 && VH < 100 ? 'tile' : VW >= 150 && VH >= (slim ? 230 : 130) ? 'card' : 'keys';
-  document.body.dataset.layout = layout;
-}
-
-/** Moves what the editor inserted below the rest or beside it. */
-function makeRoom() {
-  const inserted = main.querySelectorAll(':scope > div:not([class]), :scope > [id] > div:not([class])');
-  const isBeside = VH < 200 && VW >= 130;
-  if (!inserted.length) return;
-  const added = box(isBeside ? 'added aside' : 'added', ...inserted);
-  main.append(added);
-  const { width, height } = added.getBoundingClientRect();
-  if (isBeside) VW -= width;
-  else VH -= height;
-  main.style.setProperty(isBeside ? '--beside' : '--below', (isBeside ? width : height) + 'px');
-}
+// The space for the home, and whether its tiles have the name beside the symbol, or centered below it.
+let VW, VH, narrow, slim, isFlat, isSmall;
 
 const APP = 'app:io.homeassistant.companion.android';
 const LIGHTS_BEFORE = 'scene.ginko_lights_before';
@@ -478,13 +405,13 @@ function openingName(one) {
 /** What is open, in a sentence, followed by shorter versions of that. */
 function openNotice(open, alerts) {
   const unlocked = alerts.find(({ type }) => type === 'unlocked'), gate = alerts.find(({ type }) => type === 'open');
-  if (unlocked) return { symbol: 'unlocked', texts: T.unlocked(shortName(unlocked.name).replace(/(.)schloss$/i, '$1')) };
-  if (gate) return { symbol: 'door', texts: [...[gate.name, ...wordsFor(gate)].map(T.isOpen).map(capital), T.open] };
+  if (unlocked) return { symbol: 'unlocked', texts: T.unlocked(shortName(unlocked.name).replace(/(.)schloss$/i, '$1')), short: T.open };
+  if (gate) return { symbol: 'door', texts: [...[gate.name, ...wordsFor(gate)].map(T.isOpen).map(capital), T.open], short: T.open };
   if (!open.length) return null;
   const count = open.length, windows = open.filter(isWindow).length, [first] = open;
-  const texts = count > 1 ? [T.openings(windows, count - windows).filter(Boolean).join(', '), String(count)].map(T.isOpen)
-    : [openingName(first), ...wordsFor(first)].map(T.isOpen).concat(first.area || []);
-  return { symbol: windows ? 'window' : 'door', texts: [...texts.map(capital), T.open] };
+  const texts = count > 1 ? [T.openings(windows, count - windows).filter(Boolean).join(', '), String(count)]
+    : [openingName(first), ...wordsFor(first), ...(first.area ? [first.area] : [])];
+  return { symbol: windows ? 'window' : 'door', texts: [...texts.map(T.isOpen).map(capital), T.open], short: T.isOpen(String(count)) };
 }
 
 /** The speaker that plays, or that was paused a short while ago. */
@@ -540,72 +467,10 @@ function choose(places, count) {
   return places.filter((each) => chosen.includes(each));
 }
 
-// A key that is narrower than this breaks the names of most rooms, and has no space for a temperature.
-const ROOMY = 84;
-/** Columns and rows for so many keys, or for as many as there is room for, in the shape that suits them best. */
-function arrange(count, width, height, leastWidth, leastHeight) {
-  const most = (length, least) => Math.max(1, Math.floor((length + GAP) / (least + GAP)));
-  const size = (length, parts) => (length + GAP) / parts - GAP;
-  let best = { score: -Infinity };
-  for (let columns = Math.min(count, most(width, leastWidth)); columns > 0; columns--) {
-    const keyWidth = size(width, columns), isRoomy = keyWidth >= ROOMY;
-    const rows = Math.min(Math.ceil(count / columns), most(height, leastHeight(isRoomy)));
-    const shown = Math.min(count, columns * rows), holes = columns * rows - shown, keyHeight = size(height, rows);
-    const score = 10 * shown - 0.2 * holes - (isRoomy ? 0 : 0.3) - Math.abs(Math.log(keyWidth / keyHeight / 1.1));
-    if (score > best.score && holes <= rows) best = { score, columns, rows, shown, holes, keyWidth, keyHeight };
-  }
-  return best;
-}
-const inGrid = ({ columns, rows }) => `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
-
-/** Whether the text is no wider than its element, which scrollWidth would round. */
-function fitting(element) {
-  const text = document.createRange();
-  text.selectNodeContents(element);
-  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
-}
-
-/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
-function fit(element, texts, narrowest = 80) {
-  for (const text of texts) {
-    element.textContent = text;
-    for (let width = 100; width >= narrowest; width -= 2) {
-      element.style.fontStretch = width + '%';
-      if (fitting(element)) return true;
-    }
-  }
-  return false;
-}
-
-// Where a reader would break a name that is too long for a line, and how to shorten it.
-const NOUN = /(.)(zimmer|raum|kammer|küche|stube|garten|keller|boden|bereich|haus|geschoss|toilette|lampe|leuchte|licht|strahler|room|light|lamp)$/i;
-const halves = (name) => (/\s/.test(name) ? name.split(/\s+(.*)/) : name.replace(NOUN, '$1-\n$2').split('\n')).slice(0, 2);
-const shorter = (name) => name.replace(/hauswirtschaftsraum/i, 'HWR').replace(/(.)([zrl])(immer|aum|ampe|euchte)\b/gi, '$1$2.')
-  .replace(/(.)\s?(room|lamp)\b/gi, '$1');
-
-/** Writes names on one line or on two, all in letters of the same width. */
-function fitNames(names, onTwoLines) {
-  const NARROWEST = 82;
-  const isWhole = (element, text, width) => {
-    element.textContent = text;
-    element.style.fontStretch = width + '%';
-    return fitting(element);
-  };
-  const lines = names.map((element) => {
-    const name = element.textContent, whole = (text) => isWhole(element, text, NARROWEST);
-    if (whole(name)) return [name];
-    const two = onTwoLines && [name, shorter(name)].map(halves).find((half) => half.every(whole));
-    const forms = [shorter(name), without(name, /(zimmer|raum|room)$/i)];
-    return two || [forms.find(whole) || forms[0]];
-  });
-  const fits = lines.map((texts, index) => texts.every((text) => isWhole(names[index], text, NARROWEST)));
-  let width = 100;
-  while (width > NARROWEST && names.some((element, index) => fits[index] && !lines[index].every((text) => isWhole(element, text, width)))) width -= 2;
-  names.forEach((element, index) => {
-    element.style.fontStretch = (fits[index] ? width : NARROWEST) + '%';
-    element.textContent = lines[index].join('\n');
-  });
-}
+// What a room is called for short, as on a floor plan.
+const SHORT = [[/^(wohn|schlaf|ess|koch)zimmer/i, '$1en'], [/^arbeitszimmer/i, 'Arbeiten'], [/^badezimmer/i, 'Bad'], [/^(kinder|gäste|spiel|musik)zimmer/i, '$1'],
+  [/hauswirtschaftsraum/i, 'HWR'], [/(.)([zrl])(immer|aum|ampe|euchte)\b/gi, '$1$2.'], [/(.)\s?(room|lamp)\b/gi, '$1']];
+const shorter = (name) => SHORT.reduce((text, [long, short]) => text.replace(long, short), name);
 
 /** An element with texts or other elements. */
 function box(name, ...content) {
@@ -615,6 +480,85 @@ function box(name, ...content) {
   return element;
 }
 
+/** The space a text takes up, which scrollWidth would round. */
+function sizeOf(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return { width: text.getBoundingClientRect().width, lines: new Set([...text.getClientRects()].map(({ bottom }) => Math.round(bottom))).size };
+}
+
+/** Takes the first of the texts that fits on the line, if need be in narrower or smaller letters. The last one is cut off. */
+function fit(element, texts, narrowest = 84, shares = [1]) {
+  if (shares.length > 1) element.style.fontSize = '';
+  const size = parseFloat(getComputedStyle(element).fontSize);
+  for (const text of texts) {
+    element.textContent = text;
+    for (const share of shares) {
+      element.style.fontSize = size * share + 'px';
+      for (let width = 100; width >= narrowest; width -= 2) {
+        element.style.fontStretch = width + '%';
+        if (sizeOf(element).width <= element.getBoundingClientRect().width + 0.01) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Breaks a text into so many lines at most, in letters in which its longest word fits on one. What is too long is cut off. */
+function wrap(element, text, lines, shares = [1, 0.92, 0.84]) {
+  element.style.fontSize = '';
+  const longest = text.split(/[ \n]+|(?<=-)/).reduce((a, b) => (b.length > a.length ? b : a));
+  const size = parseFloat(getComputedStyle(element).fontSize);
+  for (const share of shares) {
+    Object.assign(element.style, { fontSize: size * share + 'px', whiteSpace: 'nowrap' });
+    const isWhole = fit(element, [longest], 78);
+    Object.assign(element.style, { whiteSpace: 'normal', hyphens: isWhole ? 'manual' : 'auto', overflowWrap: 'break-word', overflow: 'visible' });
+    element.textContent = text;
+    if (isWhole && sizeOf(element).lines <= lines) return true;
+  }
+  for (let length = text.length; length > 1 && sizeOf(element).lines > lines; length--) element.textContent = text.slice(0, length).trimEnd() + '…';
+  return false;
+}
+
+/** Moves what the editor inserted below the rest, or beside it where there is little height. Returns the space that is left. */
+function makeRoom(inserted, gap = 0) {
+  const { width, height } = widget, isBeside = height < 200 && width >= (height < 124 || gap ? 130 : 220);
+  if (!inserted.length) return { width, height };
+  const added = box(isBeside ? 'added aside' : 'added', ...inserted);
+  document.body.append(added);
+  const size = added.getBoundingClientRect(), taken = (isBeside ? size.width : size.height) + gap;
+  document.querySelector('main').style.setProperty(isBeside ? '--beside' : '--below', taken + 'px');
+  return isBeside ? { width: width - taken, height } : { width, height: height - taken };
+}
+
+/** In place of the content of an element: what is missing, and a tap that helps. */
+function message(parent, topic, titles, hint, word, icon, action) {
+  const element = box('message'), button = box('button'), heading = box('heading');
+  element.dataset.action = action;
+  element.setAttribute('aria-label', `${topic}: ${titles[0]}`);
+  parent.append(element);
+  button.innerHTML = icon;
+  const { width, height } = element.getBoundingClientRect(), isLow = height < 124, isSlim = width < 220;
+  if (width < 110) {
+    element.classList.add('small');
+    element.append(button.firstChild, box('word'));
+    fit(element.lastChild, [word], 76, [1, 0.92, 0.84]);
+    return;
+  }
+  element.classList.toggle('low', isLow);
+  element.append(...(isLow ? [] : [box('label', topic)]), heading, ...(isLow && isSlim ? [] : [box('hint', hint)]), button);
+  if (isLow) {
+    heading.style.marginRight = '48px';
+    if (!fit(heading, titles)) fit(heading, [word]);
+    return;
+  }
+  // On one line if it can be, and the rest clear of the button.
+  heading.style.whiteSpace = 'nowrap';
+  if (!fit(heading, [titles[0]], 92, isSlim ? [0.84] : [1, 0.92, 0.84])) titles.some((title) => wrap(heading, title, 2, isSlim ? [0.84, 0.76, 0.7] : [0.84]));
+  const last = element.querySelector('.hint'), isBelow = () => last.getBoundingClientRect().bottom > button.getBoundingClientRect().top - 4;
+  if (isBelow()) last.style.marginRight = '52px';
+  if (isBelow() && last.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom - 14) last.remove();
+}
 /** Gives an element another action than the one in its tag, and a name. */
 function act(element, action, entity, label) {
   element.dataset.action = action;
@@ -623,127 +567,114 @@ function act(element, action, entity, label) {
   element.setAttribute('aria-label', label);
 }
 
-/** What no one should miss, in red instead of the lights. A tap on it is a tap on the widget. */
-function alarmKey(home) {
-  const { hazards, stale, time } = home, [{ kind, name, area }] = hazards;
-  const key = box('key alarm');
-  key.innerHTML = symbol(kind === 'moisture' ? 'water' : T.hazards[kind] ? 'smoke' : 'warning');
-  allLights.remove();
-  if (layout !== 'card') return key;
-  const title = box('title'), more = box('more');
-  key.append(box('words', title, more));
-  status.replaceWith(key);
-  fit(title, sentence(home));
-  const others = hazards.length > 1 ? T.others(hazards.length - 1) : '', from = stale ? T.asOf(timeOf(time)) : '';
-  fit(more, [[from, name, others], [from || others || name], [area]].map((texts) => texts.filter(Boolean).join(' · ')).filter(Boolean), 84);
+/** Fills a tile: a symbol, a value with a symbol of its own, and a name, of which the first that fits is shown. */
+function fill(key, image, names, value = '', sign = '') {
+  key.innerHTML = `${image}<div class="value">${sign}${value && `<div class="text">${value}</div>`}</div><div class="name"></div>`;
+  key.lastChild.dataset.texts = names.join('\n');
   return key;
 }
 
-/** What matters most, in a sentence, followed by shorter versions of that: an alarm, or what the lights do. */
-function sentence({ hazards, stale, hasRooms, litPlaces, lit, lights, contacts, notice }) {
-  if (hazards.length) {
-    const [{ kind, area }] = hazards, what = T.hazards[kind] || T.alarm;
-    return area ? [`${what} ${T.inRoom(area)}`, what] : [what];
-  }
-  if (stale) return T.unreachable;
-  if (!lights) return [contacts && !notice ? T.allClosed : T.home];
-  if (!lit) return T.allOff;
-  if (!hasRooms || !litPlaces.length) return [T.lampsOn(lit), T.lightOn];
-  const count = litPlaces.length;
-  return [count === 1 ? `${T.light} ${T.inRoom(litPlaces[0].name)}` : T.inRooms(count), T.roomsOn(count), T.lightOn];
-}
-
-/** What is on, how warm it is, and what is open. */
-function fillStatus(home) {
-  const { stale, time, notice, temperature, humidity } = home, title = box('title'), more = box('more');
-  status.append(title);
-  fit(title, sentence(home));
-  const air = temperature === null ? '' : degrees(temperature), damp = humidity === null ? '' : percent(humidity);
-  const texts = stale ? [T.asOf(timeOf(time)), timeOf(time)] : [[air, damp && T.humidity(damp)], [air, damp], [air]].map((values) => values.filter(Boolean).join(' · '));
-  if (!notice || stale) {
-    if (texts[0]) status.append(more);
-    fit(more, texts, 84);
-    return;
-  }
-  more.innerHTML = `<span>${air}</span><div class="notice">${symbol(notice.symbol, 'mark')}<span></span></div>`;
-  status.append(more);
-  const [warmth, what] = more.querySelectorAll('span');
-  if (air && fit(what, notice.texts, 84)) return;
-  warmth.remove();
-  fit(what, notice.texts, 84);
-}
-
-/** The key for all lights, unless the editor gave it something else to do. */
-function fillAllLights({ stale, lights, lit, litPlaces, restore, assigned }) {
-  const { action, entity } = allLights.dataset;
-  if (entity && entity !== 'all') {
-    showEntity(assigned.get(entity));
-  } else if (action && action !== 'ha:light.turn_off') {
-    showChosen(action);
-  } else if (!lights) {
-    allLights.remove();
+/** How warm it is, and what is open. A tap on it is a tap on the widget. */
+function stateKey({ temperature, humidity, notice, contacts, stale, time }, isWide) {
+  const key = box('key state');
+  const air = temperature === null ? symbol(stale ? 'retry' : notice ? notice.symbol : 'room') : `<div class="air">${degrees(temperature)}</div>`;
+  const damp = humidity === null ? [] : [percent(humidity), symbol('humidity')];
+  if (stale) {
+    fill(key, air, isFlat ? T.unreachable.slice(1) : [T.asOf(timeOf(time)), timeOf(time)], ...(isFlat ? [T.asOf(timeOf(time))] : ['', symbol('retry')]));
+    act(key, 'refresh', null, T.retry);
+  } else if (!notice) {
+    fill(key, air, contacts && !isFlat && !narrow ? [...T.allClosed, T.atHome] : [T.atHome], ...damp);
+  } else if (isFlat) {
+    fill(key, air, [T.atHome], T.open, symbol(notice.symbol));
+    key.querySelector('.text').dataset.texts = notice.texts.join('\n');
   } else {
-    allLights.classList.toggle('on', lit > 0 && !stale);
-    allLights.innerHTML = symbol(stale ? 'retry' : 'lamp');
-    if (layout === 'keys' && litPlaces.length && !stale) allLights.append(box('count', String(litPlaces.length)));
-    if (!action) return;
+    fill(key, air, narrow ? [T.open] : notice.texts, ...(temperature === null ? [] : isWide ? damp : ['', symbol(notice.symbol)]));
+    if ((isWide || narrow) && temperature !== null) key.querySelector('.name').dataset.symbol = notice.symbol;
+  }
+  return key;
+}
+
+/** What no one should miss, in red. A tap on it is a tap on the widget. */
+function alarmKey({ hazards, stale, time }, isWide) {
+  const [{ kind, name, area }] = hazards, key = box(isWide ? 'key alarm' : 'key alarm small'), what = T.hazards[kind] || T.alarm;
+  key.innerHTML = symbol(kind === 'moisture' ? 'water' : T.hazards[kind] ? 'smoke' : 'warning');
+  if (!isWide) {
+    key.append(box('name'));
+    key.lastChild.dataset.texts = [what, what.split(' ')[0]].join('\n');
+    return key;
+  }
+  const title = box('title'), more = box('more');
+  title.dataset.texts = [...(area ? [`${what} ${T.inRoom(area)}`] : []), what].join('\n');
+  const others = hazards.length > 1 ? T.others(hazards.length - 1) : '', from = stale ? T.asOf(timeOf(time)) : '';
+  // The word "alarm" goes first, as the tile is one.
+  more.dataset.texts = [[from, name, others], [from || others || name], [from || others.replace(/ \S+$/, '') || name]].map((texts) => texts.filter(Boolean).join(' · ')).join('\n');
+  key.append(box('words', title, more));
+  return key;
+}
+
+/** The tile for all lights, unless the editor gave it something else to do. */
+function lightsKey({ stale, lights, lit, hasRooms, litPlaces, restore, assigned }, isAlone) {
+  const { action, entity } = allLights.dataset;
+  if (entity && entity !== 'all') return showEntity(assigned.get(entity));
+  if (action && action !== 'ha:light.turn_off') return showChosen(action);
+  if (!lights) return null;
+  const state = lit ? T.countOn(hasRooms ? litPlaces.length : lit) : T.off;
+  fill(allLights, symbol('lamp'), isAlone ? [state] : T.allLights, state);
+  allLights.classList.toggle('on', lit > 0);
+  if (action) {
     if (stale) act(allLights, 'refresh', null, T.retry);
     else if (lit) allLights.setAttribute('aria-label', T.turnAllOff);
     else if (restore) act(allLights, 'ha:scene.turn_on', LIGHTS_BEFORE, T.turnBackOn);
     else act(allLights, APP, null, T.openApp);
   }
+  return allLights;
 }
 
-/** What the key shows instead of the lights: a device chosen in the editor. */
+/** What the tile shows instead of the lights: a device chosen in the editor. */
 function showEntity({ id = '', name = T.chosen, state = '', unit = '' } = {}) {
   const KINDS = { light: 'lamp', fan: 'fan', cover: 'blinds', scene: 'scene', script: 'play', climate: 'air', vacuum: 'vacuum', media_player: 'music' };
-  const number = unit && parseFloat(state);
+  const number = unit && parseFloat(state), isActive = !unit && /^(on|open|opening|playing|home|cleaning|heat|cool|heat_cool|auto)$/.test(state);
+  const value = Number.isFinite(number) ? number.toLocaleString(locale, { maximumFractionDigits: Math.abs(number) < 100 ? 1 : 0 }) + (/°/.test(unit) ? '°' : `\xa0${unit}`)
+    : isActive ? T.on : /^(off|closed|idle|paused|not_home|docked)$/.test(state) ? T.off : '';
+  fill(allLights, symbol(KINDS[id.split('.')[0]] || 'switch'), [shortName(name)], value);
+  allLights.classList.toggle('on', isActive);
   allLights.setAttribute('aria-label', shortName(name));
-  allLights.classList.toggle('on', !unit && /^(on|open|opening|playing|home|cleaning|heat|cool|heat_cool|auto)$/.test(state));
-  if (!Number.isFinite(number)) {
-    allLights.innerHTML = symbol(KINDS[id.split('.')[0]] || 'switch');
-    return;
-  }
-  const count = box('count'), forms = [{ maximumFractionDigits: 1 }, { maximumFractionDigits: 0 }, { notation: 'compact' }];
-  count.dataset.texts = forms.map((form) => number.toLocaleString(locale, form) + (/°/.test(unit) ? '°' : '')).join('\n');
-  allLights.replaceChildren(count);
+  return allLights;
 }
 
 /** An app shows its own symbol. */
 function showChosen(action) {
   const app = /^app:([^@]\S*)$/.exec(action)?.[1];
-  allLights.innerHTML = symbol('tap');
+  fill(allLights, symbol('tap'), [T.chosen]);
   allLights.setAttribute('aria-label', T.chosen);
-  if (!app) return;
-  const image = new Image();
+  if (!app) return allLights;
+  const image = new Image(), other = allLights.firstChild;
+  image.className = 'icon';
   image.alt = '';
   image.onerror = () => image.replaceWith(other);
   image.src = '/app-icon/' + app;
-  const other = allLights.firstChild;
   other.replaceWith(image);
+  return allLights;
 }
 
-/** A key that switches the lights of a room. Small ones show its symbol, or its name if the symbol is not clear. */
-function placeKey({ name, symbol: kind, lights, lit, temperature, open, unclear }, { keyWidth }) {
-  const key = box(lit ? 'key place on' : 'key place'), mark = open ? symbol(open, 'mark') : '';
-  const isNamed = lights.length > 0 && unclear && keyWidth >= 52;
-  const air = temperature !== null && (layout === 'card' ? keyWidth >= ROOMY : !lights.length && !open) ? degrees(temperature) : '';
-  if (layout === 'card') key.innerHTML = `${symbol(kind)}<div class="air">${mark}${air}</div>`;
-  else key.innerHTML = `${isNamed && keyWidth < NAMED ? '' : symbol(kind)}${air && `<div class="count">${air}</div>`}${mark}`;
-  if (layout === 'card' || keyWidth >= NAMED || isNamed) key.append(box('name', name));
-  if (!lights.length) {
-    key.classList.add('reading');
-    return key;
-  }
-  act(key, lit ? 'ha:light.turn_off' : 'ha:light.turn_on', lights.map(({ id }) => id).join(), lit ? T.turnOff(name) : T.turnOn(name));
+/** A tile that switches the lights of a room, or only tells how warm it is there. */
+function placeKey({ name, symbol: kind, lights, lit, temperature, open }) {
+  const value = temperature !== null ? degrees(temperature) : lights.length ? (lit ? T.on : T.off) : '';
+  const key = fill(box(lit ? 'key place on' : 'key place'), symbol(kind), [name, shorter(name), without(name, /(zimmer|raum|room)$/i)], value, open ? symbol(open) : '');
+  if (lights.length) act(key, lit ? 'ha:light.turn_off' : 'ha:light.turn_on', lights.map(({ id }) => id).join(), lit ? T.turnOff(name) : T.turnOn(name));
   return key;
 }
-/** From this width on, a key has room for a name beside its symbol. */
-const NAMED = 110;
 
-/** The music, with its cover if there is one. */
+/** What plays, as a tile among the others. */
+function musicKey({ id, name, state, title, artist }) {
+  const shown = title || shortName(name), key = fill(box('key music'), symbol(state === 'paused' ? 'play' : 'pause'), [shown], isFlat ? artist || '' : '');
+  act(key, 'ha:media_player.media_play_pause', id, T.playPause(shown));
+  return key;
+}
+
+/** The music over the whole width, with its cover if there is one. */
 function playerRow({ id, name, state, title, artist, area, picture, next }) {
-  const row = box('player'), isPlaying = state !== 'paused', shown = title || shortName(name);
+  const row = box('key player'), isPlaying = state !== 'paused', shown = title || shortName(name);
   let cover = box('cover');
   cover.innerHTML = symbol('music');
   if (picture?.startsWith('/')) {
@@ -754,132 +685,77 @@ function playerRow({ id, name, state, title, artist, area, picture, next }) {
     cover.onerror = () => cover.replaceWith(other);
     cover.src = '/ha/' + picture.slice(1);
   }
-  const words = box('words', box('title', shown), box('more')), play = box('key play on');
+  const words = box('words', box('title'), box('more')), play = box('key play on'), from = [artist, area].filter((text) => text && text !== shown);
+  words.firstChild.dataset.texts = shown;
+  if (from.length) words.lastChild.dataset.texts = [from.join(' · '), from[0]].join('\n');
+  else words.lastChild.remove();
   play.innerHTML = symbol(isPlaying ? 'pause' : 'play');
   act(play, 'ha:media_player.media_play_pause', id, T.playPause(shown));
   row.append(cover, words, play);
-  rooms.after(row);
-  const { width } = row.getBoundingClientRect();
-  if (width < 230) cover.remove();
-  if (next && width > 300) {
+  if (next && VW > 300) {
     const skip = box('skip');
     skip.innerHTML = symbol('next');
     act(skip, 'ha:media_player.media_next_track', id, T.next);
     row.append(skip);
   }
-  const from = [artist, area].filter((text) => text && text !== shown);
-  fit(words.firstChild, [shown]);
-  if (from.length) fit(words.lastChild, [from.join(' · '), from[0]], 82);
-  else words.lastChild.remove();
+  return row;
 }
 
-const LAYOUTS = {
-  tile(home) {
-    // What the editor inserted may take all the space.
-    if (VH < 24) {
-      allLights.remove();
-      return;
-    }
-    main.style.setProperty('--scale', clamp(Math.min(VW, VH) / 64, VH < widget.height ? 0.6 : 1, 1.35));
-    if (home.hazards.length) main.prepend(alarmKey(home));
-    else fillAllLights(home);
-    if (!main.querySelector('.key')) main.prepend(box('key', box('count', home.temperature === null ? '–' : degrees(home.temperature))));
-  },
-
-  keys(home) {
-    const isRow = widget.width >= 110 && VH < 130;
-    if (home.hazards.length) main.prepend(alarmKey(home));
-    else fillAllLights(home);
-    const own = main.querySelector('.key') ? 1 : 0;
-    const margins = 2 * parseFloat(getComputedStyle(main).paddingLeft);
-    const plan = arrange(home.places.length + own, VW - margins, VH - margins, 50, () => (isRow ? 40 : 50));
-    main.style.gridTemplate = inGrid(plan);
-    rooms.append(...choose(home.places, plan.shown - own).map((place) => placeKey(place, plan)));
-    main.querySelector('.key').style.gridColumn = `span ${1 + plan.holes}`;
-    main.classList.toggle('slender', plan.keyWidth < 48);
-    if (plan.keyWidth < 48 && plan.keyHeight < 48) allLights.querySelector('.count')?.remove();
-    fitNames([...rooms.querySelectorAll('.name')], plan.keyWidth < NAMED);
-  },
-
-  card(home) {
-    if (home.hazards.length) {
-      alarmKey(home);
-    } else {
-      fillAllLights(home);
-      fillStatus(home);
-    }
-    const PLAYER = 62 + GAP;
-    const { width, height } = rooms.getBoundingClientRect();
-    // Without lights, a room has nothing to show but how warm it is.
-    const leastWidth = home.lights ? 60 : ROOMY;
-    const inHeight = (left) => arrange(home.places.length, width, left, leastWidth, (isRoomy) => (isRoomy ? 58 : 72));
-    let plan = inHeight(height);
-    if (home.player && width > 190 && height - PLAYER >= 58) {
-      const less = inHeight(height - PLAYER);
-      if (less.rows > 1 || less.shown === plan.shown) {
-        plan = less;
-        playerRow(home.player);
-      }
-    }
-    rooms.style.gridTemplate = inGrid(plan);
-    rooms.append(...choose(home.places, plan.shown).map((place) => placeKey(place, plan)));
-    // Rooms at the start of a row fill what would stay empty.
-    for (let row = 0; row < plan.holes; row++) rooms.children[row * (plan.columns - 1)].style.gridColumn = 'span 2';
-    rooms.classList.toggle('low', plan.keyHeight < 72);
-    rooms.classList.toggle('narrow', plan.keyWidth < ROOMY);
-    rooms.classList.toggle('slender', plan.keyWidth < 72);
-    // The symbols start where the names do, without the empty space in their drawings.
-    for (const icon of rooms.querySelectorAll('.place > .icon')) {
-      icon.style.marginLeft = `${-icon.firstChild.getBBox().x * icon.getBoundingClientRect().width / 960}px`;
-    }
-    fitNames([...rooms.querySelectorAll('.name')], plan.keyHeight >= (plan.keyWidth < 72 ? 72 : 78));
-  },
-};
-
-/** In place of the rooms: what is missing or open, and a tap that helps. */
-function message(titles, hint, kind, action) {
-  const element = box('message');
-  document.body.dataset.layout = 'message';
-  if (action) element.dataset.action = action;
-  (action ? element : main).setAttribute('aria-label', `${T.home}: ${titles[0]}`);
-  for (const each of [status, allLights, rooms]) each.remove();
-  main.prepend(element);
-  document.body.toggleAttribute('data-narrow', narrow);
-  if (narrow) {
-    element.innerHTML = `${symbol(kind)}<div class="word"></div>`;
-    element.style.zoom = clamp(Math.min(VW, VH) / 64, 0.9, 1.35);
-    fit(element.lastElementChild, titles.slice(-2), 76);
-    return;
+/** Shows the home as tiles of one size: how it is there, all lights, the rooms, and the music. */
+function showTiles(home) {
+  const { hazards, places, player, temperature, notice, stale } = home, hasAlarm = hazards.length > 0;
+  // Every tile is wide enough for a name in full. In two columns of the home screen, each takes the whole width.
+  const columns = slim ? 1 : Math.max(2, Math.floor((VW + GAP) / (95 + GAP))), ideal = isFlat ? 52 : 76;
+  const rows = clamp(Math.round((VH + GAP) / (ideal + GAP)), 1, Math.max(1, Math.floor((VH + GAP) / (44 + GAP))));
+  const lights = hasAlarm && columns * rows === 1 ? null : lightsKey(home, isSmall && rows === 1);
+  const hasState = !hasAlarm && (temperature !== null || notice || stale) && (!lights || rows > (slim ? 2 : 1));
+  const bar = player && rows > 2 && !slim ? playerRow(player) : null;
+  const music = player && !bar && !hasAlarm && !narrow && columns * rows > (slim ? 3 : 4) ? musicKey(player) : null;
+  const above = rows - (bar ? 1 : 0), first = hasAlarm ? (rows > 1 ? columns : columns - (lights ? 1 : 0)) : hasState ? 1 : 0, own = first + (lights ? 1 : 0) + (music ? 1 : 0);
+  const shown = choose(places, Math.max(0, columns * above - own)).map(placeKey);
+  // The first tile takes what would stay empty.
+  const used = Math.max(1, Math.ceil((own + shown.length) / columns)), holes = columns * used - own - shown.length;
+  const top = hasAlarm ? alarmKey(home, !narrow) : hasState ? stateKey(home, holes > 0) : null;
+  const keys = [top, lights, ...shown, music, bar].filter(Boolean);
+  if (!lights) allLights.remove();
+  main.replaceChildren(...keys);
+  main.style.gridTemplate = `repeat(${used + (bar ? 1 : 0)}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
+  keys[0].style.gridColumn = `span ${Math.min(columns, (first || 1) + holes)}`;
+  if (bar) bar.style.gridColumn = '1 / -1';
+  for (const key of keys) {
+    if (key === bar) continue;
+    key.classList.toggle('flat', isFlat);
+    key.classList.toggle('small', isSmall && !key.matches('.alarm:not(.small)'));
+    key.classList.toggle('low', key.clientHeight < 72);
+    key.classList.toggle('slender', key.clientWidth < 120);
+    key.classList.toggle('tight', key.clientWidth < 150);
   }
-  element.innerHTML = `<div class="topic">${T.home}</div><div class="heading"></div><div class="more">${hint}</div><div class="key">${symbol(kind)}</div>`;
-  const [heading, more, button] = ['.heading', '.more', '.key'].map((name) => element.querySelector(name)), isStrip = VH < 100;
-  if (isStrip) document.body.dataset.strip = slim ? 'slim' : 'wide';
-  fit(heading, titles, 76);
-  if (isStrip) {
-    fit(more, [hint], 76);
-    return;
+  for (const name of main.querySelectorAll('.name[data-symbol]')) {
+    const text = box('text');
+    text.dataset.texts = name.dataset.texts;
+    delete name.dataset.texts;
+    name.innerHTML = symbol(name.dataset.symbol);
+    name.append(text);
   }
-  const { bottom } = more.getBoundingClientRect();
-  if (bottom > VH - 12) more.remove();
-  else if (bottom > button.getBoundingClientRect().top) button.remove();
+  for (const element of main.querySelectorAll('[data-texts]')) fit(element, element.dataset.texts.split('\n'), 76, [1, 0.93, 0.86]);
+  // The humidity is the first to go where there is no room for it.
+  const damp = main.querySelector('.state .value .text:not([data-texts])');
+  if (damp && sizeOf(damp).width > damp.getBoundingClientRect().width + 0.01) damp.parentElement.replaceChildren();
 }
 
+/** Shows what Home Assistant filled in. */
 function show(ha) {
-  const home = readHome(ha), { places, hazards, stale, time, notice } = home;
+  const home = readHome(ha), { places, hazards, stale, time, notice, temperature, lit, lights } = home;
   document.body.classList.toggle('stale', stale);
-  if (!places.length && !hazards.length) {
-    main.classList.toggle('open', !stale && notice !== null);
-    if (stale) message(T.unreachable, T.asOf(timeOf(time)), 'retry', 'refresh');
-    else if (notice) message(notice.texts, '', notice.symbol);
-    else message(T.noLights, T.toAdd, 'lamp');
+  if (!places.length && !hazards.length && temperature === null) {
+    if (stale) message(main, T.home, T.unreachable, T.asOf(timeOf(time)), T.unreachable.at(-1), symbol('retry'), 'refresh');
+    else if (notice) message(main, T.home, notice.texts, '', notice.texts.at(-1), symbol(notice.symbol), APP);
+    else message(main, T.home, T.noLights, T.toAdd, T.noLights.at(-1), symbol('lamp'), APP);
     return;
   }
-  LAYOUTS[layout](home);
-  for (const element of main.querySelectorAll('[data-texts]')) {
-    if (!fit(element, element.dataset.texts.split('\n'), 82)) element.style.fontSize = '11px';
-  }
-  const words = [...main.querySelectorAll('.title, .more')].slice(0, 2).map((element) => element.textContent);
-  main.setAttribute('aria-label', `${T.home}: ${(words.length ? words : [sentence(home)[0]]).join(', ')}`);
+  showTiles(home);
+  const words = hazards.length ? [T.hazards[hazards[0].kind] || T.alarm] : [temperature !== null && degrees(temperature), lights && (lit ? T.countOn(lit) : T.off), notice?.texts[0]];
+  main.setAttribute('aria-label', `${T.home}: ${(stale ? [T.unreachable[0]] : words.filter(Boolean)).join(', ')}`);
 }
 
 /** What Home Assistant filled in. Its numbers can be NaN, which JSON does not know. */
@@ -893,10 +769,17 @@ function filledIn() {
 }
 
 document.fonts.load('600 16px "Google Sans Flex"').then(() => {
-  chooseLayout();
+  ({ width: VW, height: VH } = makeRoom(main.querySelectorAll(':scope > div:not([class]), :scope > [id] > div:not([class])'), GAP));
+  [narrow, slim] = [VW < 110, VW < 220];
+  [isFlat, isSmall] = [slim && !narrow, narrow || !slim && VH < 60];
+  // What was inserted may leave no room in a widget of one cell.
+  if (VH < 30) {
+    main.replaceChildren();
+    return;
+  }
   const ha = widget.homeAssistant ? filledIn() : null;
   if (ha) show(ha);
-  else message(T.connect, T.toConnect, 'link', 'url:ginko://settings');
+  else message(main, T.home, T.connect, T.toConnect, T.connect.at(-1), symbol('link'), 'url:ginko://settings');
 });
 </script>
 </body>

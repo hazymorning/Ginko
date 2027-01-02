@@ -1,6 +1,5 @@
 package io.github.hazymorning.ginko.ui.editor
 
-import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsActions
@@ -31,10 +30,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.hazymorning.ginko.R
+import io.github.hazymorning.ginko.TestApp
 import io.github.hazymorning.ginko.graph
 import io.github.hazymorning.ginko.runWithClockRunning
 import io.github.hazymorning.ginko.template.TemplatePermissions
@@ -56,7 +57,7 @@ class EditorScreenTest {
     @get:Rule(order = 1)
     val host = ComposeHost()
 
-    private val application: Application = ApplicationProvider.getApplicationContext()
+    private val application: TestApp = ApplicationProvider.getApplicationContext()
     private lateinit var editor: EditorViewModel
     private val page = "<p>one</p>\n<p>two</p>\n<p>One</p>\n"
     private var openedValues = 0
@@ -65,6 +66,7 @@ class EditorScreenTest {
     fun openEditor() {
         val id = runWithClockRunning { application.graph.templates.create("Clock", page) }.id
         editor = EditorViewModel(application, SavedStateHandle(), id, null, AppWidgetManager.INVALID_APPWIDGET_ID)
+        application.endWithTest(editor.viewModelScope)
         val end = System.currentTimeMillis() + 10_000
         while (!editor.loaded) {
             check(System.currentTimeMillis() < end) { "Timed out" }

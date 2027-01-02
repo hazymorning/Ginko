@@ -2,51 +2,126 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="widget-refresh" content="300">
 <style>
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
-  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
+  --panel: var(--sys-surface-container-low);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --accent: color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant));
-  --control: color-mix(in srgb, var(--sys-on-surface) 7%, transparent);
-  --on-control: var(--sys-on-surface);
+  --accent: var(--sys-primary);
+  --on-accent: var(--sys-on-primary);
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
-  --title: 16px;
-  --body: 14px;
+  --title: 15px;
+  --body: 13px;
   --label: 12px;
 }
-body {
-  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
-  --accent-ink: color-mix(in srgb, var(--accent) 86%, var(--ink));
-}
 @media (prefers-color-scheme: dark) {
-  :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
-    --accent: color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant));
-  }
-  body { --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7)); }
+  :root { --panel: var(--sys-surface-container); }
 }
 html, body { margin: 0; height: 100%; }
 body {
+  --accent-faint: color-mix(in srgb, var(--accent) 18%, var(--panel));
   font-family: "Google Sans Flex", system-ui, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
 }
 main {
-  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
-  padding: 0 var(--beside, 0px) var(--below, 0px) 0; border-radius: var(--radius);
-  background: linear-gradient(var(--panel), var(--panel-low));
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
+  position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--pad); padding-right: calc(var(--pad) + var(--beside, 0px)); padding-bottom: calc(var(--pad) + var(--below, 0px));
+  border-radius: var(--radius); background: var(--panel);
 }
+svg { display: block; flex: none; }
+.icon { width: 22px; height: 22px; fill: currentColor; }
+
+/* Text ends at its capitals and its baseline, so every distance below is the one that shows. */
+.label, .heading, .title, .more, .hint, .word { text-box: trim-both cap alphabetic; }
+.label, .title, .more, .word { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+.label { font-size: var(--body); font-weight: 600; color: var(--accent); }
+.title { font-size: var(--title); font-weight: 600; }
+.more { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
+.word { font-size: var(--label); font-weight: 600; }
+.heading { font-size: 24px; font-weight: 600; line-height: 1.12; letter-spacing: -0.015em; }
+.hint { font-size: var(--body); font-weight: 500; line-height: 18px; color: var(--ink-soft); }
+.words { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.button {
+  position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 16px; background: var(--accent-faint); color: var(--accent);
+}
+
+/* In place of the content: what is missing, and a tap that helps. */
+.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; display: flex; flex-direction: column; gap: 13px; padding: var(--pad); }
+.message .button { background: var(--accent); color: var(--on-accent); }
+.message.low { justify-content: center; gap: 10px; padding-block: 0; }
+.message.low .heading { font-size: 16px; letter-spacing: -0.005em; white-space: nowrap; }
+.message.low .hint { white-space: nowrap; }
+.message.low .button { top: 0; bottom: 0; margin-block: auto; }
+.message.small { align-items: center; justify-content: center; gap: 9px; padding: 0 6px; color: var(--accent); }
+.message.small .word { align-self: stretch; text-align: center; color: var(--ink); }
+
+/* The first event: the day, the time in large figures, and at the bottom what it is and where. */
+.lead { flex: none; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.lead .when { display: grid; grid-template-columns: 100%; gap: 13px; }
+.time { text-box: trim-both cap alphabetic; white-space: nowrap; font-size: 57px; font-weight: 600; letter-spacing: -0.035em; }
+.time small { margin-left: 0.3em; font-size: 15px; letter-spacing: 0; }
+.lead .time { font-size: clamp(46px, (100vh - 2 * var(--pad) - var(--below, 0px)) * 0.449, 57px); }
+.lead .title { line-height: 18px; }
+
+/* The way there is a link of its own, large enough for a finger. */
+.way {
+  display: flex; align-items: center; gap: 5px; margin: -15px -8px calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  padding: 15px 8px var(--pad) var(--pad); color: var(--accent);
+}
+.way .icon { width: 15px; height: 15px; margin-block: -4px; }
+.way .more { flex: 1 1 0; min-width: 0; color: inherit; font-weight: 600; }
+
+/* Beside the first event, or below it: what follows, with the time below the title. What can be tapped reaches halfway to the next. */
+.now { display: flex; gap: 22px; }
+.list { flex: 1 1 0; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.after { display: grid; grid-template-columns: 100%; gap: 9px; min-width: 0; margin-block: -8px; padding-block: 8px; }
+.after .title, .table .title { font-size: 14px; }
+.after .more { font-size: var(--label); }
+
+/* The days after that, as a table. */
+.table { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: var(--apart) 14px; align-items: center; }
+.row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; margin-block: calc(var(--apart) / -2); padding-block: calc(var(--apart) / 2); }
+@media (max-width: 239px) { .table { column-gap: 10px; } }
+.day, .at { text-box: trim-both cap alphabetic; white-space: nowrap; font-size: var(--body); }
+.day { font-weight: 600; }
+.at { font-weight: 500; color: var(--ink-soft); }
+.at .icon { width: 16px; height: 16px; margin-block: -4px; }
+
+/* The next seven days. */
+.week { position: absolute; left: var(--pad); bottom: calc(var(--pad) + var(--below, 0px)); display: flex; justify-content: space-between; }
+.date { display: grid; justify-items: center; align-content: start; gap: 9px; min-width: 18px; height: 40px; margin: -12px calc(-1 * var(--half)) calc(-1 * var(--pad)); padding: 12px var(--half) var(--pad); }
+.date .at { font-size: var(--label); }
+.number { text-box: trim-both cap alphabetic; font-size: 14px; font-weight: 600; }
+.date.today .number { color: var(--accent); }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 4px; height: 4px; border-radius: 2px; background: var(--accent); }
+
+/* One row high, and the first line of widgets three columns wide. */
+.line { display: flex; align-items: center; gap: 15px; }
+.line .time { font-size: 40px; }
+.line .words { flex: 1 1 0; }
+.line .title { line-height: 18px; }
+.line .after { flex: none; max-width: 120px; }
+.strip { justify-content: center; }
+
+/* One column wide. */
+.tiny, .column { align-items: center; justify-content: center; gap: 10px; padding-inline: 6px calc(6px + var(--beside, 0px)); text-align: center; }
+.column { gap: 18px; }
+.value { text-box: trim-both cap alphabetic; white-space: nowrap; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.word, .value { align-self: stretch; }
+.word { color: var(--accent); }
+.stack { display: grid; grid-template-columns: 100%; gap: 9px; align-self: stretch; }
+.stack .at { font-size: var(--label); }
+.text { text-box: trim-both cap alphabetic; font-size: var(--label); font-weight: 600; line-height: 15px; }
+
 /* What the editor inserts: in a row below the rest, or beside it where there is little height. */
 .added {
   position: absolute; inset: auto 0 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-  max-height: 60%; padding: 0 var(--pad) 14px; font-size: var(--body); font-weight: 550; line-height: 1.25;
+  max-height: 60%; padding: 0 var(--pad) 14px; font-size: 14px; font-weight: 500; line-height: 1.25;
   overflow-wrap: break-word; hyphens: auto;
 }
 .added.aside {
@@ -58,122 +133,6 @@ main {
 @media (max-width: 109px) {
   .added { justify-content: center; max-height: 70%; padding: 0 6px 6px; font-size: var(--label); line-height: 13px; text-align: center; }
   .added img { max-height: min(44px, 36vh); }
-}
-.icon { display: block; flex: none; width: 22px; height: 22px; fill: currentColor; }
-.button {
-  position: absolute; right: calc(12px + var(--beside, 0px)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px;
-  background: var(--control); color: var(--on-control);
-}
-#add { bottom: calc(12px + var(--below, 0px)); }
-.message .button { right: 12px; bottom: 12px; }
-.way { top: 12px; }
-
-/* The event that leads: when it is above its title, or beside it. */
-.topic, .heading, .more, .title, .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
-.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 23px; letter-spacing: -0.008em; }
-.heading.two-lines {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; white-space: normal; overflow-wrap: anywhere;
-  hyphens: auto; hyphenate-limit-chars: 14 5 5;
-}
-.more { margin-top: 1px; font-size: var(--body); line-height: calc(var(--body) + 7px); color: var(--ink-soft); }
-.lead { flex: none; padding: calc(var(--pad) + 1px) var(--pad) 0; }
-.beside { display: grid; grid-template-columns: var(--when, auto) 1fr; padding-top: var(--pad); }
-.words { min-width: 0; }
-.beside .heading { margin-top: -1px; }
-.when { width: max-content; padding-right: 13px; }
-.name { font-size: 13px; font-weight: 600; line-height: 15px; color: var(--accent-ink); }
-.name.later { color: var(--ink-soft); }
-.time {
-  margin-left: -1px; font-size: 25px; line-height: 29px; font-stretch: 92%; letter-spacing: -0.01em; white-space: nowrap;
-}
-.time small { margin-left: 2px; font-size: var(--label); font-weight: 600; letter-spacing: 0; }
-
-/* What comes after it, one line each. */
-.list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 4px 12px 9px var(--pad); }
-.row { flex: none; display: grid; grid-template-columns: var(--when, auto) 1fr; font-size: var(--body); line-height: 23px; }
-.at { width: max-content; padding-right: 13px; font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
-.at .icon { display: inline-block; width: 16px; height: 16px; margin-left: -1px; vertical-align: -3px; }
-.at .cake { width: 17px; height: 17px; color: var(--accent-ink); }
-.title { min-width: 0; font-weight: 550; }
-.list > :first-child { margin-top: auto; }
-[data-add] .list { padding-right: 66px; }
-[data-layout="wide"] .lead:has(~ .way) { padding-right: 66px; }
-
-/* Two columns wide: the time above each title. */
-[data-layout="square"] .list { gap: 14px; padding: 6px var(--pad) 10px; }
-.after { flex: none; }
-.after .at { width: auto; padding: 0; font-size: var(--label); font-weight: 600; line-height: 15px; }
-.after .title { margin-top: 1px; font-size: var(--body); line-height: 21px; }
-.after:has(.icon) { display: flex; align-items: center; gap: 6px; }
-.after:has(.icon) > * { margin: 0; line-height: 21px; }
-
-/* One row high. */
-[data-layout="strip"] main { flex-direction: row; align-items: center; }
-[data-layout="strip"] .lead { flex: 1 1 0; min-width: 0; align-items: center; padding-block: 3px 0; }
-[data-layout="strip"][data-slim] .lead { padding-top: 5px; }
-[data-layout="strip"] .words { padding-top: 1px; }
-[data-layout="strip"] .heading { margin-top: 3px; font-size: 18px; line-height: 21px; }
-[data-layout="strip"] .heading.long { font-size: var(--title); font-weight: 600; letter-spacing: 0; }
-[data-layout="strip"] .title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
-@media (max-height: 55px) {
-  [data-layout="strip"] .lead { padding-top: 1px; }
-  [data-layout="strip"] .time { font-size: 22px; line-height: 23px; }
-}
-[data-layout="strip"] .button { position: static; flex: none; width: 40px; height: 40px; margin-right: 12px; }
-
-/* One column wide. */
-[data-narrow] main { justify-content: center; }
-[data-layout="column"] .list { justify-content: space-evenly; gap: 10px; padding: 10px 6px; }
-[data-layout="column"] .list > * { margin: 0; }
-.stack { flex: none; display: grid; grid-template-columns: 100%; justify-items: center; padding-inline: 7px; text-align: center; }
-[data-layout="column"] .stack { padding: 0; }
-[data-layout="column"] .word { white-space: normal; }
-[data-layout="tile"] .stack:has(.icon) { padding-top: 3px; }
-[data-layout="tile"] .word { line-height: 17px; }
-.stack .icon { width: 21px; height: 21px; margin: 0; color: var(--accent-ink); }
-.stack .at { width: 100%; padding: 0; font-size: var(--label); font-weight: 600; line-height: 15px; }
-.word { justify-self: stretch; font-size: var(--label); font-weight: 600; line-height: 15px; white-space: nowrap; }
-.stack .soft { color: var(--ink-soft); }
-.stack .accent { color: var(--accent-ink); }
-.value { justify-self: stretch; margin-top: 2px; font-size: 17px; font-weight: 550; line-height: 22px; white-space: nowrap; }
-.value.smaller { font-size: 15px; }
-.text {
-  width: 100%; font-size: var(--label); font-weight: 500; line-height: 15px;
-  overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 9 3 3;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
-}
-
-/* Several days below each other. */
-.days { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 11px 12px 8px var(--pad); }
-.day { flex: none; display: grid; grid-template-columns: var(--day, auto) 1fr; align-items: baseline; }
-.date { width: max-content; padding-right: 12px; }
-.date .name { line-height: 24px; }
-.number { margin: 0 0 5px -1px; font-size: 25px; line-height: 20px; font-stretch: 92%; letter-spacing: -0.01em; }
-.hidden { height: 0; font-size: var(--label); font-weight: 600; line-height: 15px; color: var(--ink-soft); }
-.events { min-width: 0; }
-/* With little width, it stands above its events. */
-[data-slender] .day { display: block; }
-[data-slender] .date { display: flex; align-items: baseline; gap: 5px; width: auto; padding: 0; }
-[data-slender] .date > * { height: auto; margin: 0; font-size: 13px; line-height: 22px; letter-spacing: 0; }
-.event { display: grid; grid-template-columns: var(--at, auto) 1fr; align-items: baseline; font-size: var(--body); line-height: 24px; }
-.event .at { padding-right: 11px; }
-.event .more { grid-column: 2; margin: 0; line-height: calc(var(--body) + 6px); }
-.event:not(:last-child) .more { margin-bottom: 7px; }
-.first .at { font-weight: 600; color: var(--accent-ink); }
-.first .title { font-size: var(--title); font-weight: 600; }
-
-/* Without access to the calendar. */
-.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; padding: var(--pad); }
-.message .more { white-space: normal; }
-[data-layout="strip"] .message { display: flex; flex-direction: column; justify-content: center; padding-block: 0; }
-[data-layout="strip"] .message .more { white-space: nowrap; }
-[data-layout="strip"] .message .button { display: none; }
-[data-layout="strip"]:not([data-slim]) .message .topic { display: none; }
-[data-layout="strip"]:not([data-slim]) .message .heading { margin: 0; font-size: var(--title); font-weight: 600; line-height: 20px; letter-spacing: 0; }
-[data-layout="strip"][data-slim] .message .more { display: none; }
-[data-narrow] .message {
-  display: grid; grid-template-columns: 100%; align-content: center; justify-items: center; gap: 4px; padding: 0 6px; text-align: center;
 }
 </style>
 </head>
@@ -189,17 +148,17 @@ main {
 const TEXTS = {
   en: {
     next: 'Next up', calendar: 'Calendar', showEvents: ['Show events'], toAllow: 'Tap to allow access',
-    nextDays: 'Next 7 days', nothing: 'Nothing planned', allFree: 'The next 7 days are free', free: 'Free',
-    today: 'Today', tomorrow: 'Tomorrow', now: 'Now', noTitle: '(No title)',
+    nextDays: 'Next 7 days', nothing: 'Nothing planned', free: 'Free',
+    today: 'Today', tomorrow: 'Tomorrow', now: 'Now', nowUntil: 'Now until', allDay: 'All day', noTitle: '(No title)',
     until: (when) => `until\xa0${when}`, from: (when) => `from\xa0${when}`, dated: (weekday, day) => `${weekday} ${day}`,
-    newEvent: 'New event', route: 'Show route', join: 'Join the call', link: 'Open link', openDay: (day) => `Open calendar on ${day}`,
+    newEvent: 'New event', route: 'Show route', join: 'Join the call', link: 'Open link', ways: { join: 'Join call', link: 'Open link' }, openDay: (day) => `Open calendar on ${day}`,
   },
   de: {
     next: 'Als Nächstes', calendar: 'Kalender', showEvents: ['Termine zeigen'], toAllow: 'Antippen und Zugriff erlauben',
-    nextDays: 'Nächste 7 Tage', nothing: 'Nichts geplant', allFree: 'Die nächsten 7 Tage sind frei', free: 'Frei',
-    today: 'Heute', tomorrow: 'Morgen', now: 'Jetzt', noTitle: '(Kein Titel)',
+    nextDays: 'Nächste 7 Tage', nothing: 'Nichts geplant', free: 'Frei',
+    today: 'Heute', tomorrow: 'Morgen', now: 'Jetzt', nowUntil: 'Jetzt bis', allDay: 'Ganztägig', noTitle: '(Kein Titel)',
     until: (when) => `bis\xa0${when}`, from: (when) => `ab\xa0${when}`, dated: (weekday, day) => `${weekday}, ${day}.`,
-    newEvent: 'Neuer Termin', route: 'Route zeigen', join: 'Am Anruf teilnehmen', link: 'Link öffnen', openDay: (day) => `Kalender am ${day} öffnen`,
+    newEvent: 'Neuer Termin', route: 'Route zeigen', join: 'Am Anruf teilnehmen', link: 'Link öffnen', ways: { join: 'Beitreten', link: 'Link öffnen' }, openDay: (day) => `Kalender am ${day} öffnen`,
   },
 };
 const language = widget.locale.split('-')[0];
@@ -214,41 +173,18 @@ const SYMBOLS = {
   join: 'M145-146q-32 0-56-23-23-24-23-56v-510q0-33 23-56 24-24 56-24h510q33 0 56 24 24 23 24 56v210l125-126q9-9 22-4t13 18v314q0 13-13 18t-22-4L735-435v210q0 32-24 56-23 23-56 23z',
   link: 'M280-266q-89 0-152-62-62-63-62-152t62-152 152-63h124q17 0 28 12 12 12 12 29t-12 28-28 11H280q-57 0-96 39t-39 96 39 96 96 39h124q17 0 28 11 12 12 12 29t-12 28-28 11zm69-181q-14 0-24-9-10-10-10-24 0-15 10-24 9-9 24-9h262q14 0 24 9 10 10 10 24 0 15-10 24-9 9-24 9zm207 181q-17 0-28-11t-12-29 12-28 28-11h124q57 0 96-39t39-96-39-96-96-39H556q-17 0-28-11-12-12-12-29t12-28 28-12h124q89 0 152 63t63 152-63 152-152 62z',
 };
-const byId = (id) => document.getElementById(id);
 const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
-const symbol = (name, kind = '') => `<svg class="icon ${kind}" viewBox="0 -960 960 960" aria-hidden="true"><path d="${SYMBOLS[name]}"/></svg>`;
+const symbol = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${SYMBOLS[name]}"/></svg>`;
 
 const halfDay = widget.hourCycle === 'h12';
-const main = document.querySelector('main'), add = byId('add');
-// The space for the events, and the layout that suits it.
-let VW = widget.width, VH = widget.height, narrow, slim, layout;
-
-function chooseLayout() {
-  makeRoom();
-  narrow = VW < 110;
-  slim = VW < 220;
-  layout = VH < 100 ? (narrow ? 'tile' : 'strip') : narrow ? 'column' : slim ? 'square' : VH < 210 ? 'wide' : 'days';
-  document.body.dataset.layout = layout;
-  document.body.toggleAttribute('data-narrow', narrow);
-  document.body.toggleAttribute('data-slim', slim);
-  document.body.toggleAttribute('data-slender', VW < (halfDay ? 330 : 300));
-}
-
-/** Moves what the editor inserted below the rest or beside it. */
-function makeRoom() {
-  const inserted = main.querySelectorAll(':scope > div:not([class])'), isBeside = VH < 200 && VW >= 130;
-  if (!inserted.length) return;
-  const added = box(isBeside ? 'added aside' : 'added', ...inserted);
-  main.append(added);
-  const { width, height } = added.getBoundingClientRect();
-  if (isBeside) VW -= width;
-  else VH -= height;
-  main.style.setProperty(isBeside ? '--beside' : '--below', (isBeside ? width : height) + 'px');
-}
+const main = document.querySelector('main'), add = document.getElementById('add');
+const PAD = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 16;
+// The space for the events.
+let VW, VH, narrow, slim;
 
 const DAY = 86400000;
-// A widget has at most 24 areas to tap.
-const MOST = 14;
+// A widget has at most 24 areas to tap: besides these rows, the week, three events, the way to one, the button, and the widget itself.
+const MOST = 11;
 const now = new Date(widget.now);
 const midnight = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysFromToday = (date) => Math.round((midnight(date) - midnight(now)) / DAY);
@@ -329,68 +265,117 @@ function choose(count, { lead, rest }) {
   return rest.filter((event) => chosen.includes(event));
 }
 
-/** Whether the text is no wider than its element, which scrollWidth would round. */
-function fitting(element) {
-  const text = document.createRange();
-  text.selectNodeContents(element);
-  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
-}
-
-/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
-function fit(element, texts, narrowest = 76) {
-  for (const text of texts) {
-    element.textContent = text;
-    for (let width = 100; width >= narrowest; width -= 2) {
-      element.style.fontStretch = width + '%';
-      if (fitting(element)) return true;
-    }
-  }
-  return false;
-}
-
-/** The same with one text in several sizes, given as shares of its own. */
-function fitInSizes(element, text, shares, narrowest) {
-  element.style.fontSize = '';
-  const size = parseFloat(getComputedStyle(element).fontSize);
-  return shares.some((share) => {
-    element.style.fontSize = size * share + 'px';
-    return fit(element, [text], narrowest);
-  });
-}
-const fitTitle = (element) => fitInSizes(element, element.textContent, [1, 0.96, 0.93, 0.89, 0.86], 78);
-
-/** A text of several lines: in letters in which its longest word fits on one. Returns whether there are such. */
-function fitWords(element, text, shares, narrowest) {
-  const longest = text.split(/\s+|(?<=-)/).reduce((a, b) => (b.length > a.length ? b : a));
-  element.style.whiteSpace = 'nowrap';
-  const fits = fitInSizes(element, longest, shares, narrowest);
-  element.style.whiteSpace = '';
-  // In English, words with a capital letter are not divided, unless that letter is a text of its own.
-  element.replaceChildren(...(fits || T !== TEXTS.en ? [text] : text.split(/(?<=(?<!\p{L})\p{Lu})(?=\p{Ll})/u)));
-  return fits;
-}
-
-/** A heading goes on one line or on two. */
-function fitHeading(element, text) {
-  if (fitInSizes(element, text, [1, 0.925], 88)) return;
-  element.classList.add('two-lines');
-  fitWords(element, text, [1, 0.925, 0.85], 88);
-}
-
-/** A time, smaller if it is too wide, and then without AM or PM. */
-function fitTime(element, date) {
-  const time = clock(date);
-  if (fit(element, [time], 88)) return;
-  element.classList.add('smaller');
-  fit(element, [time, time.split('\xa0')[0]]);
-}
-
 /** An element with texts or other elements. */
 function box(name, ...content) {
   const element = document.createElement('div');
   element.className = name;
   element.append(...content);
   return element;
+}
+
+/** The space a text takes up, which scrollWidth would round. */
+function sizeOf(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return { width: text.getBoundingClientRect().width, lines: new Set([...text.getClientRects()].map(({ bottom }) => Math.round(bottom))).size };
+}
+
+/** Takes the first of the texts that fits on the line, if need be in narrower or smaller letters. The last one is cut off. */
+function fit(element, texts, narrowest = 84, shares = [1]) {
+  if (shares.length > 1) element.style.fontSize = '';
+  const size = parseFloat(getComputedStyle(element).fontSize);
+  for (const text of texts) {
+    element.textContent = text;
+    for (const share of shares) {
+      element.style.fontSize = size * share + 'px';
+      for (let width = 100; width >= narrowest; width -= 2) {
+        element.style.fontStretch = width + '%';
+        if (sizeOf(element).width <= element.getBoundingClientRect().width + 0.01) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Breaks a text into so many lines at most, in letters in which its longest word fits on one. What is too long is cut off. */
+function wrap(element, text, lines, shares = [1, 0.92, 0.84]) {
+  element.style.fontSize = '';
+  const longest = text.split(/[ \n]+|(?<=-)/).reduce((a, b) => (b.length > a.length ? b : a));
+  const size = parseFloat(getComputedStyle(element).fontSize);
+  for (const share of shares) {
+    Object.assign(element.style, { fontSize: size * share + 'px', whiteSpace: 'nowrap' });
+    const isWhole = fit(element, [longest], 78);
+    Object.assign(element.style, { whiteSpace: 'normal', hyphens: isWhole ? 'manual' : 'auto', overflowWrap: 'break-word', overflow: 'visible' });
+    element.textContent = text;
+    if (isWhole && sizeOf(element).lines <= lines) return true;
+  }
+  for (let length = text.length; length > 1 && sizeOf(element).lines > lines; length--) element.textContent = text.slice(0, length).trimEnd() + '…';
+  return false;
+}
+
+/** Moves the first figure to the margin: every figure brings a different space of its own. */
+function flush(element) {
+  const context = document.createElement('canvas').getContext('2d'), { fontWeight, fontSize, fontFamily } = getComputedStyle(element);
+  context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  element.style.marginLeft = `${context.measureText(element.textContent).actualBoundingBoxLeft}px`;
+}
+
+/** Moves what the editor inserted below the rest, or beside it where there is little height. Returns the space that is left. */
+function makeRoom(inserted, gap = 0) {
+  const { width, height } = widget, isBeside = height < 200 && width >= (height < 124 || gap ? 130 : 220);
+  if (!inserted.length) return { width, height };
+  const added = box(isBeside ? 'added aside' : 'added', ...inserted);
+  document.body.append(added);
+  const size = added.getBoundingClientRect(), taken = (isBeside ? size.width : size.height) + gap;
+  document.querySelector('main').style.setProperty(isBeside ? '--beside' : '--below', taken + 'px');
+  return isBeside ? { width: width - taken, height } : { width, height: height - taken };
+}
+
+/** In place of the content of an element: what is missing, and a tap that helps. */
+function message(parent, topic, titles, hint, word, icon, action) {
+  const element = box('message'), button = box('button'), heading = box('heading');
+  element.dataset.action = action;
+  element.setAttribute('aria-label', `${topic}: ${titles[0]}`);
+  parent.append(element);
+  button.innerHTML = icon;
+  const { width, height } = element.getBoundingClientRect(), isLow = height < 124, isSlim = width < 220;
+  if (width < 110) {
+    element.classList.add('small');
+    element.append(button.firstChild, box('word'));
+    fit(element.lastChild, [word], 76, [1, 0.92, 0.84]);
+    return;
+  }
+  element.classList.toggle('low', isLow);
+  element.append(...(isLow ? [] : [box('label', topic)]), heading, ...(isLow && isSlim ? [] : [box('hint', hint)]), button);
+  if (isLow) {
+    heading.style.marginRight = '48px';
+    if (!fit(heading, titles)) fit(heading, [word]);
+    return;
+  }
+  // On one line if it can be, and the rest clear of the button.
+  heading.style.whiteSpace = 'nowrap';
+  if (!fit(heading, [titles[0]], 92, isSlim ? [0.84] : [1, 0.92, 0.84])) titles.some((title) => wrap(heading, title, 2, isSlim ? [0.84, 0.76, 0.7] : [0.84]));
+  const last = element.querySelector('.hint'), isBelow = () => last.getBoundingClientRect().bottom > button.getBoundingClientRect().top - 4;
+  if (isBelow()) last.style.marginRight = '52px';
+  if (isBelow() && last.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom - 14) last.remove();
+}
+/** A title goes on one line, or on two where there is room for them. A single word rather gets smaller than broken. */
+function fitTitle(element, text, isHigh) {
+  const canBreak = isHigh && /[\s-]/.test(text);
+  if (!fit(element, [text], canBreak ? 92 : 84, canBreak ? [1, 0.93] : SMALLER) && isHigh) wrap(element, text, 2, [1]);
+}
+
+/** The time in figures as large as there is room for. Those of a wide one are narrower, not smaller. */
+function fitTime(element, date, width) {
+  const [figures, half] = clock(date).split('\xa0'), size = parseFloat(getComputedStyle(element).fontSize);
+  element.innerHTML = figures + (half ? `<small>${half}</small>` : '');
+  for (const share of [1, 0.9, 0.8, 0.7]) {
+    element.style.fontSize = size * share + 'px';
+    for (let stretch = 100; stretch >= 80; stretch -= 2) {
+      element.style.fontStretch = stretch + '%';
+      if (sizeOf(element).width <= width) return flush(element);
+    }
+  }
 }
 
 const CALENDAR = 'url:content://com.android.calendar/';
@@ -401,296 +386,296 @@ function opens(element, event) {
   return element;
 }
 
-/** The time of an event, with the day if that is not the one of the first event. All day is a symbol. */
-function timeOf(event, lead) {
-  const date = startOf(event), day = dayOf(event);
-  const word = day === dayOf(lead) ? '' : day === 0 ? T.today : weekdayOf(date);
-  const element = box('at', [word, event.allDay ? '' : clock(date)].filter(Boolean).join(' '));
-  if (!element.textContent) element.innerHTML = isBirthday(event) ? symbol('cake', 'cake') : symbol('event');
-  return element;
+/** The day above the time of the first event. */
+const dayAbove = (event) => (isRunning(event) ? [T.nowUntil, T.now] : [wordOf(startOf(event), dateOf), wordOf(startOf(event))]);
+/** The time that counts: when an event starts, or when it ends if it has begun. */
+const mainTime = (event) => (isRunning(event) ? endOf(event) : startOf(event));
+
+/** Where an event is, as a link to the map, the call or the page, or else until when it lasts. */
+function placeLine(event) {
+  const way = wayTo(event), more = box('more');
+  const text = way && way.kind !== 'route' ? T.ways[way.kind] : placeOf(event) || (event.allDay || isRunning(event) ? '' : capital(endTime(event)));
+  if (!text) return [];
+  more.dataset.texts = text;
+  if (!way) return [more];
+  const line = box('way', more);
+  line.insertAdjacentHTML('afterbegin', symbol(way.kind));
+  line.dataset.action = way.action;
+  line.setAttribute('aria-label', T[way.kind]);
+  return [line];
 }
 
-/** An element for the first of these texts that will fit. */
-function line(name, texts) {
-  const element = box(name, texts[0]);
-  element.dataset.texts = texts.join('\n');
-  return element;
-}
-
-/** Fits titles and lines into the width they have got. */
-function fitLines(list) {
-  list.querySelectorAll('.title').forEach(fitTitle);
-  for (const element of list.querySelectorAll('[data-texts]')) fit(element, element.dataset.texts.split('\n'), 84);
-}
-
-/** Sets a width that is enough for all of the elements. */
-function align(variable, elements, least) {
-  const widths = [...elements].map((element) => element.getBoundingClientRect().width);
-  main.style.setProperty(variable, Math.max(least, ...widths) + 'px');
-}
-
-/** Whether everything in the list ends above its lower padding. */
-function holds(list) {
-  const end = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom);
-  return !list.lastChild || list.lastChild.getBoundingClientRect().bottom <= end + 0.5;
-}
-
-/** Fills the list with as many events as there is room for. */
-function fill(list, plan, make, before = []) {
-  for (let count = Math.min(plan.rest.length, MOST); count >= 0; count--) {
-    list.replaceChildren(...before, ...choose(count, plan).map(make));
-    for (const text of list.querySelectorAll('.text')) {
-      // A word that has to be divided does not need small letters.
-      if (!fitWords(text, text.textContent, [1, 0.92, 0.85], 76)) Object.assign(text.style, { fontSize: '', fontStretch: '88%' });
-    }
-    if (holds(list)) return;
+/** The first event: the day, the time, and at the bottom what it is and where. What takes all day has large letters instead of a time. */
+function leadBox(event, width, height) {
+  const label = box('label'), element = box('lead'), isTimed = event && !event.allDay;
+  element.style.cssText = `width: ${width}px; height: ${height ? height + 'px' : 'auto'}`;
+  main.append(element);
+  const figures = box(isTimed ? 'time' : 'heading'), title = box('title'), place = event ? placeLine(event) : [];
+  element.append(box('when', label, figures), ...(isTimed ? [box('words', title, ...place)] : place));
+  fit(label, isTimed ? dayAbove(event) : event ? whenIs(event) : [T.nextDays]);
+  if (isTimed) {
+    fitTime(figures, mainTime(event), Math.min(width, FIGURES));
+    fitTitle(title, titleOf(event), !height || height >= 118);
+  } else {
+    const text = event ? titleOf(event) : T.nothing;
+    figures.style.whiteSpace = 'nowrap';
+    if (!fit(figures, [text], 92, [1, 0.92, 0.84, 0.8])) wrap(figures, text, 3, [1, 0.92, 0.84, 0.76, 0.7]);
   }
-  // Not even the first event fits with all of its title.
-  const text = list.querySelector('.text');
-  for (let lines = 3; text && lines > 0 && !holds(list); lines--) text.style.webkitLineClamp = lines;
+  fitMore(element);
 }
 
-/** The first event in large letters, with the time beside or above its title. */
-function leadBox(event) {
-  const words = layout === 'strip' ? [box('title'), box('more')] : [box('heading'), box('more')];
-  if (!event || event.allDay || slim) return box('lead', ...(layout === 'strip' ? [] : [box('topic')]), ...words);
-  const start = startOf(event), isLater = daysFromToday(start) > 0;
-  const word = isRunning(event) ? T.now : wordOf(start, () => T.dated(weekdayOf(start), start.getDate()));
-  const [figures, half] = clock(start).split('\xa0'), time = box('time', figures);
-  if (half) time.insertAdjacentHTML('beforeend', `<small>${half}</small>`);
-  return box('lead beside', box('when', box(isLater ? 'name later' : 'name', word), time), box('words', ...words));
+/** When one of the events after the first is, with the day if that is another one. */
+function timesOf(event, lead) {
+  const start = startOf(event), isSame = dayOf(event) === dayOf(lead);
+  if (event.allDay) return isSame && !untilDay(event) ? [T.allDay] : whenIs(event);
+  if (isSame) return [`${clock(start)} – ${clock(endOf(event))}`, clock(start)];
+  return whenIs(event);
 }
 
-/** What goes with a title beside its time, followed by the part that matters more. */
-function details(event) {
-  const place = placeOf(event), when = event.allDay ? whenIs(event)[0] : endTime(event);
-  return place ? [`${when} · ${place}`, isRunning(event) ? when : place] : [when];
+/** One of the events after the first, with the time below its title. */
+function afterBox(event, lead) {
+  const title = box('title', titleOf(event)), more = box('more');
+  more.dataset.texts = timesOf(event, lead).join('\n');
+  return opens(box('after', title, more), event);
 }
 
-function fillLead(element, event) {
-  const [topic, heading, more] = ['.topic', '.heading', '.more'].map((name) => element.querySelector(name));
-  fitHeading(heading, event ? titleOf(event) : T.nothing);
-  if (topic) fit(topic, event ? whenIs(event) : [T.nextDays]);
-  const until = event && !event.allDay && !isRunning(event) ? endTime(event) : '';
-  const texts = !event ? [''] : topic ? [placeOf(event) || until] : details(event);
-  if (texts[0]) fit(more, texts, 84);
-  else more.remove();
+/** The events after that as a table: the day, the time, the title. */
+function tableOf(events, lead) {
+  const table = box('table');
+  let day = dayOf(lead);
+  const hasDays = events.some((event) => dayOf(event) !== day);
+  for (const event of events) {
+    const isNew = dayOf(event) !== day, date = startOf(event);
+    day = dayOf(event);
+    const name = isNew ? (VW < 300 ? weekdayOf(date) : day === 1 ? T.tomorrow : T.dated(weekdayOf(date), date.getDate())) : '';
+    const at = box('at', event.allDay ? untilDay(event) && capital(T.until(weekdayOf(lastDayOf(event)))) : clock(date));
+    if (!at.textContent) at.innerHTML = symbol(isBirthday(event) ? 'cake' : 'event');
+    const row = box('row', ...(hasDays ? [box('day', name)] : []), at, box('title', titleOf(event)));
+    table.append(opens(row, event));
+  }
+  if (!hasDays) table.style.gridTemplateColumns = 'max-content minmax(0, 1fr)';
+  return table;
 }
 
-/** The button for the way to an event. */
-function wayButton(event) {
-  const way = event && VW > 300 && wayTo(event);
-  if (!way) return '';
-  const button = box('button way');
-  button.innerHTML = symbol(way.kind);
-  button.dataset.action = way.action;
-  button.setAttribute('aria-label', T[way.kind]);
-  return button;
+/** At the bottom, where the events leave room for it: the next seven days, with dots on those that have events. */
+function putWeek({ lead, rest }) {
+  const width = VW - 2 * PAD - (add.isConnected ? 52 : 0), days = Math.min(7, Math.floor((width + 10) / 27));
+  if (days < 3 || main.lastElementChild.getBoundingClientRect().bottom > VH - PAD - WEEK) return;
+  const events = [lead, ...rest].filter(Boolean), week = box('week');
+  for (let index = 0; index < days; index++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + index), dots = box('dots');
+    const count = events.filter((event) => dayOf(event) <= index && daysFromToday(lastDayOf(event)) >= index).length;
+    for (let dot = 0; dot < Math.min(count, 3); dot++) dots.append(document.createElement('i'));
+    const day = box(index ? 'date' : 'date today', box('at', weekdayOf(date)), box('number', date.getDate()), dots);
+    day.dataset.action = `${CALENDAR}time/${Math.max(date, now)}`;
+    day.setAttribute('aria-label', T.openDay(dateOf(date)));
+    week.append(day);
+  }
+  week.style.width = width + 'px';
+  // What can be tapped reaches halfway to the next day.
+  week.style.setProperty('--half', (width - days * 19) / (days - 1) / 2 + 'px');
+  main.append(week);
 }
+
+/** Puts the table below the rest. What is left of the height goes between its rows, or to the week if it is enough for that. */
+function putTable(events, lead) {
+  if (!events.length) return;
+  const table = tableOf(events, lead), gaps = Math.max(1, events.length - 1);
+  const free = VH - PAD - main.lastElementChild.getBoundingClientRect().bottom - 26 - events.length * ROW;
+  table.style.marginTop = '26px';
+  table.style.setProperty('--apart', clamp(free / gaps, APART, free - 26 * gaps >= WEEK ? 26 : 40) + 'px');
+  main.append(table);
+  fitLines(table);
+}
+
+// How small letters get before a text is cut off.
+const SMALLER = [1, 0.93, 0.86];
+/** Fits titles, times and places into the width they have got. */
+function fitLines(list) {
+  for (const title of list.querySelectorAll('.title')) fit(title, [title.dataset.title ||= title.textContent], 84, SMALLER);
+  fitMore(list);
+}
+function fitMore(list) {
+  for (const more of list.querySelectorAll('[data-texts]')) fit(more, more.dataset.texts.split('\n'), 78, SMALLER);
+}
+
+// The height of the first event in a widget two rows high, the least it can be, and the width of its time.
+const TOP = 127, LEAST = 112, FIGURES = halfDay ? 142 : 129;
+// The height of an event with its time below, of a row in the table, and of the space between them.
+const AFTER = 29, BETWEEN = 17, ROW = 10, APART = 19;
+// The height of the week, with the space above it.
+const WEEK = 64;
 
 const LAYOUTS = {
-  tile({ lead }) {
-    // What the editor inserted may take all the space.
-    if (VH < 24) return;
-    const stack = box('stack');
-    main.prepend(stack);
-    stack.style.zoom = clamp(Math.min(VW, VH) / 64, VH < widget.height ? 0.5 : 1, 1.35);
-    if (!lead || lead.allDay) {
-      stack.innerHTML = `${symbol(!lead ? 'free' : isBirthday(lead) ? 'cake' : 'event')}<div class="value smaller"></div>`;
-      fit(stack.lastChild, [lead ? wordOf(new Date(Math.max(startOf(lead), now))) : T.free]);
+  tiny({ lead }) {
+    const label = box('word'), value = box('value');
+    if (lead && !lead.allDay) {
+      main.append(...(VH < 50 ? [] : [label]), value);
+      fit(label, isRunning(lead) ? [T.until('').trim()] : [wordOf(startOf(lead)), weekdayOf(startOf(lead))]);
+      const time = clock(mainTime(lead));
+      if (!fit(value, [time])) fit(value, [time.split('\xa0')[0]], 84, [1, 0.92, 0.84]);
       return;
     }
-    const value = box('value');
-    if (isRunning(lead)) stack.append(box('word accent', T.until('').trim()));
-    else if (dayOf(lead) > 0) stack.append(box('word soft'));
-    else stack.innerHTML = symbol('event');
-    stack.append(value);
-    if (dayOf(lead) > 0) fit(stack.firstChild, [wordOf(startOf(lead)), weekdayOf(startOf(lead))], 84);
-    fitTime(value, isRunning(lead) ? endOf(lead) : startOf(lead));
+    main.insertAdjacentHTML('beforeend', symbol(!lead ? 'free' : isBirthday(lead) ? 'cake' : 'event'));
+    main.append(label);
+    fit(label, [lead ? wordOf(new Date(Math.max(startOf(lead), now))) : T.free]);
   },
 
   column(plan) {
     const { lead } = plan;
     if (!lead) {
-      LAYOUTS.tile(plan);
+      LAYOUTS.tiny(plan);
       return;
     }
-    const list = box('list'), word = box('word accent'), stack = box('stack', word);
-    main.prepend(list);
-    list.append(stack);
-    if (lead.allDay || isRunning(lead)) {
-      fitWords(word, whenIs(lead).at(-1).replace('\xa0', ' '), [1, 0.92, 0.85], 76);
-    } else {
-      const value = box('value');
-      stack.append(value);
-      fit(word, [wordOf(startOf(lead)), weekdayOf(startOf(lead))]);
-      fitTime(value, startOf(lead));
+    const label = box('word'), value = box('value'), space = VH - 2 * PAD;
+    const put = (event, ...above) => {
+      const text = box('text'), block = box('stack', ...above, text);
+      main.append(event === lead ? block : opens(block, event));
+      wrap(text, titleOf(event), 3, [1, 0.92]);
+      return block;
+    };
+    put(lead, label, ...(lead.allDay ? [] : [value]));
+    fit(label, lead.allDay ? [whenIs(lead).at(-1)] : isRunning(lead) ? [T.nowUntil, T.now] : [wordOf(startOf(lead)), weekdayOf(startOf(lead))]);
+    if (!lead.allDay && !fit(value, [clock(mainTime(lead))])) fit(value, [clock(mainTime(lead)).split('\xa0')[0]], 84, [1, 0.92, 0.84]);
+    for (const event of choose(4, plan)) {
+      const isSame = dayOf(event) === dayOf(lead), at = box('at', !isSame ? weekdayOf(startOf(event)) : event.allDay ? T.today : clock(startOf(event)));
+      const block = put(event, at);
+      fit(at, [at.textContent, at.textContent.split('\xa0')[0]]);
+      const total = [...main.querySelectorAll('.stack')].reduce((sum, { offsetHeight }) => sum + offsetHeight + 18, -18);
+      if (total <= space) continue;
+      block.remove();
+      break;
     }
-    stack.append(box('text', titleOf(lead)));
-    fill(list, plan, (event) => opens(box('stack', timeOf(event, lead), box('text', titleOf(event))), event), [stack]);
-    for (const at of list.querySelectorAll('.at:not(:has(.icon))')) fit(at, [at.textContent, at.textContent.split(/\s/)[0]], 84);
   },
 
-  strip({ lead }) {
-    if (slim) {
-      const topic = box('topic'), heading = box('heading'), title = lead ? titleOf(lead) : T.nothing;
-      main.prepend(box('lead', topic, heading));
-      fit(topic, lead ? whenIs(lead) : [T.nextDays]);
-      if (fit(heading, [title], 90)) return;
-      heading.classList.add('long');
-      fitTitle(heading);
+  strip(plan) {
+    const { lead } = plan;
+    if (slim || !lead || lead.allDay) {
+      const label = box('label'), title = box('title');
+      main.append(box('words', label, title));
+      fit(label, !lead ? [T.nextDays] : isRunning(lead) ? [`${T.nowUntil} ${clock(endOf(lead))}`, capital(endTime(lead))] : whenIs(lead));
+      fitTitle(title, lead ? titleOf(lead) : T.nothing, false);
       return;
     }
-    const element = leadBox(lead);
-    main.prepend(element, wayButton(lead));
-    align('--when', element.querySelectorAll('.when'), VW < 300 ? 60 : 66);
-    fit(element.querySelector('.title'), [lead ? titleOf(lead) : T.nothing], 80);
-    fit(element.querySelector('.more'), lead ? details(lead) : [T.allFree]);
+    const [next] = choose(1, plan);
+    if (VW >= 300 && next) {
+      const second = afterBox(next, lead);
+      putLine(lead).append(second);
+      fitMore(second);
+      if (fit(second.firstChild, [titleOf(next)]) && fitLine(lead, false)) return;
+      second.remove();
+      fitLine(lead, false);
+      return;
+    }
+    putLine(lead);
+    fitLine(lead, false);
   },
 
   square(plan) {
-    const { lead } = plan, element = leadBox(lead), list = box('list');
-    main.prepend(element, list);
-    fillLead(element, lead);
-    if (!lead) return;
-    fill(list, plan, (event) => {
-      const at = dayOf(event) === dayOf(lead) ? timeOf(event, lead) : line('at', whenIs(event));
-      return opens(box('after', at, box('title', titleOf(event))), event);
-    });
-    fitLines(list);
+    const { lead } = plan, room = VH - 2 * PAD, after = lead ? choose(Math.max(0, Math.floor((room - LEAST - 20 + BETWEEN) / (AFTER + BETWEEN))), plan) : [];
+    // What the events after the first leave is for that one, or for the week if it is enough for both.
+    const height = after.length ? room - 20 - after.length * (AFTER + BETWEEN) + BETWEEN : room;
+    leadBox(lead, VW - 2 * PAD, !lead ? 0 : height >= TOP + WEEK ? TOP : height);
+    if (after.length) {
+      const list = box('list', ...after.map((event) => afterBox(event, lead)));
+      list.style.cssText = `flex: none; margin-top: 20px; gap: ${BETWEEN}px`;
+      main.append(list);
+      fitLines(list);
+    }
+    putWeek(plan);
+  },
+
+  broad(plan) {
+    const { lead, rest } = plan, isTimed = lead && !lead.allDay;
+    if (isTimed && (rest.length || VH - 2 * PAD < TOP + WEEK)) {
+      putLine(lead);
+      fitLine(lead, true);
+    } else {
+      leadBox(lead, VW - 2 * PAD, isTimed ? TOP : 0);
+    }
+    const top = main.lastElementChild.getBoundingClientRect().bottom + 26;
+    if (lead) putTable(choose(clamp(Math.floor((VH - PAD - top + APART) / (ROW + APART)), 0, MOST), plan), lead);
+    putWeek(plan);
   },
 
   wide(plan) {
-    const { lead } = plan, element = leadBox(lead), list = box('list');
-    main.prepend(element, list, wayButton(lead));
-    const draw = () => lead && fill(list, plan, (event) => opens(box('row', timeOf(event, lead), box('title', titleOf(event))), event));
-    draw();
-    align('--when', main.querySelectorAll('.when, .at'), VW < 300 ? 60 : 66);
-    fillLead(element, lead);
-    draw();
+    const { lead, rest } = plan, room = VH - 2 * PAD, most = Math.min(3, Math.floor((room + BETWEEN) / (AFTER + BETWEEN)));
+    const beside = choose(most, plan), count = clamp(Math.floor((room - TOP - 26 + APART) / (ROW + APART)), 0, MOST);
+    const below = rest.filter((event) => !beside.includes(event)).slice(0, count);
+    // Without a table and the week, the first event has all of the height.
+    leadBox(lead, FIGURES, below.length ? TOP : room < TOP + WEEK ? room : clamp(room - WEEK - 12, TOP, 150));
+    const list = box('list', ...beside.map((event) => afterBox(event, lead)));
+    main.append(box('now', main.querySelector('.lead'), list));
+    // A full list ends where the first event does.
+    if (beside.length === most) list.style.justifyContent = 'space-between';
     fitLines(list);
-  },
-
-  days(plan) {
-    const { lead, rest } = plan;
-    if (!lead) {
-      LAYOUTS.wide(plan);
-      return;
-    }
-    const list = box('days'), way = wayButton(lead), eventsOf = new Map();
-    main.prepend(list, way);
-    for (const event of [lead, ...rest]) eventsOf.set(dayOf(event), [...(eventsOf.get(dayOf(event)) || []), event]);
-    const days = [...eventsOf].sort(([a], [b]) => a - b);
-    /** Shows so many events of each day, and tells whether there is room for them. */
-    const draw = (counts) => {
-      list.replaceChildren(...counts.map((count, index) => dayBox(...days[index], count, lead)));
-      align('--at', list.querySelectorAll('.at'), 52);
-      align('--day', list.querySelectorAll('.date'), 64);
-      return holds(list);
-    };
-    // First a few events of as many days as possible, then more of them where there is room left.
-    const counts = [];
-    for (const [, events] of days) {
-      let count = Math.min(events.length, counts.length ? 3 : 4);
-      while (count && !draw([...counts, count])) count--;
-      if (!count) break;
-      counts.push(count);
-    }
-    counts.forEach((_, day) => {
-      const withOneMore = () => counts.map((count, index) => (index === day ? count + 1 : count));
-      while (counts[day] < days[day][1].length && counts.reduce((a, b) => a + b) < MOST && draw(withOneMore())) counts[day]++;
-    });
-    draw(counts);
-    spread(list);
-    if (way) way.style.top = clamp(list.querySelector('.day:has(.first)').getBoundingClientRect().top + 1, 12, VH - 108) + 'px';
-    keepClear(list.querySelectorAll('.title, .more'));
-    fitLines(list);
+    putTable(below, lead);
+    putWeek(plan);
   },
 };
 
-/** A day with the first of its events. */
-function dayBox(day, events, count, lead) {
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
-  const element = box('date', box(day ? 'name later' : 'name', wordOf(date)), box('number', String(date.getDate())));
-  element.dataset.action = `${CALENDAR}time/${new Date(date).setHours(8)}`;
-  element.setAttribute('aria-label', T.openDay(dateOf(date)));
-  if (count < events.length && count > 2) element.append(box('hidden', `+${events.length - count}`));
-  return box('day', element, box('events', ...events.slice(0, count).map((event) => eventBox(event, lead, events.length === 1))));
+/** The first event on one line: the time, and beside it what it is and where. */
+function putLine(lead) {
+  const line = box('line', box('time'), box('words', box('title'), box('more')));
+  main.append(line);
+  return line;
+}
+function fitLine(lead, isHigh) {
+  const [time, title, more] = ['.time', '.title', '.more'].map((name) => main.querySelector('.line ' + name));
+  const start = startOf(lead), place = placeOf(lead) || (isRunning(lead) ? T.now : capital(endTime(lead)));
+  const days = dayOf(lead) ? [wordOf(start, dateOf), wordOf(start)] : [];
+  time.style.fontSize = '';
+  fitTime(time, mainTime(lead), VW < 240 ? 80 : VW < 300 ? 92 : 104);
+  const fits = fit(title, [titleOf(lead)], 90);
+  if (!fits) fitTitle(title, titleOf(lead), isHigh);
+  return fit(more, [...days.map((day) => `${day} · ${place}`), ...days, ...(days.length ? [] : [place])]) && fits;
 }
 
-/** An event with its time. Below the first one, and one that has a day to itself, stands where it is or until when. */
-function eventBox(event, lead, alone) {
-  const isFirst = event === lead, place = placeOf(event);
-  const at = isRunning(event) ? box('at', T.now) : event.allDay ? timeOf(event, event) : box('at', clock(startOf(event)));
-  const element = box(isFirst ? 'event first' : 'event', at, box('title', titleOf(event)));
-  if (!isFirst) opens(element, event);
-  const more = isRunning(event) ? details(event) : [(event.allDay ? untilDay(event) : '') || place || (event.allDay ? '' : endTime(event))];
-  if (more[0] && (isFirst || alone)) element.append(line('more', more));
-  return element;
-}
-
-/** What is left of the height goes between the days, as long as the last title stays above the button. */
-function spread(list) {
-  const end = list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom);
-  const day = list.lastChild, title = day.querySelector('.title').getBoundingClientRect();
-  const above = add.isConnected ? add.getBoundingClientRect().top - 8 - title.bottom : -1;
-  const spare = Math.min(end - day.getBoundingClientRect().bottom, above < 0 ? Infinity : above);
-  list.style.gap = 9 + clamp(spare / Math.max(1, list.children.length - 1), 0, 8) + 'px';
-}
-
-/** Lines beside a button end before it. */
-function keepClear(lines) {
-  const buttons = [...main.querySelectorAll('.button')].map((button) => button.getBoundingClientRect());
-  for (const line of lines) {
-    const { top, bottom, left } = line.getBoundingClientRect();
-    const beside = buttons.find((button) => top + 4 < button.bottom && bottom - 4 > button.top);
-    if (beside) line.style.maxWidth = beside.left - 8 - left + 'px';
-  }
-}
-
-/** In place of the events: what is missing, and a tap that helps. */
-function message(titles, hint, word, kind, action) {
-  const element = box('message');
-  element.dataset.action = action;
-  element.setAttribute('aria-label', `${T.calendar}: ${titles[0]}`);
-  add.remove();
-  main.prepend(element);
-  if (narrow) {
-    element.innerHTML = `${symbol(kind)}<div class="word"></div>`;
-    element.style.zoom = clamp(Math.min(VW, VH) / 64, 0.9, 1.35);
-    fit(element.lastElementChild, [word]);
-    return;
-  }
-  element.innerHTML = `<div class="topic">${T.calendar}</div><div class="heading"></div><div class="more">${hint}</div><div class="button">${symbol(kind)}</div>`;
-  const [heading, more, button] = ['.heading', '.more', '.button'].map((name) => element.querySelector(name));
-  fit(heading, [...titles, word]);
-  if (layout === 'strip') {
-    fit(more, [hint]);
-    return;
-  }
-  const { bottom } = more.getBoundingClientRect();
-  if (bottom > VH - 12) more.remove();
-  else if (bottom > button.getBoundingClientRect().top) button.remove();
-}
-
+/** Shows what comes next. */
 function show(events) {
-  const plan = inOrder(events), { lead } = plan;
-  const hasAdd = !narrow && (lead ? VW > 300 && VH >= 120 : !slim || VH >= 120);
+  const plan = inOrder(events), { lead, rest } = plan, isSplit = VW >= 300 && rest.length && !lead.allDay;
+  const layout = VH < 124 ? (narrow ? 'tiny' : 'strip') : narrow ? 'column' : slim ? 'square' : isSplit ? 'wide' : 'broad';
+  const hasAdd = !narrow && !slim && VH >= 124;
   // The button goes if the editor took its action away, and another action stays as it is.
   if (!hasAdd || !add.dataset.action) add.remove();
   else if (add.dataset.action === 'intent') add.setAttribute('aria-label', T.newEvent);
-  document.body.toggleAttribute('data-add', add.isConnected);
   if (main.dataset.action === CALENDAR + 'time/') {
     main.dataset.action = CALENDAR + (lead ? `events/${lead.id}` : `time/${now.getTime()}`);
   }
   main.setAttribute('aria-label', `${T.next}: ${lead ? spoken(lead) : `${T.nextDays}, ${T.nothing}`}`);
+  main.classList.add(layout);
   LAYOUTS[layout](plan);
+  keepClear();
 }
 
-document.fonts.load('400 25px "Google Sans Flex"').then(() => {
-  chooseLayout();
+/** Titles beside the button end before it. Where there is no room for both, the button goes. */
+function keepClear() {
+  if (!add.isConnected) return;
+  const button = add.getBoundingClientRect();
+  const beside = [...main.querySelectorAll('.list .title, .list .more, .table .title')].filter((line) => line.getBoundingClientRect().bottom > button.top - 4);
+  for (const line of beside) {
+    line.style.maxWidth = button.left - 8 - line.getBoundingClientRect().left + 'px';
+    if (fit(line, line.dataset.texts?.split('\n') || [line.dataset.title || line.textContent], 84, SMALLER) || VW >= 300) continue;
+    add.remove();
+    for (const each of beside) each.style.maxWidth = '';
+    fitLines(main.querySelector('.table'));
+    return;
+  }
+}
+
+document.fonts.load('600 57px "Google Sans Flex"').then(() => {
+  ({ width: VW, height: VH } = makeRoom(main.querySelectorAll(':scope > div:not([class])')));
+  [narrow, slim] = [VW < 110, VW < 220];
+  // What was inserted may leave no room in a widget of one cell.
+  if (VH < 30) {
+    add.remove();
+    return;
+  }
   if (widget.events) show(widget.events);
-  else message(T.showEvents, T.toAllow, T.calendar, 'event', 'url:ginko://permission/calendar');
+  else {
+    add.remove();
+    message(main, T.calendar, T.showEvents, T.toAllow, T.calendar, symbol('event'), 'url:ginko://permission/calendar');
+  }
 });
 </script>
 </body>
