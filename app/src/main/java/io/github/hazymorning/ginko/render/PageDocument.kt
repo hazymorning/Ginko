@@ -44,6 +44,7 @@ object PageDocument {
     private fun JsonObjectBuilder.widget(request: RenderRequest, device: DeviceData) {
         put("now", device.now)
         put("locale", device.locale)
+        put("hourCycle", device.hourCycle)
         put("battery", device.battery.json())
         put("nextAlarm", device.nextAlarm)
         put("dark", request.dark)

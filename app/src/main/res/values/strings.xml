@@ -154,6 +154,8 @@
     <string name="sample_room_kitchen">Kitchen</string>
     <string name="sample_room_bedroom">Bedroom</string>
     <string name="sample_room_office">Office</string>
+    <string name="sample_room_bathroom">Bathroom</string>
+    <string name="sample_room_hallway">Hallway</string>
     <string name="sample_music">Favorite songs</string>
     <string name="sample_headphones">Headphones</string>
     <string name="sample_watch">Watch</string>

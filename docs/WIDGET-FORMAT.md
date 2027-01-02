@@ -28,6 +28,7 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 |---|---|
 | `widget.now` | Time of the render, ISO 8601 with UTC offset, e.g. `2026-11-26T08:15:00+01:00` |
 | `widget.locale` | Language and region, e.g. `en-US` |
+| `widget.hourCycle` | How the device shows times: `"h23"` with 24 hours, `"h12"` with AM and PM. This is a setting of its own, which `widget.locale` does not tell |
 | `widget.battery` | `{ level, charging, source, minutesToFull, powerSave }`: `level` from 0 to 100; `charging` is `true` or `false`; `source` is what the phone is plugged into, `"ac"`, `"usb"`, `"wireless"`, `"dock"` or `null`; `minutesToFull` is Android's estimate while charging, or `null`; `powerSave` is `true` while battery saver is on |
 | `widget.nextAlarm` | Next alarm (ISO 8601) or `null` |
 | `widget.dark` | `true` while the dark variant is rendered |
@@ -47,8 +48,8 @@ A template is an HTML file: a complete document or just a fragment, with CSS and
 ```html
 <div id="time"></div>
 <script>
-  document.getElementById('time').textContent =
-    new Date(widget.now).toLocaleTimeString(widget.locale, { hour: '2-digit', minute: '2-digit' });
+  const format = { hour: '2-digit', minute: '2-digit', hourCycle: widget.hourCycle };
+  document.getElementById('time').textContent = new Date(widget.now).toLocaleTimeString(widget.locale, format);
 </script>
 ```
 
@@ -365,12 +366,12 @@ Because of autoescape, the JSON arrives HTML-escaped; inside `<template>` the HT
 
 ## Built-in templates
 
-The app comes with four templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each picks a layout from `widget.width` and `widget.height`: below 110, 220 or 300 dp wide counts as 1, 2 or 3 columns, below 100 (Next up: 120), 230 or 300 dp high as 1, 2 or 3 rows. They use the system's corner radius, 16 dp margins around text and 12 dp around tiles and buttons, the Material 3 type scale and Material Symbols, and come in English and German.
+The app comes with four templates, copied into the template list on first start. Their source is in `app/src/main/assets/templates/`. Each works in any size from 1 × 1: it picks a layout from `widget.width` and `widget.height`, measures its texts and leaves out what does not fit. They take their colors from the system, light and dark, use its corner radius, 16 dp margins around text and Material Symbols, come in English and German, and show times with 24 hours or with AM and PM like the device (`widget.hourCycle`).
 
-- **Weather** (`weather.html`): temperature, sky and high and low, the next hours at 2 × 2, a chart of the next 12 to 24 hours from 4 × 1, and the next days in tall sizes. A tap refreshes it.
-- **Next up** (`next.html`): the next event and the ones after it, from 3 × 3 a timeline of the next 12 hours and from 4 × 4 the week. A tap opens the event, the "+" button creates one.
-- **Smart Home** (`home.html`, Home Assistant optional): finds rooms, lights, temperatures, windows, doors and speakers on its own. Shows the climate inside, which rooms have lights on, what is open and what is playing; a room tile switches that room's lights. The buttons at the bottom can be given an entity or another action in the editor. Shows a sample flat until Home Assistant is connected.
-- **Tiles** (`tiles.html`, Home Assistant optional): app tiles that fill the cells of the home screen grid (`widget.grid`): clock, calendar, notes and weather. A to-do list set at the top of the template shows its open items on the notes tile.
+- **Weather** (`weather.html`): the temperature, the sky and, where a sentence fits, what is coming ("Rain from 3 PM"). From 2 × 2, the next hours as a curve, with a stroke below it for every hour in which rain or snow is likely; with four rows, also the next days. A tap refreshes it.
+- **Next up** (`next.html`): the next event with its time and place, and the ones after it; from 3 × 3 a list of the next days. A tap on an event opens it. In wide sizes, a button shows the route to its place, or opens the link if its place is one, such as that of a video call, and the "+" button creates an event.
+- **Smart Home** (`home.html`, Home Assistant optional): finds rooms, lights, temperatures, windows, doors and speakers on its own. Every room is a switch for its lights and lit while they are on. The key with the lamp turns all lights off, and back on afterwards; it can be given an entity or another action in the editor. From 3 × 2, it also says where lights are on, how warm it is and what is open, and in large sizes what is playing. An alarm for water, smoke or gas comes before everything else. In the template list, it shows a made-up home until Home Assistant is connected.
+- **Tiles** (`tiles.html`, Home Assistant optional): tiles that fill the cells of the home screen grid (`widget.grid`): the date, the weather, the next alarm and notes. What you insert in the editor becomes a tile as well, and a tile that opens another app shows a symbol for it. A to-do list set in the template (`notes_list`) shows its open items on the notes tile.
 
 The tap actions in their code are only defaults: what you pick under "When tapped" in the editor takes their place, and the scripts leave it alone.
 

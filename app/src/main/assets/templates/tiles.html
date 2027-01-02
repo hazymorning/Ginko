@@ -3,140 +3,714 @@
 <head>
 <meta charset="utf-8">
 <meta name="widget-home-assistant" content="optional">
+<meta name="widget-refresh" content="1800">
 <style>
 :root {
-  --tile: var(--sys-surface-container-low);
-  --edge: color-mix(in srgb, #000 6%, transparent);
-  --symbol: var(--sys-primary);
-  --badge: var(--sys-primary);
-  --on-badge: var(--sys-on-primary);
+  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
+  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
+  --ink: var(--sys-on-surface);
+  --ink-soft: var(--sys-on-surface-variant);
+  --accent: color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant));
+  --tile: color-mix(in srgb, var(--sys-secondary) 58%, var(--sys-on-surface));
+  --on-tile: var(--sys-surface-container);
+  --radius: var(--sys-widget-radius, 28px);
+  --pad: 16px;
+  --title: 16px;
+  --body: 14px;
+  --label: 12px;
+  --label-small: 11px;
+}
+body {
+  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
+  --tile-low: color-mix(in srgb, var(--tile) 65.5%, var(--sys-on-surface));
+  --accent-ink: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --sun: var(--accent);
+  --moon: var(--accent);
+  --cloud: var(--sys-outline);
+  --cloud-low: var(--sys-on-surface-variant);
+  --cloud-behind: var(--sys-outline-variant);
+  --mist: var(--sys-outline);
+  --rain: color-mix(in srgb, #4a7c9f 82%, var(--sys-on-surface-variant));
+  --snow: var(--rain);
+  --lamp: #ffd79a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --tile: var(--sys-surface-container);
-    --edge: color-mix(in srgb, #fff 7%, transparent);
+    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
+    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
+    --accent: color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant));
+    --tile: color-mix(in srgb, var(--sys-secondary-container) 62%, var(--sys-surface-container-lowest));
+    --on-tile: var(--sys-on-secondary-container);
+  }
+  body {
+    --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7));
+    --tile-low: color-mix(in srgb, var(--tile) 67.7%, var(--sys-surface-container-lowest));
+    --sun: color-mix(in srgb, #f0ae57 84%, var(--sys-on-surface));
+    --moon: color-mix(in srgb, #f0ae57 34%, var(--sys-on-surface));
+    --cloud: var(--sys-on-surface);
+    --cloud-behind: var(--sys-outline);
+    --rain: #a9cbe2;
+    --snow: var(--sys-on-surface);
   }
 }
 html, body { margin: 0; height: 100%; }
-body { display: grid; font-family: "Google Sans Flex", system-ui, sans-serif; }
-.tile {
-  position: relative; display: grid; place-items: center; place-self: center;
-  width: var(--size); height: var(--size); border-radius: var(--sys-widget-radius, 28px);
-  background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); color: var(--symbol);
+body {
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
 }
-.tile > svg { width: 40%; height: 40%; fill: currentColor; }
-.tile.none > svg { opacity: 0.45; }
-.badge {
-  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32%; height: 32%;
-  border-radius: 50%; background: var(--badge); color: var(--on-badge);
-  font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+main { position: absolute; inset: 0; display: grid; }
+/* Something to press. A card shows something instead. */
+main > * {
+  display: grid; align-items: center; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius);
+  background: linear-gradient(var(--tile), var(--tile-low)); color: var(--on-tile);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 8%, transparent), inset 0 0 0 1px color-mix(in srgb, currentColor 4%, transparent);
 }
-.badge svg { width: 64%; height: 64%; fill: currentColor; }
-/* What the editor puts in stands on the wallpaper. */
-body > div:not(.tile) {
-  place-self: center; font-size: 13px; text-align: center;
-  color: var(--sys-on-wallpaper); text-shadow: 0 1px 3px var(--sys-wallpaper-shadow);
+main > * > * { min-width: 0; }
+.card {
+  background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
 }
+svg { display: block; flex: none; }
+svg, symbol { overflow: visible; }
+.icon { width: 24px; height: 24px; fill: currentColor; }
+
+/* One cell: two things one above the other, or side by side where it is low. */
+.small { display: grid; grid-template-rows: 25px 20px; justify-items: center; padding: 1px 8px 0; }
+.small b {
+  justify-self: stretch; overflow: hidden; text-overflow: ellipsis;
+  font-size: 15px; font-weight: 550; line-height: 20px; text-align: center; white-space: nowrap;
+}
+.small .degrees { text-indent: 0.25em; }
+.small .smaller { font-size: 13px; }
+.small .word { font-size: var(--label); font-weight: 600; }
+.small .icon { width: 22px; height: 22px; margin-top: 2px; }
+.small.date { grid-template-rows: 15px 25px; padding-block: 0 3px; }
+.date span { font-size: var(--label); font-weight: 600; line-height: 15px; color: var(--ink-soft); }
+.date b { font-size: 28px; font-weight: 400; line-height: 25px; font-stretch: 92%; letter-spacing: -0.01em; }
+.small.beside {
+  grid: auto / auto minmax(0, max-content); place-content: center; align-items: center; column-gap: 7px; padding-block: 0;
+}
+.beside .icon { margin-top: 0; }
+.date.beside { align-items: baseline; }
+.small.alone { display: grid; grid: auto / auto; place-content: center; padding: 0; }
+.alone .icon { width: 24px; height: 24px; margin: 0; }
+.alone img { display: block; width: 46px; height: 46px; }
+.lit .icon { color: var(--lamp); }
+.small:has(.two-lines) { grid-template-rows: 23px auto; }
+.small .two-lines {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; hyphens: auto; overflow-wrap: anywhere;
+  padding-top: 2px; font-size: var(--label-small); line-height: 12px;
+}
+.small.value { grid-template-rows: auto 20px; align-content: center; padding-top: 0; }
+.value span {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; hyphens: auto; overflow-wrap: anywhere;
+  font-size: var(--label-small); font-weight: 600; line-height: 13px; text-align: center; color: var(--ink-soft);
+}
+
+/* Two cells or more. */
+.lines { padding: 4px var(--pad) 0; white-space: nowrap; }
+.over { font-size: 12.5px; font-weight: 600; line-height: 16px; color: var(--accent-ink); }
+.under { font-size: 20px; font-weight: 550; line-height: 24px; letter-spacing: -0.005em; }
+.under.smaller { font-size: 17px; }
+.over, .under { overflow: hidden; text-overflow: ellipsis; }
+.lines.tall { align-self: stretch; display: flex; flex-direction: column; padding-block: var(--pad); }
+.tall .number { margin-block: 9px auto; }
+.beside-symbol { display: grid; grid-template-columns: auto 1fr; align-items: center; padding-left: 20px; }
+.beside-symbol .lines { min-width: 0; padding-left: 14px; }
+.beside-symbol .over { color: color-mix(in srgb, currentColor 72%, transparent); }
+.beside-symbol .under:only-child { margin-top: -4px; font-size: var(--title); font-weight: 600; letter-spacing: 0; }
+.title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
+.more { font-size: var(--body); line-height: calc(var(--body) + 7px); color: var(--ink-soft); }
+.title, .more, .topic, .heading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text { padding-inline: 6px; overflow: hidden; font-size: 15px; font-weight: 550; line-height: 20px; text-align: center; white-space: nowrap; }
+.text.long {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; hyphens: auto; overflow-wrap: anywhere;
+  font-size: var(--label); font-weight: 600; line-height: 15px;
+}
+
+/* The weather in two cells or more. */
+.number {
+  flex: none; margin-inline: -0.04em 0.04em; font-size: 52px; line-height: 40px; font-stretch: 92%; letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.forecast { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+.head { flex: none; display: flex; justify-content: space-between; gap: 16px; padding: var(--pad) var(--pad) 0; }
+.head.low { align-items: center; padding-block: 1px 0; }
+.head:not(:has(.words)) { gap: 4px; }
+.words { flex: 1 1 0; min-width: 0; }
+.title.two-lines {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-stretch: 90%;
+}
+#chart { flex: 1 1 0; min-height: 0; width: 100%; }
+svg text { font-size: var(--label-small); font-weight: 500; fill: var(--ink-soft); }
+svg .mark { font-weight: 650; fill: var(--ink); }
+svg .line { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+svg .dot { fill: var(--accent); }
+svg .wet { fill: var(--rain); opacity: 0.88; }
+
+/* Without a location or a forecast. */
+.message { position: relative; align-self: stretch; padding: var(--pad); }
+.message.low { align-self: center; padding-block: 0; }
+.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
+.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 24px; letter-spacing: -0.008em; }
+.low .heading { font-size: 18px; line-height: 21px; }
+.message .more { white-space: normal; }
+.button {
+  position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 16px; background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.button .icon { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
-<div class="tile" id="clock" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Clock">
-  <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M513-492v-171q0-13-8.5-21.5T483-693q-13 0-21.5 8.5T453-663v183q0 6 2 11t6 10l144 149q9 10 22.5 9.5T650-310q9-9 9-22t-9-22L513-492ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Z"/></svg>
-</div>
-<div class="tile" id="calendar" data-action="url:content://com.android.calendar/time/" aria-label="Calendar">
-  <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm300-260q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/></svg>
-  <span class="badge" id="day"></span>
-</div>
-<div class="tile" id="notes" data-action="app:com.google.android.keep" aria-label="Notes">
-  <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M634-780v332l77 68q5 5 7 10.6 2 5.59 2 11.56v17.16q0 12.68-8.62 21.18-8.63 8.5-21.38 8.5H510v236q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q450-62.25 450-75v-236H270q-12.75 0-21.37-8.58-8.63-8.59-8.63-21.28v-17.17q0-5.97 2-11.47 2-5.5 7-10.5l71-68v-332h-20q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h354q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-20Z"/></svg>
-</div>
-<div class="tile" id="weather" data-action="refresh" aria-label="Weather">
-  <svg viewBox="0 -960 960 960" aria-hidden="true"><path id="sky" d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z"/></svg>
-  <span class="badge"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z"/></svg></span>
-</div>
+<!-- Material Symbols Rounded, Apache License 2.0 -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="cloud-color" x1="0" y1="-800" x2="0" y2="-160" gradientUnits="userSpaceOnUse">
+      <stop stop-color="var(--cloud)"/>
+      <stop offset="1" stop-color="var(--cloud-low)"/>
+    </linearGradient>
+    <path id="cloud" d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z"/>
+    <path id="high-cloud" d="M290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z"/>
+    <path id="moon" d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z"/>
+    <mask id="behind-cloud" maskUnits="userSpaceOnUse" x="-100" y="-1060" width="1160" height="1160">
+      <rect x="-100" y="-1060" width="1160" height="1160" fill="#fff"/>
+      <use href="#cloud" transform="translate(0 80) scale(0.84)" stroke="#000" stroke-width="132" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <symbol id="clear-day" viewBox="40 -920 880 880">
+    <circle cx="480" cy="-480" r="240" fill="var(--sun)"/>
+    <path d="M480-890v90M480-160v90M70-480h90M800-480h90M190-770l65 64M705-255l65 64M190-190l65-64M705-705l65-64" stroke="var(--sun)" stroke-width="60" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="clear-night" viewBox="80 -870 789 790"><use href="#moon" fill="var(--moon)"/></symbol>
+  <symbol id="partly-day" viewBox="34 -909 876 855">
+    <g mask="url(#behind-cloud)">
+      <g transform="translate(330 -330) scale(0.66)" fill="var(--sun)" stroke="var(--sun)" stroke-width="62" stroke-linecap="round">
+        <circle cx="480" cy="-480" r="242" stroke="none"/>
+        <path d="M247-713l-49-49M480-809v-69M713-713l49-49M809-480h69M713-247l49 49"/>
+      </g>
+    </g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="partly-night" viewBox="34 -924 878 870">
+    <g mask="url(#behind-cloud)"><use href="#moon" transform="translate(964 -350) scale(-0.66 0.66)" fill="var(--moon)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="overcast" viewBox="34 -761 885 707">
+    <g mask="url(#behind-cloud)"><use href="#cloud" transform="translate(330 -250) scale(0.64)" fill="var(--cloud-behind)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+  </symbol>
+  <symbol id="fog" viewBox="80 -880 800 800">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M240-240h360M720-240h0M280-115h0M400-115h280" stroke="var(--mist)" stroke-width="70" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="rain" viewBox="80 -880 800 800">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M235-250l70 139M475-249l70 139M715-250l70 139" stroke="var(--rain)" stroke-width="60" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="sleet" viewBox="80 -880 800 840">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Z" fill="var(--rain)"/>
+  </symbol>
+  <symbol id="snow" viewBox="80 -920 800 840">
+    <use href="#high-cloud" y="-40" fill="url(#cloud-color)"/>
+    <path d="M260-250h0M380-120h0M500-250h0M620-120h0M740-250h0" stroke="var(--snow)" stroke-width="80" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="thunderstorm" viewBox="80 -880 800 840">
+    <use href="#high-cloud" fill="url(#cloud-color)"/>
+    <path d="M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7Z" fill="var(--sun)"/>
+  </symbol>
+</svg>
+<main>
+  <div class="tile card" id="calendar" data-action="url:content://com.android.calendar/time/" aria-label="Calendar"></div>
+  <div class="tile card" id="weather" data-action="refresh" aria-label="Weather"><svg id="sky" aria-hidden="true"></svg></div>
+  <div class="tile" id="clock" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Alarm"></div>
+  <div class="tile" id="notes" data-action="app:com.google.android.keep" aria-label="Notes"></div>
+</main>
+<!-- Never shown. With it, the widget is drawn again when an alarm is set. -->
+<span data-widget-value="alarm" hidden></span>
 <template id="ha">
-{#- To-do list for the notes badge, e.g. todo.shopping_list -#}
+{#- To-do list whose open items the notes tile counts, e.g. todo.shopping_list -#}
 {%- set notes_list = '' -%}
 {"notes": {{ states(notes_list) | int(0) if notes_list else 0 }}}
 </template>
 <script>
 const TEXTS = {
-  en: { clock: 'Clock', calendar: (day) => `Calendar, today the ${day}.`, notes: 'Notes', open: (n) => `Notes, ${n} open`,
-    weather: 'Weather', setLocation: 'Set the location for the weather' },
-  de: { clock: 'Uhr', calendar: (day) => `Kalender, heute der ${day}.`, notes: 'Notizen', open: (n) => `Notizen, ${n} offen`,
-    weather: 'Wetter', setLocation: 'Ort für das Wetter wählen' },
+  en: {
+    morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night',
+    noAlarm: 'No alarm', open: (count) => `${count} open`, feelsLike: (degrees) => `Feels like ${degrees}`,
+    location: 'Place', chooseLocation: ['Choose a location', 'Set location'], toChoose: 'Tap and search for your place',
+    load: 'Load', noForecast: ['No forecast yet', 'No forecast'], toLoad: 'Tap to load it',
+    kinds: {
+      calendar: 'Calendar', weather: 'Weather', clock: 'Alarm', notes: 'Notes', phone: 'Phone', messages: 'Messages', mail: 'Mail',
+      browser: 'Browser', camera: 'Camera', photos: 'Photos', music: 'Music', video: 'Videos', maps: 'Maps', home: 'Smart Home',
+      light: 'Light', refresh: 'Refresh', app: 'App',
+    },
+  },
+  de: {
+    morning: 'Guten Morgen', day: 'Guten Tag', evening: 'Guten Abend', night: 'Gute Nacht',
+    noAlarm: 'Kein Wecker', open: (count) => `${count} offen`, feelsLike: (degrees) => `Gefühlt ${degrees}`,
+    location: 'Ort', chooseLocation: ['Ort wählen'], toChoose: 'Antippen und Ort suchen',
+    load: 'Laden', noForecast: ['Noch keine Vorhersage', 'Keine Daten'], toLoad: 'Zum Laden antippen',
+    kinds: {
+      calendar: 'Kalender', weather: 'Wetter', clock: 'Wecker', notes: 'Notizen', phone: 'Telefon', messages: 'Nachrichten', mail: 'E-Mail',
+      browser: 'Browser', camera: 'Kamera', photos: 'Fotos', music: 'Musik', video: 'Videos', maps: 'Karten', home: 'Smart Home',
+      light: 'Licht', refresh: 'Aktualisieren', app: 'App',
+    },
+  },
 };
-const T = TEXTS[widget.locale.split('-')[0]] || TEXTS.en;
-document.documentElement.lang = widget.locale;
-const $ = (id) => document.getElementById(id);
-const now = new Date(widget.now);
-
-const { columns, rows } = widget.grid;
-[...document.querySelectorAll('.tile')].slice(columns * rows).forEach((tile) => tile.remove());
-const cellWidth = Math.min(widget.grid.cellWidth, widget.width / columns), cellHeight = Math.min(widget.grid.cellHeight, widget.height / rows);
-document.documentElement.style.setProperty('--size', Math.floor(Math.min(cellWidth, cellHeight)) + 'px');
-Object.assign(document.body.style, {
-  gridTemplateColumns: `repeat(${columns}, ${cellWidth}px)`, gridTemplateRows: `repeat(${rows}, ${cellHeight}px)`,
-  justifyContent: columns > 1 ? 'space-between' : 'center', alignContent: rows > 1 ? 'space-between' : 'center',
-});
-
-$('clock').setAttribute('aria-label', T.clock);
-
-const calendar = $('calendar');
-if (calendar) {
-  $('day').textContent = now.getDate();
-  // The calendar app wants a time in its address. Another action chosen in the editor stays as it is.
-  if (calendar.dataset.action === 'url:content://com.android.calendar/time/') calendar.dataset.action += now.getTime();
-  calendar.setAttribute('aria-label', T.calendar(now.getDate()));
-}
-
-let notes = 0;
-if (widget.homeAssistant) {
-  try {
-    notes = JSON.parse($('ha').content.textContent).notes || 0;
-  } catch (error) {
-    console.warn('Home Assistant data unreadable: ' + error.message);
-  }
-}
-if ($('notes')) {
-  $('notes').setAttribute('aria-label', notes > 0 ? T.open(notes) : T.notes);
-  if (notes > 0) $('notes').insertAdjacentHTML('beforeend', `<span class="badge">${notes < 100 ? notes : '99+'}</span>`);
-}
+const language = widget.locale.split('-')[0];
+const T = TEXTS[language] || TEXTS.en, locale = TEXTS[language] ? widget.locale : 'en';
+document.documentElement.lang = locale;
 
 // Material Symbols Rounded, Apache License 2.0
-const SKY_ICONS = {
-  clear_day: 'M458.5-778.63Q450-787.25 450-800v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM685-685q-9-9-9-21.1 0-12.1 9-20.9l63-64q9.07-9 21.53-9 12.47 0 21.47 9 9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm115 235q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90ZM458.5-48.63Q450-57.25 450-70v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM233-685l-64-63q-9-8.87-9-21.43 0-12.57 9.39-21.57 8.61-9 20.61-9t21 9l64 64q9 9 9 21t-9 21q-9.27 8-21.64 8-12.36 0-20.36-8Zm516 516-64-64q-9-8.8-9-20.9 0-12.1 9-21.1 8.25-8 20.63-8 12.37 0 21.37 8l65 63q9 9 8.63 21.6-.37 12.61-8.53 21.5-8.89 8.9-21.5 8.9-12.6 0-21.6-9ZM70-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q57.25-510 70-510h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H70Zm99 280.61q-9-8.61-9-20.61t9-21l64-64q8.25-8 20.63-8 12.37 0 21.37 8.25 9 9 9 21.37 0 12.38-9 21.38l-63 63q-8.87 9-21.43 9-12.57 0-21.57-9.39ZM310-310q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Z',
-  bedtime: 'M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z',
-  partly_cloudy_day: 'm749-169-63-63q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l63 63q9 9 9 21.5t-9 21.5q-9 9-21.5 9t-21.5-9Zm-509-11q-58 0-99-41t-41-99q0-58 41-99t99-41q39 0 71.5 21t47.5 57l18 41h44q33 0 56 24t23 57q0 33-23.5 56.5T420-180H240Zm318-73q0-61-41-104.5T416-401q-20-56-68-89t-108-30q14-88 82.5-144T480-720q100 0 170 70t70 170q0 78-44.5 140T558-253Zm242-197q-13 0-21.5-8.5T770-480q0-13 8.5-21.5T800-510h90q13 0 21.5 8.5T920-480q0 13-8.5 21.5T890-450h-90ZM233-685l-64-64q-9-9-9-21t9-21q9-9 21-9t21 9l64 64q9 9 9 21t-9 21q-9 9-21 9t-21-9Zm452 0q-9-9-9-21.5t9-21.5l63-63q9-9 21.5-9t21.5 9q9 9 9 21t-9 21l-64 64q-9 9-21 9t-21-9Zm-226.5-93.5Q450-787 450-800v-90q0-13 8.5-21.5T480-920q13 0 21.5 8.5T510-890v90q0 13-8.5 21.5T480-770q-13 0-21.5-8.5Z',
-  partly_cloudy_night: 'M240-450q51 0 93.5 27.5T396-347l7 17h19q45 0 76.5 32t31.5 78q0 46-32.5 78T420-110H240q-70 0-120-50T70-280q0-71 50-120.5T240-450Zm321-72q66 66 145.5 93.5T877-407q8-1 14 2.5t11 8.5q5 5 6.5 12t-.5 15q-38 130-142.5 209.5T524-80h-8q35-24 54.5-61t19.5-79q0-66-42-113t-105-55q-30-56-84-89t-119-33q-32 0-62.5 8.5T120-476v-8q0-142 79-240.5T408-866q8-2 15.5-1t12.5 6q5 5 9 11t3 14q-5 91 21 169.5T561-522Z',
-  cloud: 'M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z',
-  foggy: 'M720-205q-14 0-24.5-10.5T685-240q0-14 10.5-24.5T720-275q14 0 24.5 10.5T755-240q0 14-10.5 24.5T720-205ZM280-80q-14 0-24.5-10.5T245-115q0-14 10.5-24.5T280-150q14 0 24.5 10.5T315-115q0 14-10.5 24.5T280-80Zm-40-125q-14 0-24.5-10.5T205-240q0-14 10.5-24.5T240-275h360q14 0 24.5 10.5T635-240q0 14-10.5 24.5T600-205H240ZM400-80q-14 0-24.5-10.5T365-115q0-14 10.5-24.5T400-150h280q14 0 24.5 10.5T715-115q0 14-10.5 24.5T680-80H400ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  rainy_light: 'M193-493q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l100 200q5 11 1 23.5T193-493Zm140 280q-11 6-22.5 1.5T293-227l-80-160q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T267-414l80 160q5 11 1 23t-15 18Zm82-200q-11 6-23 2t-17-15L235-706q-5-11-1.5-23.5T248-747q11-5 23-1.5t18 14.5l140 280q5 11 1 23.5T415-413Zm87-200q-11 6-23 2t-18-15l-39-81q-5-11-1.5-22.5T435-747q11-5 22.5-1.5T475-734l40 80q5 11 1.5 23T502-613Zm.5 401q-11.5-4-17.5-15l-40-80q-5-11-1.5-22.5T458-347q11-5 23-1t18 15l40 79q5 11 1 22.5T525-214q-11 6-22.5 2Zm209.5-2q-11 6-23 2t-18-15L531-507q-5-11-1-22.5t15-17.5q11-5 22.5-1.5T585-534l140 280q5 11 1.5 22.5T712-214Zm61-239q-11 6-22.5 1.5T733-467L613-707q-5-11-1.5-22.5T626-747q11-5 23-1.5t18 14.5l120 240q5 11 1 23.5T773-453Zm120 240q-11 6-22.5 1.5T853-227l-60-120q-5-11-1.5-22.5T806-387q11-5 23-1.5t18 14.5l60 120q5 11 1 23.5T893-213Z',
-  rainy: 'M558-83q-11 5-23.5 1T517-97l-69-138q-5-11-1.5-23.5T461-276q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T558-83Zm240-1q-11 5-23.5 1T757-98l-69-138q-5-11-1.5-23.5T701-277q11-5 23.5-1t17.5 15l69 138q5 11 1.5 23.5T798-84Zm-480 0q-11 5-23.5 1.5T277-97l-69-138q-5-11-1-23.5t15-17.5q11-5 23.5-1.5T263-263l69 139q5 11 1 23t-15 17Zm-28-256q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  rainy_heavy: 'M333-213q-11 6-23 2t-17-15L53-706q-5-11-1.5-23.5T66-747q11-5 23.5-1.5T107-734l240 480q5 11 1 23t-15 18Zm187 0q-11 6-23 2t-17-15L240-706q-5-11-1.5-23.5T253-747q11-5 23-1.5t17 14.5l241 480q5 11 1 23t-15 18Zm187-1q-11 6-23 2t-17-15L427-707q-5-11-1.5-23t14.5-17q11-5 23-1.5t17 14.5l241 480q5 11 1 22.5T707-214Zm163.5 2q-12.5-4-17.5-15L613-707q-5-11-1-23t15-17q11-5 23-1.5t17 14.5l240 480q5 11 1.5 23.5T894-213q-11 5-23.5 1Z',
-  weather_mix: 'M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Zm-12-136q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
-  weather_snowy: 'M231.5-221.64q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T408.36-91.5Q396.72-80 379.86-80T351.5-91.64Zm120-130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm240 0q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5t-11.64 28.36q-11.64 11.5-28.5 11.5t-28.36-11.64Zm-120 130q-11.5-11.64-11.5-28.5t11.64-28.36q11.64-11.5 28.5-11.5t28.36 11.64q11.5 11.64 11.5 28.5T648.36-91.5Q636.72-80 619.86-80T591.5-91.64ZM290-380q-86.86 0-148.43-61.52Q80-503.04 80-589.83 80-669 136.5-731 193-793 277-799q32-56 84.5-88.5T480.42-920q90.58 0 152.08 57.5Q694-805 708-720q79 4 125.5 53.5T880-550.38Q880-480 830.42-430 780.83-380 710-380H290Z',
-  snowing_heavy: 'M178.5-218.68q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-640-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm-620-160q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Zm180 0q-8.5-8.67-8.5-21.5 0-12.82 8.68-21.32 8.67-8.5 21.5-8.5 12.82 0 21.32 8.68 8.5 8.67 8.5 21.5 0 12.82-8.68 21.32-8.67 8.5-21.5 8.5-12.82 0-21.32-8.68Z',
-  thunderstorm: 'M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7ZM290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z',
+const SYMBOLS = {
+  calendar: 'M596.82-220Q556-220 528-248.18q-28-28.19-28-69Q500-358 528.18-386q28.19-28 69-28Q638-414 666-385.82q28 28.19 28 69Q694-276 665.82-248q-28.19 28-69 28ZM180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9.2-22.8 9.2-9.2 22.8-9.2 14.02 0 23.51 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9.2-22.8 9.2-9.2 22.8-9.2 14.03 0 23.51 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Z',
+  weather: 'M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z',
+  clock: 'M512-450v-160q0-13-8.5-21.5T482-640q-13 0-21.5 8.5T452-610v172q0 6 2 11t7 10l118 118q9 9 21 9t21-9q9-9 9-21t-9-21L512-450ZM339.5-110q-65.5-28-114-77t-77-114Q120-366 120-441q0-74 28.5-139.5t77-114.5q48.5-49 114-77T479-800q74 0 139.5 28T733-695q49 49 77 114.5T838-441q0 75-28 140t-77 114q-49 49-114.5 77T479-82q-74 0-139.5-28ZM71-688q-9-9-8.5-21t9.5-21l121-117q9-8 21.5-7.5T235-846q9 9 8.5 21t-9.5 21L113-687q-9 8-21.5 7.5T71-688Zm816 0q-8 8-20.5 8.5T845-687L724-804q-9-8-9.5-20.5T723-846q8-8 20.5-8.5T765-847l121 117q9 8 9.5 20.5T887-688Z',
+  notes: 'M634-780v332l77 68q5 5 7 10.6 2 5.59 2 11.56v17.16q0 12.68-8.62 21.18-8.63 8.5-21.38 8.5H510v236q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q450-62.25 450-75v-236H270q-12.75 0-21.37-8.58-8.63-8.59-8.63-21.28v-17.17q0-5.97 2-11.47 2-5.5 7-10.5l71-68v-332h-20q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h354q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-20Z',
+  phone: 'M796-106q-119 0-242-57T326-325 163-553q-57-124-57-243 0-24 17-41 17-18 41-18h140q24 0 39 14 16 14 21 38l27 117q4 20-1 37-4 16-16 27l-103 98q24 40 51 74 27 35 60 66 35 37 71 65t77 49l97-100q14-14 32-20 17-5 37 0l107 24q24 7 38 23 14 17 14 40v139q0 24-18 41-17 17-41 17',
+  messages: 'm226-226-92 92q-19 19-44 9-24-10-24-36v-654q0-33 23-56 24-24 56-24h670q33 0 56 24 24 23 24 56v510q0 32-24 56-23 23-56 23zm44-173h253q13 0 21-9 9-8 9-21t-9-22-21-8H270q-13 0-21 9-9 8-9 21t9 22 21 8m0-130h420q13 0 21-9 9-8 9-21t-9-21q-8-9-21-9H270q-13 0-21 9-9 8-9 21t9 21q8 9 21 9m0-130h420q13 0 21-9 9-8 9-21t-9-21q-8-9-21-9H270q-13 0-21 9-9 8-9 21t9 21q8 9 21 9',
+  mail: 'M145-146q-32 0-56-23-23-24-23-56v-510q0-33 23-56 24-24 56-24h670q33 0 56 24 24 23 24 56v510q0 32-24 56-23 23-56 23zm346-308 11-5 301-199q5-3 8-9 4-6 4-14 0-16-14-25-15-10-30 0L480-517 190-706q-15-9-30-1t-15 25q0 7 4 14 4 6 9 10l300 199 11 5q5 2 11 2t11-2',
+  browser: 'M318-98q-76-33-132-89T98-319 66-482t32-162 88-131 132-88 162-32 162 32 132 88 88 131q33 75 33 162t-33 163-88 132-132 89-162 32-162-32m161-45q34-35 57-81t39-110H386q14 60 37 108 23 47 56 83m-83-12q-25-36-43-80-17-44-29-99H177q36 71 86 111 49 39 133 68m168-1q71-22 128-68 56-45 91-110H637q-13 54-30 98t-43 80M157-392h156q-3-27-3-48t-1-42l1-44 4-43H157q-7 24-9 43-3 18-3 44 0 25 3 46t9 44m218 0h211l4-50 1-40-1-38-4-49H375l-5 49-1 38 1 40zm271 0h156q7-24 10-44 2-21 2-46 0-26-2-44-3-19-10-43H647l3 53 1 34q0 21-2 41t-3 49m-10-236h147q-33-68-89-113-57-46-131-64 25 36 43 79 17 42 30 98m-250 0h190q-11-52-37-101-26-50-60-86-30 26-52 69-21 44-41 118m-209 0h148q11-53 27-95 17-42 43-81-74 18-129 62-56 45-89 114',
+  camera: 'M480-264q74 0 124-49 49-50 49-124t-49-124q-50-49-124-49t-124 49q-49 50-49 124t49 124 124 49m0-71q-45 0-73-29-29-29-29-73 0-45 29-74 28-29 73-29 44 0 73 29 30 29 30 74 0 44-30 73-29 29-73 29M145-106q-32 0-56-23-23-24-23-56v-503q0-32 23-56 24-24 56-24h135l55-62q11-13 26-19t32-6h175q16 0 31 6t26 19l56 62h134q32 0 56 24t24 56v503q0 32-24 56-24 23-56 23z',
+  photos: 'M185-106q-32 0-56-23-23-24-23-56v-590q0-33 23-56 24-24 56-24h590q33 0 56 24 24 23 24 56v590q0 32-24 56-23 23-56 23zm83-166h425q13 0 18-11 5-10-2-21L594-460q-6-8-16-8t-16 8L446-310l-76-106q-7-8-17-8t-16 8l-84 112q-8 11-3 21 5 11 18 11',
+  music: 'M275-150q-46-47-46-114t46-113q47-46 113-46 26 0 46 6 20 7 35 19v-418q0-17 11-29 12-11 28-11h184q17 0 28 11 12 12 12 29v75q0 17-12 28-11 11-28 11H548v438q0 67-46 113t-114 47-113-47',
+  video: 'm421-327 213-138q9-6 9-17t-9-17L421-637q-10-7-20-1t-10 18v276q0 12 10 18t20-1M145-146q-32 0-56-23-23-24-23-56v-510q0-33 23-56 24-24 56-24h670q33 0 56 24 24 23 24 56v510q0 32-24 56-23 23-56 23z',
+  maps: 'm586-115-237-83-189 76q-10 3-20 2-9-2-17-7t-12-13-5-19v-572q0-18 10-31 10-14 26-21l181-63 13-3 13-1 13 1 13 3 237 83 188-76q10-3 20-2 9 1 17 6t13 14 5 19v579q0 16-11 28-10 11-25 17l-181 63q-6 3-13 4l-13 1-13-1q-7-1-13-4m-8-86v-493l-196-66v493z',
+  home: 'M146-185v-383q0-19 8-35 8-17 23-28l255-192q21-16 48-16t48 16l255 192q15 11 23 28 9 16 9 35v383q0 33-24 56-23 23-56 23H603q-17 0-28-11t-12-28v-219q0-16-11-28t-28-11h-88q-16 0-28 11t-11 28v219q0 16-12 28t-28 11H225q-33 0-56-23t-23-56',
+  light: 'M480-80q-34 0-57.5-23.5T399-161h162q0 34-23.5 57.5T480-80ZM348-223q-13 0-21.5-8.5T318-253q0-13 8.5-21.5T348-283h264q13 0 21.5 8.5T642-253q0 13-8.5 21.5T612-223H348Zm-25-121q-66-43-104.5-107.5T180-597q0-122 89-211t211-89q122 0 211 89t89 211q0 81-38 145.5T637-344H323Z',
+  refresh: 'M478-146q-138 0-236-98-98-97-98-236t98-237 236-98q89 0 156 36t116 99v-101q0-14 9-24t24-10 24 10 9 24v202q0 17-11 28-12 11-29 11H574q-14 0-24-9t-9-24 10-24 23-9h133q-39-58-96-93-56-36-133-36-106 0-181 74-74 74-74 181t74 181 181 74q71 0 132-36 62-36 95-98 8-14 23-20 15-7 30 0 16 6 21 20 6 15-1 29-41 85-122 134t-178 50',
+  app: 'M179-179q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-433q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-687q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Z',
+  place: 'M456-92q-13-4-22-13-45-39-96-89-50-50-93-108t-71-122-28-130q0-155 101-248t233-93 233 93 102 248q0 66-29 130-28 64-71 122t-93 108-96 89q-9 9-22 13-12 4-24 4t-24-4m77-415q22-22 22-53t-22-53-53-22-53 22q-21 22-21 53t21 53 53 21 53-21',
 };
-const SKY = {
-  clear: ['clear_day', 'bedtime'], 'mostly-clear': ['partly_cloudy_day', 'partly_cloudy_night'],
-  'partly-cloudy': ['partly_cloudy_day', 'partly_cloudy_night'], overcast: ['cloud'], fog: ['foggy'], drizzle: ['rainy_light'],
-  rain: ['rainy'], 'heavy-rain': ['rainy_heavy'], 'freezing-rain': ['weather_mix'], showers: ['rainy'], snow: ['weather_snowy'],
-  'heavy-snow': ['snowing_heavy'], 'snow-showers': ['weather_snowy'], thunderstorm: ['thunderstorm'],
+/** What an app is for, by the names that apps of its kind have. The first kind that fits counts. */
+const APPS = {
+  phone: /dialer|contacts|\.phone$/i,
+  mail: /\.gm$|mail|outlook|\.k9$|thunderbird|tutanota/i,
+  messages: /messag|messeng|\.mms|sms|whatsapp|telegram|threema|\.orca$|discord|slack|element|viber|dynamite/i,
+  camera: /camera/i,
+  browser: /browser|chrome|firefox|fenix|emmx|duckduckgo|opera\./i,
+  music: /music|spotify|deezer|tidal|soundcloud|\.mp3|audible|audio|podcast|pocketcasts|antennapod|radio/i,
+  video: /youtube|netflix|video|\.avod|disney|twitch|plex|jellyfin|newpipe/i,
+  photos: /photos|gallery|immich/i,
+  maps: /maps|waze|osmand|komoot|citymapper/i,
+  notes: /\.keep$|note|todo|tasks?$|obsidian|notion|joplin|anydo|bring$/i,
+  calendar: /calendar|kalender|etar$|bizcal/i,
+  clock: /clock|alarm/i,
+  weather: /weather|wetter|\.dwd\./i,
+  home: /homeassistant|chromecast\.app$|smarthome|smartthings|oneconnect|\.hue|tado/i,
 };
-const weather = $('weather');
-if (weather) {
-  const current = widget.weather?.current;
-  const [byDay, byNight = byDay] = SKY[current?.condition] || ['cloud'];
-  $('sky').setAttribute('d', SKY_ICONS[current?.isDay ? byDay : byNight]);
-  weather.classList.toggle('none', !current);
-  weather.setAttribute('aria-label', current ? `${T.weather}: ${current.label}` : T.weather);
-  if (!widget.location && weather.dataset.action === 'refresh') {
-    weather.dataset.action = 'url:ginko://settings/location';
-    weather.setAttribute('aria-label', T.setLocation);
+const LINKS = {
+  phone: /^tel:/, messages: /^sms/, mail: /^mailto:/, maps: /^geo:/, calendar: /^content:\/\/com\.android\.calendar/, app: /^ginko:/,
+};
+
+const byId = (id) => document.getElementById(id);
+const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
+const main = document.querySelector('main');
+const now = new Date(widget.now);
+const PAD = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 16;
+
+const symbol = (path, turned = 0) =>
+  `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${path}" transform="rotate(${turned} 480 -480)"/></svg>`;
+const symbolOf = (kind) => symbol(SYMBOLS[kind], kind === 'notes' ? 45 : 0);
+const degrees = (value) => (Math.round(value) || 0).toString().replace('-', '−') + '°';
+const halfDay = widget.hourCycle === 'h12';
+const inHalf = (hour, minutes = '') => `${hour % 12 || 12}${minutes}\xa0${hour < 12 ? 'AM' : 'PM'}`;
+const timeOf = (date) => {
+  const minutes = ':' + String(date.getMinutes()).padStart(2, '0');
+  return halfDay ? inHalf(date.getHours(), minutes) : date.getHours() + minutes;
+};
+const format = (date, options) => new Intl.DateTimeFormat(locale, options).format(date);
+const dayOf = (date) => format(date, { weekday: 'short' }).replace('.', '');
+
+/** Whether the text is no wider than its element, which scrollWidth would round. */
+function fitting(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
+}
+
+/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
+function fit(element, texts, narrowest = 76) {
+  for (const text of texts) {
+    element.textContent = text;
+    for (let width = 100; width >= narrowest; width -= 2) {
+      element.style.fontStretch = width + '%';
+      if (fitting(element)) return true;
+    }
+  }
+  return false;
+}
+
+/** What the tap on a tile is for, as far as that can be told. */
+function kindOf({ dataset: { action = '', intentPackage = '' } }) {
+  const [type, target = intentPackage] = action.split(/:(.*)/s);
+  const among = (kinds) => Object.keys(kinds).find((kind) => kinds[kind].test(target));
+  if (target.startsWith('@')) return target.slice(1);
+  if (type === 'app' || (type === 'intent' && target)) return among(APPS) || 'app';
+  if (type === 'url') return among(LINKS) || 'browser';
+  if (type === 'ha') return target.startsWith('light.') ? 'light' : 'home';
+  return type === 'refresh' ? 'refresh' : '';
+}
+
+/** What a tile shows by itself. One that was given another use in the editor is a mere button, like those put in there. */
+function contentOf(tile) {
+  const kind = kindOf(tile), isApp = tile.dataset.action?.startsWith('app:');
+  const given = kind && kind !== tile.id && (isApp || !tile.classList.contains('card'));
+  return tile.id in CONTENT && !given ? tile.id : '';
+}
+
+/** Puts the tiles into the cells of the launcher. A button takes one, and the tiles with more to show fill the rest. */
+function arrange(tiles, content) {
+  const { columns, rows, gapX, gapY } = widget.grid, cells = columns * rows;
+  const row = [[columns - 2, 1], [2, 1], [1, 1]];
+  const sizes = {
+    weather: rows > 1 ? [[columns, Math.max(2, rows - 2)], [Math.ceil(columns / 2), 2], [2, 2], [2, 1], [1, 1]] : [[1, 1]],
+    calendar: [[2, 2], [3, 1], [2, 1], [1, 1]],
+    clock: row,
+    notes: row,
+    '': [[1, 1]],
+  };
+  const sorted = (order) => [...tiles].sort((one, other) => order.indexOf(content.get(one)) - order.indexOf(content.get(other)));
+  const kept = sorted(['', 'calendar', 'clock', 'weather', 'notes']).slice(0, cells);
+  // Every way to give each tile one of its sizes, the larger ones first, and those of the weather before all others.
+  const ways = sorted(['weather', 'calendar', 'clock', 'notes', '']).filter((tile) => kept.includes(tile))
+    .reduce((all, tile) => all.flatMap((way) => sizes[content.get(tile)].map(([wide, high]) => [...way, { tile, wide, high }])), [[]]);
+  const filled = (way) => way.reduce((sum, { wide, high }) => sum + wide * high, 0);
+  const turn = (tile) => tiles.indexOf(tile) + (columns === 2 && content.get(tile) === 'weather' ? 2.5 : 0);
+  const fits = ways.filter((way) => way.every(({ wide }) => wide > 0) && filled(way) <= cells)
+    .reduce((best, way) => (filled(way) > filled(best) && placed(way.sort((one, other) => turn(one.tile) - turn(other.tile)))) || best, []);
+
+  /** Gives every tile the first free place, and a large one with the weather that at the right edge, if they fit together. */
+  function placed(way) {
+    const spots = [];
+    for (const { tile, wide, high } of way) {
+      const first = content.get(tile) === 'weather' && wide > 1 ? columns - wide : 0;
+      const free = (top, left) => top + high <= rows && left + wide <= columns
+        && spots.every((spot) => top >= spot.top + spot.high || spot.top >= top + high || left >= spot.left + spot.wide || spot.left >= left + wide);
+      let top = 0, left = first;
+      while (top < rows && !free(top, left)) [top, left] = left + wide < columns ? [top, left + 1] : [top + 1, first];
+      if (top === rows) return null;
+      spots.push({ tile, top, left, wide, high });
+    }
+    return spots;
+  }
+
+  main.replaceChildren(...fits.map(({ tile, top, left, wide, high }) => {
+    tile.style.gridArea = `${top + 1} / ${left + 1} / span ${high} / span ${wide}`;
+    return tile;
+  }));
+  main.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
+  main.style.gap = `${Math.max(gapY, 8)}px ${Math.max(gapX, 8)}px`;
+}
+
+/** Fills a tile of one cell: two things one above the other, or side by side where it is low. Returns the text. */
+function small(tile, { width, height }, content, name = '') {
+  tile.innerHTML = `<div class="small ${name}">${content}</div>`;
+  const box = tile.firstElementChild;
+  box.classList.toggle('beside', height < 52);
+  box.style.zoom = clamp(Math.min(width, height) / 64, 1, 1.35);
+  return box.querySelector('b');
+}
+
+/** Fills a tile of two cells or more with a line of small text, if there is room for it, and the first of the texts that fits below it. */
+function wide(tile, over, texts, image = '') {
+  if (tile.clientHeight < 44) over = '';
+  const lines = `<div class="lines">${over && '<div class="over"></div>'}<div class="under"></div></div>`;
+  tile.innerHTML = image ? `<div class="beside-symbol">${image}${lines}</div>` : lines;
+  if (tile.clientHeight < 52) tile.querySelector('.lines').style.paddingTop = 0;
+  if (over) fit(tile.querySelector('.over'), [over]);
+  const under = tile.querySelector('.under');
+  if (fit(under, texts.slice(0, -1), 96) || fit(under, texts.slice(-1), 86)) return;
+  under.classList.add('smaller');
+  fit(under, texts);
+}
+
+const CONTENT = {
+  calendar(tile, size) {
+    tile.setAttribute('aria-label', format(now, { weekday: 'long', day: 'numeric', month: 'long' }));
+    // The calendar app wants a time in its address. Another action chosen in the editor stays as it is.
+    if (tile.dataset.action === 'url:content://com.android.calendar/time/') tile.dataset.action += now.getTime();
+    if (size.width < 110) {
+      small(tile, size, `<span>${dayOf(now)}</span><b>${now.getDate()}</b>`, 'date');
+      return;
+    }
+    const hour = now.getHours();
+    const greeting = T[hour < 5 || hour > 22 ? 'night' : hour < 11 ? 'morning' : hour < 18 ? 'day' : 'evening'];
+    if (size.height < 124) {
+      wide(tile, greeting, [['long', 'long'], ['short', 'long'], ['short', 'short']]
+        .map(([weekday, month]) => format(now, { weekday, day: 'numeric', month })));
+      return;
+    }
+    tile.innerHTML = '<div class="lines tall"><div class="over"></div><div class="number"></div><div class="title"></div><div class="more"></div></div>';
+    const [hello, number, title, more] = tile.firstElementChild.children;
+    fit(hello, [greeting]);
+    number.textContent = now.getDate();
+    fit(title, [format(now, { weekday: 'long' })]);
+    if (size.height < 150) more.remove();
+    else fit(more, [format(now, { month: 'long' })]);
+  },
+
+  weather(tile, size) {
+    const weather = widget.weather, location = widget.location, { width, height } = size;
+    if (!weather?.hourly.length) {
+      const [titles, hint, word, path] = location ? [T.noForecast, T.toLoad, T.load, SYMBOLS.refresh]
+        : [T.chooseLocation, T.toChoose, T.location, SYMBOLS.place];
+      tile.setAttribute('aria-label', `${T.kinds.weather}: ${titles[0]}`);
+      if (tile.dataset.action !== 'refresh') button(tile, size, 'weather');
+      else if (width < 110) fit(small(tile, size, `${symbol(path)}<b class="word"></b>`), [word]);
+      else message(tile, size, titles, hint, word, symbol(path));
+      if (!location && tile.dataset.action === 'refresh') tile.dataset.action = 'url:ginko://settings/location';
+      return;
+    }
+    // What was measured hours ago says less about now than the forecast for this hour.
+    const old = now - new Date(weather.updated) > 3 * 3600000;
+    const { temperature, apparentTemperature, condition, isDay, label } = old ? weather.hourly[0] : weather.current;
+    tile.setAttribute('aria-label', `${T.kinds.weather}: ${degrees(temperature)}, ${label}`);
+    const sight = (size) => sky(condition, isDay, size).replace('<svg', '<svg id="sky" aria-hidden="true"');
+    if (width < 110) {
+      small(tile, size, `${sight(27)}<b class="degrees">${degrees(temperature)}</b>`);
+      return;
+    }
+    const low = height < 124, worded = width >= 250;
+    const head = `<div class="head${low ? ' low' : ''}"><div class="number">${degrees(temperature)}</div>`
+      + `${worded ? '<div class="words"><div class="title"></div><div class="more"></div></div>' : ''}`
+      + `${sight(low ? Math.min(height * 0.6, 46) : width < 148 ? 34 : worded && width < 300 ? 38 : 44)}</div>`;
+    tile.innerHTML = low ? head : `<div class="forecast">${head}<svg id="chart" aria-hidden="true"></svg></div>`;
+    const number = tile.querySelector('.number'), drawing = byId('sky');
+    const tight = width < 148 || (worded && width < 300 && number.textContent.length > 3);
+    const fontSize = low ? clamp(height * 0.5625, 36, 52) : tight ? 45 : 52;
+    const beside = width - 2 * PAD - drawing.getBoundingClientRect().width - 4;
+    number.style.fontSize = fontSize + 'px';
+    if (!worded && number.offsetWidth > beside) number.style.fontSize = fontSize * beside / number.offsetWidth + 'px';
+    if (worded) {
+      const [title, more] = tile.querySelector('.words').children;
+      const feels = apparentTemperature === undefined || height < 46 ? '' : T.feelsLike(degrees(apparentTemperature));
+      const oneLineEach = () => {
+        title.classList.remove('two-lines');
+        return fit(title, [label]) && fit(more, [feels]);
+      };
+      const onTwoLines = () => {
+        more.textContent = '';
+        title.classList.add('two-lines');
+        return fit(title, [label]);
+      };
+      if (!oneLineEach() && !onTwoLines()) {
+        drawing.remove();
+        if (!oneLineEach()) onTwoLines();
+      }
+    }
+    if (low) return;
+    drawChart(weather.hourly, worded);
+  },
+
+  clock(tile, size) {
+    const alarm = widget.nextAlarm && new Date(widget.nextAlarm);
+    const time = alarm && (alarm - now > 86400000 ? `${dayOf(alarm)} ${timeOf(alarm)}` : timeOf(alarm));
+    tile.setAttribute('aria-label', alarm ? `${T.kinds.clock}: ${time}` : T.noAlarm);
+    if (size.width >= 136) {
+      wide(tile, time ? T.kinds.clock : '', time ? [time] : [T.noAlarm, T.kinds.clock], symbolOf('clock'));
+    } else if (time) {
+      const text = small(tile, size, `${symbolOf('clock')}<b></b>`);
+      if (fit(text, [time], 88)) return;
+      text.classList.add('smaller');
+      fit(text, [time, time.split('\xa0')[0]]);
+    } else {
+      button(tile, size, 'clock');
+    }
+  },
+
+  notes(tile, size) {
+    const open = openNotes();
+    tile.setAttribute('aria-label', [T.kinds.notes, open && T.open(open)].filter(Boolean).join(', '));
+    if (size.width >= 136) wide(tile, open ? T.kinds.notes : '', [open ? T.open(open) : T.kinds.notes], symbolOf('notes'));
+    else if (open) small(tile, size, `${symbolOf('notes')}<b>${open < 100 ? open : '99+'}</b>`);
+    else button(tile, size, 'notes');
+  },
+};
+
+function openNotes() {
+  if (!widget.homeAssistant) return 0;
+  try {
+    return JSON.parse(byId('ha').content.textContent).notes || 0;
+  } catch (error) {
+    console.warn('Home Assistant data unreadable: ' + error.message);
+    return 0;
   }
 }
+
+const shown = new Set();
+/** The symbol for what a tap does. An app of a kind that is not known or already there is shown with its own icon. */
+function imageOf(tile, kind) {
+  const isApp = tile.dataset.action?.startsWith('app:');
+  const known = SYMBOLS[kind] && kind !== 'app' && !(isApp && shown.has(kind));
+  shown.add(kind);
+  if (known || !isApp) return symbolOf(SYMBOLS[kind] ? kind : 'app');
+  return `<img src="/app-icon/${tile.dataset.action.slice(4)}?tint=${hexOf(getComputedStyle(tile).color)}" alt="">`;
+}
+
+/** A computed color, which is written as rgb(0, 0, 0) or color(srgb 0 0 0), as six digits. */
+const hexOf = (color) => color.match(/[\d.]+/g).slice(0, 3)
+  .map((part) => Math.round(part * (color.startsWith('color') ? 255 : 1)).toString(16).padStart(2, '0')).join('');
+
+/** A tile with nothing but a symbol. */
+function button(tile, size, kind) {
+  tile.classList.remove('card');
+  small(tile, size, imageOf(tile, kind), 'alone');
+  tile.querySelector('img')?.addEventListener('error', () => small(tile, size, symbolOf('app'), 'alone'));
+}
+
+/** What the editor put in: a button, a value with its name, or a text. Anything else stays as it is. */
+function inserted(tile, size) {
+  const kind = kindOf(tile), [name, value] = tile.textContent.trim().split(/: (?=[^:]*$)/);
+  const switched = ['on', 'off'].includes(value);
+  if (!kind) tile.classList.add('card');
+  if (tile.querySelector(':not(img[src^="/app-icon/"])')) return;
+  if (kind && !name) {
+    button(tile, size, kind);
+  } else if (kind && (!value || switched)) {
+    const label = small(tile, size, `${imageOf(tile, kind)}<b class="word"></b>`, value === 'on' ? 'lit' : '');
+    if (!fit(label, [name]) && size.height >= 60) label.classList.add('two-lines');
+  } else if (value) {
+    const text = small(tile, size, '<span></span><b></b>', 'value');
+    text.previousElementSibling.textContent = name;
+    fit(text, [value]);
+  } else {
+    tile.innerHTML = '<div class="text"></div>';
+    if (!fit(tile.firstElementChild, [name], 90)) tile.firstElementChild.classList.add('long');
+  }
+}
+
+/** In place of the weather: what is missing, and that a tap helps. */
+function message(tile, { height }, titles, hint, word, image) {
+  const low = height < 124;
+  tile.innerHTML = `<div class="message${low ? ' low' : ''}"><div class="topic">${T.kinds.weather}</div><div class="heading"></div>`
+    + `${low ? '' : `<div class="more">${hint}</div><div class="button">${image}</div>`}</div>`;
+  fit(tile.querySelector('.heading'), [...titles, word]);
+  if (low) return;
+  const [more, sign] = ['.more', '.button'].map((name) => tile.querySelector(name));
+  const { bottom } = more.getBoundingClientRect();
+  if (bottom > tile.getBoundingClientRect().bottom - 12) more.remove();
+  else if (bottom > sign.getBoundingClientRect().top) sign.remove();
+}
+
+// Hours and days of a forecast are those at its location.
+const hourOf = ({ time }) => Number(time.slice(11, 13));
+const short = (hour) => (halfDay ? inHalf(hourOf(hour)) : String(hourOf(hour)));
+const KINDS = {
+  'clear': 'clear', 'mostly-clear': 'partly', 'partly-cloudy': 'partly', 'overcast': 'overcast', 'fog': 'fog',
+  'drizzle': 'rain', 'rain': 'rain', 'heavy-rain': 'rain', 'showers': 'rain', 'freezing-rain': 'sleet',
+  'snow': 'snow', 'heavy-snow': 'snow', 'snow-showers': 'snow', 'thunderstorm': 'thunderstorm',
+};
+/** The symbol of a condition as large as in a font of [size] px, without the space around it. [x] is its center. */
+function sky(condition, isDay, size, { x = 0, top = 0 } = {}) {
+  const kind = KINDS[condition] || 'overcast';
+  const id = kind === 'clear' || kind === 'partly' ? `${kind}-${isDay ? 'day' : 'night'}` : kind;
+  const box = byId(id).viewBox.baseVal, width = box.width * size / 960, height = box.height * size / 960;
+  return `<svg x="${x - width / 2}" y="${top}" width="${width}" height="${height}"><use href="#${id}"/></svg>`;
+}
+const write = (x, y, content, name = '', anchor = 'middle') =>
+  `<text class="${name}" x="${x}" y="${y}" text-anchor="${anchor}">${content}</text>`;
+
+function lengthOf(svg, content, name) {
+  svg.innerHTML = write(0, 0, content, name);
+  return svg.firstElementChild.getComputedTextLength();
+}
+
+/** The next hours: the temperature from now on, a stroke for every hour in which rain or snow is likely, and the time. */
+function drawChart(hourly, worded) {
+  const chart = byId('chart');
+  const { width, height } = chart.getBoundingClientRect();
+  const left = PAD + 3.5, right = width - PAD - 2;
+  // The first and the last time end at the margins, so the ones next to them need more room.
+  const widest = Math.max(...hourly.map((hour) => lengthOf(chart, short(hour)))) * 1.5 + 4;
+  const spans = [[21, 3], [18, 6], [12, 6], [12, 12]].slice(worded ? 0 : 1);
+  const [count, every] = spans.find(([hours, every]) => (right - left) * every / hours >= widest) || spans.at(-1);
+  const baseline = height - PAD, floor = baseline - 13;
+  if (floor < 38 || hourly.length <= count) {
+    chart.remove();
+    return;
+  }
+  const hours = hourly.slice(0, count + 1), temperatures = hours.map((hour) => hour.temperature);
+  const rain = clamp((floor - 14) * 0.35, 9, 30), top = clamp(floor * 0.35, 20.5, 26), bottom = floor - rain;
+  const high = Math.max(...temperatures), low = Math.min(...temperatures);
+  // The same difference looks the same in every size: a few degrees are no mountains.
+  const scale = (bottom - top) / Math.max(high - low, 5, (bottom - top) / 5.4);
+  const step = (right - left) / count;
+  const points = temperatures.map((value, index) => ({
+    x: left + index * step, y: (top + bottom) / 2 - (value - (high + low) / 2) * scale,
+  }));
+
+  const thickness = Math.min(3.5, step * 0.34);
+  const strokeOf = (index) => {
+    const chance = index >= 0 && index < count ? hours[index].precipitationProbability : 0;
+    return chance < 50 ? 0 : Math.max(thickness, (chance - 30) / 70 * rain);
+  };
+  const strokes = hours.map((_, index) => {
+    const length = strokeOf(index);
+    return length && `<rect class="wet" x="${left + (index + 0.5) * step - thickness / 2}" y="${floor - length}" width="${thickness}" height="${length}" rx="${thickness / 2}"/>`;
+  });
+
+  const marks = [];
+  const mark = (index, offset) => {
+    const text = degrees(temperatures[index]), half = lengthOf(chart, text, 'mark') / 2;
+    marks.push(write(clamp(points[index].x + 1.5, PAD + half, width - PAD - half), points[index].y + offset, text, 'mark'));
+  };
+  const highest = temperatures.indexOf(high), lowest = temperatures.indexOf(low);
+  if (degrees(high) !== degrees(low)) {
+    mark(highest, -8);
+    const { x, y } = points[lowest];
+    const below = y + 16 <= floor && [-2, -1, 0, 1].every((side) => strokeOf(lowest + side) < floor - y - 18);
+    if (below) mark(lowest, 16);
+    else if (lowest > 0 && Math.abs(points[highest].x - x) > 30) mark(lowest, -8);
+  }
+  const times = [];
+  for (let index = 0; index <= count; index += every) {
+    const [x, anchor] = index === 0 ? [PAD, 'start'] : index === count ? [width - PAD, 'end'] : [points[index].x, 'middle'];
+    times.push(write(x, baseline, short(hours[index]), '', anchor));
+  }
+  chart.innerHTML = `${strokes.filter(Boolean).join('')}<path class="line" d="${smooth(points)}"/>`
+    + `<circle class="dot" cx="${points[0].x}" cy="${points[0].y}" r="4"/>${marks.join('')}${times.join('')}`;
+}
+
+/** A curve through the points that never goes beyond the highest and the lowest of them. */
+function smooth(points) {
+  const slopes = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
+  const tangents = points.map((_, index) => {
+    const before = slopes[index - 1] ?? slopes[index], after = slopes[index] ?? before;
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  });
+  slopes.forEach((slope, index) => {
+    const steepness = slope && Math.hypot(tangents[index], tangents[index + 1]) / Math.abs(slope);
+    if (slope && steepness <= 3) return;
+    for (const end of [index, index + 1]) tangents[end] *= slope && 3 / steepness;
+  });
+  return points.slice(1).reduce((path, { x, y }, index) => {
+    const from = points[index], third = (x - from.x) / 3;
+    return path + `C${from.x + third} ${from.y + tangents[index] * third} ${x - third} ${y - tangents[index + 1] * third} ${x} ${y}`;
+  }, `M${points[0].x} ${points[0].y}`);
+}
+
+addEventListener('DOMContentLoaded', () => document.fonts.load('400 52px "Google Sans Flex"').then(() => {
+  // In a widget of one cell the editor puts new elements into the tile, as that fills the widget.
+  main.append(...main.querySelectorAll('.tile > div'));
+  const tiles = [...main.children], content = new Map(tiles.map((tile) => [tile, contentOf(tile)]));
+  arrange(tiles, content);
+  for (const tile of main.children) {
+    const { width, height } = tile.getBoundingClientRect(), size = { width, height }, shows = content.get(tile);
+    if (shows) {
+      CONTENT[shows](tile, size);
+      shown.add(shows);
+    } else if (tile.id in CONTENT) {
+      button(tile, size, kindOf(tile));
+      tile.setAttribute('aria-label', T.kinds[kindOf(tile)] || T.kinds.app);
+    } else {
+      inserted(tile, size);
+    }
+  }
+}));
 </script>
 </body>
 </html>

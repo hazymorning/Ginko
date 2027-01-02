@@ -182,7 +182,9 @@ class SampleData(private val context: Context) {
         put("battery", battery)
     }
 
+    /** With the fields that the data part of the Smart Home template has. */
     private fun smartHomeJson(now: ZonedDateTime): JsonObject = buildJsonObject {
+        val changed = now.minusDays(1).toEpochSecond()
         put("time", isoTime(now))
         putJsonArray("rooms") {
             ROOMS.forEach { room ->
@@ -197,23 +199,22 @@ class SampleData(private val context: Context) {
             ROOMS.forEach { room ->
                 addJsonObject {
                     put("id", "light.${room.id}")
+                    put("name", context.getString(room.name))
                     put("state", if (room.on) "on" else "off")
                     put("area", room.id)
+                    put("changed", changed)
                     put("group", false)
                 }
             }
         }
         putJsonArray("temperatures") { ROOMS.forEach { add(reading(it.temperature, it.id, "°C")) } }
         putJsonArray("humidities") { ROOMS.forEach { add(reading(it.humidity, it.id, "%")) } }
-        putJsonArray("power") {}
         putJsonArray("climates") {}
-        put("outdoor", temperatureAt(now.toLocalDateTime()))
-        put("outdoorHumidity", OUTDOOR_HUMIDITY)
         putJsonArray("contacts") {
             ROOMS.forEach { room ->
                 addJsonObject {
                     put("name", context.getString(room.name))
-                    put("open", false)
+                    put("open", room.windowOpen)
                     put("area", context.getString(room.name))
                     put("kind", "window")
                 }
@@ -226,9 +227,12 @@ class SampleData(private val context: Context) {
                 put("state", "playing")
                 put("title", context.getString(R.string.sample_music))
                 put("area", context.getString(R.string.sample_room_living))
+                put("artist", null as String?)
+                put("picture", null as String?)
+                put("next", true)
+                put("changed", changed)
             }
         }
-        putJsonArray("people") { add("home") }
         put("restore", false)
         putJsonArray("alerts") { add(JsonNull) }
     }
@@ -244,7 +248,8 @@ class SampleData(private val context: Context) {
         @param:StringRes val name: Int,
         val temperature: String,
         val humidity: String,
-        val on: Boolean,
+        val on: Boolean = false,
+        val windowOpen: Boolean = false,
     )
 
     private class Day(val code: Int, val min: Double, val max: Double, val rain: Int)
@@ -273,10 +278,11 @@ class SampleData(private val context: Context) {
         const val RAINY = 50
         val RAIN_CHANCE = listOf(0, 0, 5, 20, 55, 70, 60, 25, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 5, 0, 0)
 
+        // The first two days agree with the temperatures of the next hours.
         val DAYS =
             listOf(
-                Day(WmoCode.SHOWERS, 7.0, 15.0, 70),
-                Day(WmoCode.OVERCAST, 8.0, 13.0, 20),
+                Day(WmoCode.SHOWERS, 5.0, 15.0, 70),
+                Day(WmoCode.OVERCAST, 5.0, 15.0, 20),
                 Day(WmoCode.PARTLY_CLOUDY, 6.0, 12.0, 10),
                 Day(WmoCode.CLEAR, 4.0, 14.0, 0),
                 Day(WmoCode.MAINLY_CLEAR, 6.0, 16.0, 0),
@@ -287,12 +293,12 @@ class SampleData(private val context: Context) {
         val ROOMS =
             listOf(
                 Room("living_room", R.string.sample_room_living, "21.5", "48", on = true),
-                Room("kitchen", R.string.sample_room_kitchen, "20.5", "55", on = false),
-                Room("bedroom", R.string.sample_room_bedroom, "18.5", "51", on = false),
-                Room("office", R.string.sample_room_office, "21", "46", on = true),
+                Room("kitchen", R.string.sample_room_kitchen, "20.5", "55", on = true, windowOpen = true),
+                Room("bedroom", R.string.sample_room_bedroom, "18.5", "51"),
+                Room("office", R.string.sample_room_office, "21", "46"),
+                Room("bathroom", R.string.sample_room_bathroom, "22.5", "58"),
+                Room("hallway", R.string.sample_room_hallway, "19.5", "50", on = true),
             )
-
-        const val OUTDOOR_HUMIDITY = 72
 
         const val BIRTHDAY_COLOR = "#e67c73"
         const val EVENT_COLOR = "#039be5"

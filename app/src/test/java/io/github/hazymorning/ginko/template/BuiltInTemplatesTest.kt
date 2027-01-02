@@ -29,6 +29,20 @@ class BuiltInTemplatesTest {
     }
 
     @Test
+    fun `every template gets the data it shows`() {
+        val data = sources.mapValues { (_, source) -> TemplateFeatures.of(source).data }
+        assertThat(data).containsExactlyEntriesIn(
+            mapOf(
+                "weather.html" to setOf(DataKind.LOCATION),
+                "next.html" to setOf(DataKind.CALENDAR),
+                "tiles.html" to setOf(DataKind.LOCATION),
+                "home.html" to emptySet(),
+                "skeleton.html" to emptySet(),
+            ),
+        )
+    }
+
+    @Test
     fun `copies that kept no origin are recognized`() {
         for (builtIn in BuiltInTemplate.entries) {
             val source = sources.getValue(builtIn.assetPath.removePrefix("templates/"))
@@ -59,7 +73,7 @@ class BuiltInTemplatesTest {
         val features = TemplateFeatures.of(home)
         assertThat(features.homeAssistantOptional).isTrue()
         assertThat(features.needsPeriodicUpdates).isTrue()
-        assertThat(features.data).isEmpty()
+        assertThat(features.homeAssistantImages).isTrue()
         assertThat(TemplateFeatures.entities(home)).isEmpty()
     }
 }

@@ -3,6 +3,7 @@ package io.github.hazymorning.ginko.sources
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import io.github.hazymorning.ginko.template.TemplateFeatures
 import io.github.hazymorning.ginko.template.WidgetValue
 import java.io.File
@@ -29,12 +30,29 @@ class SampleDataTest {
     @Test
     fun `the Smart Home card reads its sample as it reads Home Assistant's data`() {
         val document = runBlocking { samples.smartHome(home, now) }!!
-        val data = document.html.substringAfter("<template id=\"ha\">").substringBefore("</template>")
-        val json = Json.parseToJsonElement(data).jsonObject
+        val json = Json.parseToJsonElement(document.html.dataPart()).jsonObject
         assertThat(document.homeAssistant).isTrue()
         assertThat(json.getValue("time").jsonPrimitive.content).isEqualTo("2026-12-01T13:05:00+01:00")
         assertThat(json.getValue("rooms").jsonArray).isNotEmpty()
         assertThat(json.getValue("lights").jsonArray).isNotEmpty()
+    }
+
+    @Test
+    fun `the Smart Home sample has the fields of Home Assistant's data`() {
+        val sample = runBlocking { samples.smartHome(home, now) }!!.html.dataPart()
+        val source = home.dataPart()
+        val fields = Regex("""^[{ ]"(\w+)": """, RegexOption.MULTILINE).findAll(source).map { it.groupValues[1] }
+        val json = Json.parseToJsonElement(sample).jsonObject
+        assertThat(json.keys).containsExactlyElementsIn(fields.toList())
+
+        val macros =
+            mapOf("lights" to "lamp", "temperatures" to "reading", "contacts" to "contact", "media" to "player")
+        for ((field, macro) in macros) {
+            val body = source.substringAfter("{%- macro $macro(").substringBefore("{%- endmacro")
+            val keys = Regex("""'(\w+)': """).findAll(body).map { it.groupValues[1] }.toList()
+            assertWithMessage(field).that(json.getValue(field).jsonArray.first().jsonObject.keys)
+                .containsExactlyElementsIn(keys)
+        }
     }
 
     @Test
@@ -89,4 +107,6 @@ class SampleDataTest {
         val late = samples.fillIn(weather, WidgetData(), now.withSecond(50))
         assertThat(late.data.version).isEqualTo(early.data.version)
     }
+
+    private fun String.dataPart() = substringAfter("<template id=\"ha\">").substringBefore("</template>")
 }

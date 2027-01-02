@@ -14,6 +14,7 @@ class PageDocumentTest {
         DeviceData(
             now = "2026-11-26T12:00:00Z",
             locale = "en-US",
+            hourCycle = "h12",
             battery = Battery(level = 50),
             nextAlarm = null,
         )
@@ -84,6 +85,11 @@ class PageDocumentTest {
         assertThat(PageDocument.compose(request, device.copy(grid = grid), emptyMap(), 1)).contains(
             """"grid":{"columns":2,"rows":2,"cellWidth":66.0,"cellHeight":64.0,"gapX":29.0,"gapY":31.0}""",
         )
+    }
+
+    @Test
+    fun `a script knows whether the device shows 12 or 24 hours`() {
+        assertThat(compose("<p>x</p>")).contains(""""locale":"en-US","hourCycle":"h12",""")
     }
 
     @Test

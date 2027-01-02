@@ -30,6 +30,7 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
         DeviceData(
             now = NOW.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             locale = locale.toLanguageTag(),
+            hourCycle = if (locale.country == "US") "h12" else "h23",
             battery = Battery(level = 80),
             nextAlarm = ALARM.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             grid = grid,
@@ -72,7 +73,7 @@ class BuiltInRenderer(private val context: Context, locale: Locale, private val 
 
     companion object {
         val ASSETS = BuiltInTemplate.entries.map { it.assetPath } + "templates/skeleton.html"
-        val CELLS = listOf(1 to 1, 2 to 1, 2 to 2, 3 to 2, 4 to 1, 4 to 2, 4 to 4)
+        val CELLS = listOf(1 to 1, 1 to 2, 2 to 1, 2 to 2, 2 to 4, 3 to 2, 4 to 1, 4 to 2, 4 to 4)
 
         private val NOW: ZonedDateTime = ZonedDateTime.of(2026, 12, 21, 9, 41, 0, 0, ZoneId.systemDefault())
         private val ALARM: ZonedDateTime = NOW.plusDays(1).withHour(6).withMinute(30)
