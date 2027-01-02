@@ -108,17 +108,19 @@ class ValuesScreenTest {
     fun `values can be deleted, and the deletion taken back`() {
         openWith("b" to "2", "a" to "1")
         compose.onNodeWithContentDescription(text(R.string.received_delete, "a")).performClick()
-        waitForText(count(R.plurals.received_deleted, 1))
+        waitUntilGone("1")
         assertThat(stored()).containsExactly("b", "2")
         // There is nothing to choose from any more.
         compose.onNodeWithText(text(R.string.received_delete_all)).assertDoesNotExist()
+        waitForText(count(R.plurals.received_deleted, 1))
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
         waitForText("1")
         assertThat(stored()).containsExactly("a", "1", "b", "2")
 
         scrollTo(text(R.string.received_delete_all)).performClick()
-        waitForText(count(R.plurals.received_deleted, 2))
+        waitForText(text(R.string.received_none))
         assertThat(stored()).isEmpty()
+        waitForText(count(R.plurals.received_deleted, 2))
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
         waitForText("2")
         assertThat(stored()).containsExactly("a", "1", "b", "2")

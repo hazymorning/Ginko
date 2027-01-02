@@ -112,8 +112,8 @@ class StyleVariablesTest {
         val files = File("src/main/assets/templates").listFiles { file -> file.extension == "html" }!!
         for (file in files.filter { it.name != SKELETON }) {
             val variables = StyleVariables.of(file.readText())
-            assertThat(variables.names).contains("--edge")
-            assertThat(variables.isShared("--edge")).isFalse()
+            assertThat(variables.names).contains("--panel")
+            assertThat(variables.isShared("--panel")).isFalse()
         }
     }
 

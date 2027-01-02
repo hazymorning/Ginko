@@ -6,171 +6,181 @@
 <meta name="widget-refresh" content="1800">
 <style>
 :root {
-  --panel: color-mix(in srgb, var(--sys-surface-container-low) 91%, transparent);
-  --edge: color-mix(in srgb, var(--sys-surface-container-lowest) 65%, transparent);
+  --panel: var(--sys-surface-container-low);
   --ink: var(--sys-on-surface);
   --ink-soft: var(--sys-on-surface-variant);
-  --accent: color-mix(in srgb, var(--sys-primary) 55%, var(--sys-on-surface-variant));
-  --tile: color-mix(in srgb, var(--sys-secondary) 58%, var(--sys-on-surface));
-  --on-tile: var(--sys-surface-container);
+  --accent: var(--sys-primary);
+  --on-accent: var(--sys-on-primary);
   --radius: var(--sys-widget-radius, 28px);
   --pad: 16px;
-  --title: 16px;
-  --body: 14px;
+  --title: 15px;
+  --body: 13px;
   --label: 12px;
-  --label-small: 11px;
-}
-body {
-  --panel-low: color-mix(in srgb, var(--panel) 93%, rgb(0 0 0 / 0.33));
-  --tile-low: color-mix(in srgb, var(--tile) 65.5%, var(--sys-on-surface));
-  --accent-ink: color-mix(in srgb, var(--accent) 86%, var(--ink));
-  --sun: var(--accent);
-  --moon: var(--accent);
-  --cloud: var(--sys-outline);
-  --cloud-low: var(--sys-on-surface-variant);
-  --cloud-behind: var(--sys-outline-variant);
-  --mist: var(--sys-outline);
-  --rain: color-mix(in srgb, #4a7c9f 82%, var(--sys-on-surface-variant));
-  --snow: var(--rain);
-  --lamp: #ffd79a;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --panel: color-mix(in srgb, var(--sys-surface-container) 92%, transparent);
-    --edge: color-mix(in srgb, var(--sys-on-surface) 16%, transparent);
-    --accent: color-mix(in srgb, var(--sys-primary) 45%, var(--sys-on-surface-variant));
-    --tile: color-mix(in srgb, var(--sys-secondary-container) 62%, var(--sys-surface-container-lowest));
-    --on-tile: var(--sys-on-secondary-container);
-  }
-  body {
-    --panel-low: color-mix(in srgb, var(--panel) 88%, rgb(0 0 0 / 0.7));
-    --tile-low: color-mix(in srgb, var(--tile) 67.7%, var(--sys-surface-container-lowest));
-    --sun: color-mix(in srgb, #f0ae57 84%, var(--sys-on-surface));
-    --moon: color-mix(in srgb, #f0ae57 34%, var(--sys-on-surface));
-    --cloud: var(--sys-on-surface);
-    --cloud-behind: var(--sys-outline);
-    --rain: #a9cbe2;
-    --snow: var(--sys-on-surface);
-  }
+  :root { --panel: var(--sys-surface-container); }
 }
 html, body { margin: 0; height: 100%; }
 body {
+  --accent-soft: color-mix(in srgb, var(--accent) 38%, var(--panel));
+  --accent-faint: color-mix(in srgb, var(--accent) 18%, var(--panel));
   font-family: "Google Sans Flex", system-ui, sans-serif;
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: geometricPrecision;
 }
-main { position: absolute; inset: 0; display: grid; }
-/* Something to press. A card shows something instead. */
-main > * {
-  display: grid; align-items: center; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius);
-  background: linear-gradient(var(--tile), var(--tile-low)); color: var(--on-tile);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 8%, transparent), inset 0 0 0 1px color-mix(in srgb, currentColor 4%, transparent);
-}
-main > * > * { min-width: 0; }
-.card {
-  background: linear-gradient(var(--panel), var(--panel-low)); color: var(--ink);
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--edge) 43%, transparent);
+main {
+  position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--pad); padding-right: calc(var(--pad) + var(--beside, 0px)); padding-bottom: calc(var(--pad) + var(--below, 0px));
+  border-radius: var(--radius); background: var(--panel);
 }
 svg { display: block; flex: none; }
-svg, symbol { overflow: visible; }
-.icon { width: 24px; height: 24px; fill: currentColor; }
+.icon { width: 22px; height: 22px; fill: currentColor; }
 
-/* One cell: two things one above the other, or side by side where it is low. */
-.small { display: grid; grid-template-rows: 25px 20px; justify-items: center; padding: 1px 8px 0; }
-.small b {
-  justify-self: stretch; overflow: hidden; text-overflow: ellipsis;
-  font-size: 15px; font-weight: 550; line-height: 20px; text-align: center; white-space: nowrap;
-}
-.small .degrees { text-indent: 0.25em; }
-.small .smaller { font-size: 13px; }
-.small .word { font-size: var(--label); font-weight: 600; }
-.small .icon { width: 22px; height: 22px; margin-top: 2px; }
-.small.date { grid-template-rows: 15px 25px; padding-block: 0 3px; }
-.date span { font-size: var(--label); font-weight: 600; line-height: 15px; color: var(--ink-soft); }
-.date b { font-size: 28px; font-weight: 400; line-height: 25px; font-stretch: 92%; letter-spacing: -0.01em; }
-.small.beside {
-  grid: auto / auto minmax(0, max-content); place-content: center; align-items: center; column-gap: 7px; padding-block: 0;
-}
-.beside .icon { margin-top: 0; }
-.date.beside { align-items: baseline; }
-.small.alone { display: grid; grid: auto / auto; place-content: center; padding: 0; }
-.alone .icon { width: 24px; height: 24px; margin: 0; }
-.alone img { display: block; width: 46px; height: 46px; }
-.lit .icon { color: var(--lamp); }
-.small:has(.two-lines) { grid-template-rows: 23px auto; }
-.small .two-lines {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; hyphens: auto; overflow-wrap: anywhere;
-  padding-top: 2px; font-size: var(--label-small); line-height: 12px;
-}
-.small.value { grid-template-rows: auto 20px; align-content: center; padding-top: 0; }
-.value span {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; hyphens: auto; overflow-wrap: anywhere;
-  font-size: var(--label-small); font-weight: 600; line-height: 13px; text-align: center; color: var(--ink-soft);
-}
-
-/* Two cells or more. */
-.lines { padding: 4px var(--pad) 0; white-space: nowrap; }
-.over { font-size: 12.5px; font-weight: 600; line-height: 16px; color: var(--accent-ink); }
-.under { font-size: 20px; font-weight: 550; line-height: 24px; letter-spacing: -0.005em; }
-.under.smaller { font-size: 17px; }
-.over, .under { overflow: hidden; text-overflow: ellipsis; }
-.lines.tall { align-self: stretch; display: flex; flex-direction: column; padding-block: var(--pad); }
-.tall .number { margin-block: 9px auto; }
-.beside-symbol { display: grid; grid-template-columns: auto 1fr; align-items: center; padding-left: 20px; }
-.beside-symbol .lines { min-width: 0; padding-left: 14px; }
-.beside-symbol .over { color: color-mix(in srgb, currentColor 72%, transparent); }
-.beside-symbol .under:only-child { margin-top: -4px; font-size: var(--title); font-weight: 600; letter-spacing: 0; }
-.title { font-size: var(--title); font-weight: 600; line-height: calc(var(--title) + 4px); }
-.more { font-size: var(--body); line-height: calc(var(--body) + 7px); color: var(--ink-soft); }
-.title, .more, .topic, .heading { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.text { padding-inline: 6px; overflow: hidden; font-size: 15px; font-weight: 550; line-height: 20px; text-align: center; white-space: nowrap; }
-.text.long {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; hyphens: auto; overflow-wrap: anywhere;
-  font-size: var(--label); font-weight: 600; line-height: 15px;
-}
-
-/* The weather in two cells or more. */
-.number {
-  flex: none; margin-inline: -0.04em 0.04em; font-size: 52px; line-height: 40px; font-stretch: 92%; letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.forecast { align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
-.head { flex: none; display: flex; justify-content: space-between; gap: 16px; padding: var(--pad) var(--pad) 0; }
-.head.low { align-items: center; padding-block: 1px 0; }
-.head:not(:has(.words)) { gap: 4px; }
-.words { flex: 1 1 0; min-width: 0; }
-.title.two-lines {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-stretch: 90%;
-}
-#chart { flex: 1 1 0; min-height: 0; width: 100%; }
-svg text { font-size: var(--label-small); font-weight: 500; fill: var(--ink-soft); }
-svg .mark { font-weight: 650; fill: var(--ink); }
-svg .line { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-svg .dot { fill: var(--accent); }
-svg .wet { fill: var(--rain); opacity: 0.88; }
-
-/* Without a location or a forecast. */
-.message { position: relative; align-self: stretch; padding: var(--pad); }
-.message.low { align-self: center; padding-block: 0; }
-.topic { font-size: var(--body); font-weight: 600; line-height: 15px; color: var(--accent-ink); }
-.heading { margin-top: 3px; font-size: 20px; font-weight: 550; line-height: 24px; letter-spacing: -0.008em; }
-.low .heading { font-size: 18px; line-height: 21px; }
-.message .more { white-space: normal; }
+/* Text ends at its capitals and its baseline, so every distance below is the one that shows. */
+.label, .heading, .title, .more, .hint, .word { text-box: trim-both cap alphabetic; }
+.label, .title, .more, .word { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+.label { font-size: var(--body); font-weight: 600; color: var(--accent); }
+.title { font-size: var(--title); font-weight: 600; }
+.more { font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
+.word { font-size: var(--label); font-weight: 600; }
+.heading { font-size: 24px; font-weight: 600; line-height: 1.12; letter-spacing: -0.015em; }
+.hint { font-size: var(--body); font-weight: 500; line-height: 18px; color: var(--ink-soft); }
+.words { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .button {
   position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 16px; background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 16px; background: var(--accent-faint); color: var(--accent);
 }
-.button .icon { width: 22px; height: 22px; }
+
+/* In place of the content: what is missing, and a tap that helps. */
+.message { position: absolute; inset: 0 var(--beside, 0px) var(--below, 0px) 0; display: flex; flex-direction: column; gap: 13px; padding: var(--pad); }
+.message .button { background: var(--accent); color: var(--on-accent); }
+.message.low { justify-content: center; gap: 10px; padding-block: 0; }
+.message.low .heading { font-size: 16px; letter-spacing: -0.005em; white-space: nowrap; }
+.message.low .hint { white-space: nowrap; }
+.message.low .button { top: 0; bottom: 0; margin-block: auto; }
+.message.small { align-items: center; justify-content: center; gap: 9px; padding: 0 6px; color: var(--accent); }
+.message.small .word { align-self: stretch; text-align: center; color: var(--ink); }
+
+/* What it is like now: the temperature in large figures, and at the bottom what is coming. */
+svg, symbol { overflow: visible; }
+.degrees { text-box: trim-both cap alphabetic; white-space: nowrap; font-size: 57px; font-weight: 600; letter-spacing: -0.035em; }
+.hero { display: flex; align-items: center; gap: 10px; }
+.label + .hero { margin-top: 13px; }
+.more.old { font-weight: 600; color: var(--accent); }
+
+/* Wide: beside it the next hours, with the temperature as a curve. */
+.now { flex: 1 1 0; display: flex; gap: 22px; min-height: 0; }
+.now > .left { flex: none; width: max-content; min-width: min(129px, 42%); max-width: 42%; display: flex; flex-direction: column; justify-content: space-between; }
+#hours { flex: 1 1 0; min-width: 0; height: 100%; }
+.broad > #hours { min-height: 0; margin-top: 18px; }
+#hours text { font-size: var(--label); font-weight: 500; fill: var(--ink-soft); }
+#hours .value { font-size: 14px; font-weight: 600; fill: var(--ink); }
+#hours .wet { font-size: 11px; font-weight: 600; fill: var(--accent); }
+#hours .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The next hours as a table. */
+.hours { display: flex; justify-content: space-between; }
+.hours div { display: grid; justify-items: center; gap: 9px; }
+.dense .hours div { gap: 7px; }
+.hours span, .hours b, .days span, .days b, .days i, .week span, .week b, .pair > * { text-box: trim-both cap alphabetic; white-space: nowrap; }
+.hours span { font-size: var(--label); font-weight: 500; color: var(--ink-soft); }
+.hours b { font-size: 14px; font-weight: 600; }
+
+/* The next days as rows. */
+.days { flex: none; display: grid; grid-auto-rows: 1fr; align-items: center; font-size: 14px; }
+.days span { font-weight: 600; }
+.days b { font-weight: 600; text-align: right; }
+.days .low { font-weight: 500; color: var(--ink-soft); }
+.days i { margin-left: -4px; font-size: var(--label); font-style: normal; font-weight: 600; color: var(--accent); }
+.days.full { grid-template-columns: max-content 24px 42px max-content minmax(0, 1fr) max-content; column-gap: 12px; }
+.days.short { grid-template-columns: 1fr max-content 34px 32px; }
+.days.chance { grid-template-columns: max-content 24px 1fr max-content 24px; column-gap: 12px; }
+.track { position: relative; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.track u { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+
+/* The next days side by side. */
+.week { flex: none; display: flex; justify-content: space-between; }
+.week div { display: grid; justify-items: center; gap: 9px; }
+.week span { font-size: var(--label); font-weight: 600; color: var(--ink-soft); }
+.week b { font-size: 14px; font-weight: 600; }
+.week u { margin-left: 4px; font-size: 13px; font-weight: 500; color: var(--ink-soft); text-decoration: none; }
+
+/* Two columns wide: one below the other. */
+.square, .broad { justify-content: space-between; }
+.square .hero { justify-content: space-between; }
+/* The symbol is higher than the figures, which end at the margin. */
+.square .hero > svg, .broad > .line > svg { margin-block: -6px; }
+.square .degrees { font-size: 52px; }
+.square.dense .degrees { font-size: 46px; }
+
+/* One row high, and the first line of widgets three columns wide. */
+.line { display: flex; align-items: center; gap: 9px; }
+.line .degrees { font-size: 40px; }
+.line .words { flex: 1 1 0; margin-left: 6px; }
+.pair { display: grid; gap: 10px; justify-items: end; margin-left: auto; font-size: var(--body); font-weight: 500; color: var(--ink-soft); }
+.pair b { font-weight: 600; color: var(--ink); }
+.strip { justify-content: center; }
+.strip .line:not(:has(.words, .pair)) { justify-content: center; }
+
+/* One column wide. */
+.tiny, .column { align-items: center; justify-content: center; gap: clamp(7px, 15vh, 10px); padding-inline: 0 var(--beside, 0px); }
+.tiny .degrees, .column .degrees { padding-left: 0.2em; font-size: 20px; letter-spacing: -0.01em; }
+.column { display: grid; grid-template-columns: minmax(calc(100% - 20px), max-content); align-items: start; align-content: space-between; }
+.top { display: grid; justify-items: center; gap: 10px; }
+.column .hours { flex-direction: column; gap: 13px; }
+.column .hours div { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+
+/* Tiles in the cells of a grid: small ones to tap, large ones to read. What is on has the accent color. */
+:root { --tile: var(--panel); --on: var(--sys-primary); --on-ink: var(--sys-on-primary); --inner: 22px; --gap: 8px; }
+@media (prefers-color-scheme: dark) {
+  :root { --on: var(--sys-primary-container); --on-ink: var(--sys-on-primary-container); }
+}
+main { display: grid; gap: var(--gap); padding: 0; border-radius: 0; background: none; overflow: visible; }
+main > * {
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--pad); overflow: hidden;
+  border-radius: var(--inner); background: var(--tile); color: var(--ink);
+}
+main > :only-child { border-radius: var(--radius); }
+main > .on { background: var(--on); color: var(--on-ink); }
+main > * > .icon { color: var(--accent); }
+main > .on > .icon { color: inherit; }
+
+/* One cell: a symbol, and below it what there is to say. */
+.small { align-items: center; justify-content: center; gap: 10px; padding: 0 6px; }
+.small > .icon { width: 25px; height: 25px; }
+.small > .figure { align-self: stretch; text-align: center; }
+.figure { text-box: trim-both cap alphabetic; white-space: nowrap; overflow-x: clip; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.small > :is(.word, .text) { align-self: stretch; text-align: center; }
+.small > .text { text-box: trim-both cap alphabetic; font-size: var(--label); font-weight: 600; line-height: 14px; }
+.small.date { gap: 9px; }
+.date > .label { align-self: stretch; text-align: center; }
+.date > .figure { font-size: 25px; letter-spacing: -0.02em; }
+.small.sky > .figure { padding-left: 0.2em; }
+.small.low { gap: 8px; }
+.small.low > .icon { width: 22px; height: 22px; }
+.small.low.date > .figure { font-size: 21px; }
+.small.app > img { display: block; width: 46px; height: 46px; }
+.small.app:has(.word, .text) > img { width: 32px; height: 32px; margin-block: -3px; }
+.small.alone > .icon { width: 30px; height: 30px; }
+.own { align-items: center; justify-content: center; padding: 6px; text-align: center; }
+.small > .over { align-self: stretch; text-box: trim-both cap alphabetic; text-align: center; font-size: 11px; font-weight: 500; line-height: 13px; color: var(--ink-soft); }
+
+/* Two cells: a symbol or a large number, and two lines beside it. */
+.pairwise { flex-direction: row; align-items: center; gap: 14px; padding-block: 0; }
+.pairwise > .icon { width: 28px; height: 28px; margin-left: 2px; }
+.pairwise > .degrees { font-size: 40px; }
+.pairwise > .words { flex: 1 1 0; }
+
+/* The day on a tile of its own. */
+.day { justify-content: space-between; }
+.day .hero { margin-top: 13px; }
 </style>
 </head>
 <body>
 <!-- Material Symbols Rounded, Apache License 2.0 -->
 <svg width="0" height="0" style="position: absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="cloud-color" x1="0" y1="-800" x2="0" y2="-160" gradientUnits="userSpaceOnUse">
-      <stop stop-color="var(--cloud)"/>
-      <stop offset="1" stop-color="var(--cloud-low)"/>
-    </linearGradient>
     <path id="cloud" d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Z"/>
     <path id="high-cloud" d="M290-340q-87 0-148.5-61.5T80-550q0-79 56.5-141T277-759q32-56 84.5-88.5T480-880q91 0 152.5 57.5T708-680q79 4 125.5 53.5T880-510q0 70-49.5 120T710-340H290Z"/>
     <path id="moon" d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z"/>
@@ -180,51 +190,51 @@ svg .wet { fill: var(--rain); opacity: 0.88; }
     </mask>
   </defs>
   <symbol id="clear-day" viewBox="40 -920 880 880">
-    <circle cx="480" cy="-480" r="240" fill="var(--sun)"/>
-    <path d="M480-890v90M480-160v90M70-480h90M800-480h90M190-770l65 64M705-255l65 64M190-190l65-64M705-705l65-64" stroke="var(--sun)" stroke-width="60" stroke-linecap="round"/>
+    <circle cx="480" cy="-480" r="240" fill="var(--accent)"/>
+    <path d="M480-890v90M480-160v90M70-480h90M800-480h90M190-770l65 64M705-255l65 64M190-190l65-64M705-705l65-64" stroke="var(--accent)" stroke-width="60" stroke-linecap="round"/>
   </symbol>
-  <symbol id="clear-night" viewBox="80 -870 789 790"><use href="#moon" fill="var(--moon)"/></symbol>
+  <symbol id="clear-night" viewBox="80 -870 789 790"><use href="#moon" fill="var(--accent)"/></symbol>
   <symbol id="partly-day" viewBox="34 -909 876 855">
     <g mask="url(#behind-cloud)">
-      <g transform="translate(330 -330) scale(0.66)" fill="var(--sun)" stroke="var(--sun)" stroke-width="62" stroke-linecap="round">
+      <g transform="translate(330 -330) scale(0.66)" fill="var(--accent)" stroke="var(--accent)" stroke-width="62" stroke-linecap="round">
         <circle cx="480" cy="-480" r="242" stroke="none"/>
         <path d="M247-713l-49-49M480-809v-69M713-713l49-49M809-480h69M713-247l49 49"/>
       </g>
     </g>
-    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="var(--accent-soft)"/>
   </symbol>
   <symbol id="partly-night" viewBox="34 -924 878 870">
-    <g mask="url(#behind-cloud)"><use href="#moon" transform="translate(964 -350) scale(-0.66 0.66)" fill="var(--moon)"/></g>
-    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+    <g mask="url(#behind-cloud)"><use href="#moon" transform="translate(964 -350) scale(-0.66 0.66)" fill="var(--accent)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="var(--accent-soft)"/>
   </symbol>
   <symbol id="overcast" viewBox="34 -761 885 707">
-    <g mask="url(#behind-cloud)"><use href="#cloud" transform="translate(330 -250) scale(0.64)" fill="var(--cloud-behind)"/></g>
-    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="url(#cloud-color)"/>
+    <g mask="url(#behind-cloud)"><use href="#cloud" transform="translate(330 -250) scale(0.64)" fill="var(--accent-faint)"/></g>
+    <use href="#cloud" transform="translate(0 80) scale(0.84)" fill="var(--accent-soft)"/>
   </symbol>
   <symbol id="fog" viewBox="80 -880 800 800">
-    <use href="#high-cloud" fill="url(#cloud-color)"/>
-    <path d="M240-240h360M720-240h0M280-115h0M400-115h280" stroke="var(--mist)" stroke-width="70" stroke-linecap="round"/>
+    <use href="#high-cloud" fill="var(--accent-soft)"/>
+    <path d="M240-240h360M720-240h0M280-115h0M400-115h280" stroke="var(--accent-soft)" stroke-width="70" stroke-linecap="round"/>
   </symbol>
   <symbol id="rain" viewBox="80 -880 800 800">
-    <use href="#high-cloud" fill="url(#cloud-color)"/>
-    <path d="M235-250l70 139M475-249l70 139M715-250l70 139" stroke="var(--rain)" stroke-width="60" stroke-linecap="round"/>
+    <use href="#high-cloud" fill="var(--accent-soft)"/>
+    <path d="M235-250l70 139M475-249l70 139M715-250l70 139" stroke="var(--accent)" stroke-width="60" stroke-linecap="round"/>
   </symbol>
   <symbol id="sleet" viewBox="80 -880 800 840">
-    <use href="#high-cloud" fill="url(#cloud-color)"/>
-    <path d="M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Z" fill="var(--rain)"/>
+    <use href="#high-cloud" fill="var(--accent-soft)"/>
+    <path d="M465-54.5Q450-69 450-89q0-10 3.5-18.5T464-123l26-24q5-4 10-4t10 4l26 24q7 7 10.5 15.5T550-89q0 20-15 34.5T500-40q-20 0-35-14.5ZM342-123q-8-8-8-17.5t8-17.5l76-76q8-8 17.5-8t17.5 8q8 8 8 17.5t-8 17.5l-77 77q-8 8-17 7.5t-17-8.5Zm267-50-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11l-31 31q-5 5-11 5t-11-5Zm-307-31-31 31q-5 5-11 5t-11-5l-31-31q-5-5-5-11t5-11l31-31q5-5 11-5t11 5l31 31q5 5 5 11t-5 11Z" fill="var(--accent)"/>
   </symbol>
   <symbol id="snow" viewBox="80 -920 800 840">
-    <use href="#high-cloud" y="-40" fill="url(#cloud-color)"/>
-    <path d="M260-250h0M380-120h0M500-250h0M620-120h0M740-250h0" stroke="var(--snow)" stroke-width="80" stroke-linecap="round"/>
+    <use href="#high-cloud" y="-40" fill="var(--accent-soft)"/>
+    <path d="M260-250h0M380-120h0M500-250h0M620-120h0M740-250h0" stroke="var(--accent)" stroke-width="80" stroke-linecap="round"/>
   </symbol>
   <symbol id="thunderstorm" viewBox="80 -880 800 840">
-    <use href="#high-cloud" fill="url(#cloud-color)"/>
-    <path d="M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7Z" fill="var(--sun)"/>
+    <use href="#high-cloud" fill="var(--accent-soft)"/>
+    <path d="M327-40q-10 0-15.5-8T309-65l27-75h-65q-4 0-6.5-3t-.5-7l41-115q2-7 7.5-11t13.5-4h61q8 0 12.5 6.5T401-259l-34 79h68q5 0 6.5 4t-1.5 8L346-47q-3 4-7 5.5T327-40Zm270-40q-10 0-15.5-8t-2.5-17l19-55h-67q-4 0-6.5-3t-.5-7l33-95q2-7 8-11t14-4h61q8 0 12.5 6.5T654-259l-26 59h66q5 0 7 4t-1 8L616-87q-1 1-19 7Z" fill="var(--accent)"/>
   </symbol>
 </svg>
 <main>
-  <div class="tile card" id="calendar" data-action="url:content://com.android.calendar/time/" aria-label="Calendar"></div>
-  <div class="tile card" id="weather" data-action="refresh" aria-label="Weather"><svg id="sky" aria-hidden="true"></svg></div>
+  <div class="tile" id="calendar" data-action="url:content://com.android.calendar/time/" aria-label="Calendar"></div>
+  <div class="tile" id="weather" data-action="refresh" aria-label="Weather"></div>
   <div class="tile" id="clock" data-action="intent" data-intent-action="android.intent.action.SHOW_ALARMS" aria-label="Alarm"></div>
   <div class="tile" id="notes" data-action="app:com.google.android.keep" aria-label="Notes"></div>
 </main>
@@ -238,10 +248,12 @@ svg .wet { fill: var(--rain); opacity: 0.88; }
 <script>
 const TEXTS = {
   en: {
-    morning: 'Good morning', day: 'Good afternoon', evening: 'Good evening', night: 'Good night',
-    noAlarm: 'No alarm', open: (count) => `${count} open`, feelsLike: (degrees) => `Feels like ${degrees}`,
+    today: 'Today', noAlarm: 'No alarm', open: (count) => `${count} open`, week: () => '',
     location: 'Place', chooseLocation: ['Choose a location', 'Set location'], toChoose: 'Tap and search for your place',
     load: 'Load', noForecast: ['No forecast yet', 'No forecast'], toLoad: 'Tap to load it',
+    rain: 'Rain', snow: 'Snow', thunderstorm: 'Storms', sleet: 'Freezing rain',
+    from: (hour) => `from\xa0${hour}`, until: (hour) => `until\xa0${hour}`, tomorrow: (what) => `${what} tomorrow`,
+    asOf: (time) => `As of ${time}`, hour: (hour) => `${hour}:00`, weather: 'Weather',
     kinds: {
       calendar: 'Calendar', weather: 'Weather', clock: 'Alarm', notes: 'Notes', phone: 'Phone', messages: 'Messages', mail: 'Mail',
       browser: 'Browser', camera: 'Camera', photos: 'Photos', music: 'Music', video: 'Videos', maps: 'Maps', home: 'Smart Home',
@@ -249,10 +261,12 @@ const TEXTS = {
     },
   },
   de: {
-    morning: 'Guten Morgen', day: 'Guten Tag', evening: 'Guten Abend', night: 'Gute Nacht',
-    noAlarm: 'Kein Wecker', open: (count) => `${count} offen`, feelsLike: (degrees) => `Gefühlt ${degrees}`,
+    today: 'Heute', noAlarm: 'Kein Wecker', open: (count) => `${count} offen`, week: (number) => `Woche ${number}`,
     location: 'Ort', chooseLocation: ['Ort wählen'], toChoose: 'Antippen und Ort suchen',
     load: 'Laden', noForecast: ['Noch keine Vorhersage', 'Keine Daten'], toLoad: 'Zum Laden antippen',
+    rain: 'Regen', snow: 'Schnee', thunderstorm: 'Gewitter', sleet: 'Eisregen',
+    from: (hour) => `ab\xa0${hour}`, until: (hour) => `bis\xa0${hour}`, tomorrow: (what) => `Morgen ${what}`,
+    asOf: (time) => `Stand ${time}`, hour: (hour) => `${hour}\xa0Uhr`, weather: 'Wetter',
     kinds: {
       calendar: 'Kalender', weather: 'Wetter', clock: 'Wecker', notes: 'Notizen', phone: 'Telefon', messages: 'Nachrichten', mail: 'E-Mail',
       browser: 'Browser', camera: 'Kamera', photos: 'Fotos', music: 'Musik', video: 'Videos', maps: 'Karten', home: 'Smart Home',
@@ -308,371 +322,134 @@ const LINKS = {
 
 const byId = (id) => document.getElementById(id);
 const clamp = (value, least, most) => Math.max(least, Math.min(value, most));
-const main = document.querySelector('main');
-const now = new Date(widget.now);
+const main = document.querySelector('main'), now = new Date(widget.now);
 const PAD = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 16;
-
 const symbol = (path, turned = 0) =>
   `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${path}" transform="rotate(${turned} 480 -480)"/></svg>`;
 const symbolOf = (kind) => symbol(SYMBOLS[kind], kind === 'notes' ? 45 : 0);
-const degrees = (value) => (Math.round(value) || 0).toString().replace('-', '−') + '°';
-const halfDay = widget.hourCycle === 'h12';
-const inHalf = (hour, minutes = '') => `${hour % 12 || 12}${minutes}\xa0${hour < 12 ? 'AM' : 'PM'}`;
-const timeOf = (date) => {
-  const minutes = ':' + String(date.getMinutes()).padStart(2, '0');
-  return halfDay ? inHalf(date.getHours(), minutes) : date.getHours() + minutes;
-};
-const format = (date, options) => new Intl.DateTimeFormat(locale, options).format(date);
-const dayOf = (date) => format(date, { weekday: 'short' }).replace('.', '');
 
-/** Whether the text is no wider than its element, which scrollWidth would round. */
-function fitting(element) {
-  const text = document.createRange();
-  text.selectNodeContents(element);
-  return text.getBoundingClientRect().width <= element.getBoundingClientRect().width;
+/** An element with texts or other elements. */
+function box(name, ...content) {
+  const element = document.createElement('div');
+  element.className = name;
+  element.append(...content);
+  return element;
 }
 
-/** Takes the first of the texts that fits on the line, if need be in narrower letters. The last one is cut off. */
-function fit(element, texts, narrowest = 76) {
+/** The space a text takes up, which scrollWidth would round. */
+function sizeOf(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return { width: text.getBoundingClientRect().width, lines: new Set([...text.getClientRects()].map(({ bottom }) => Math.round(bottom))).size };
+}
+
+/** Takes the first of the texts that fits on the line, if need be in narrower or smaller letters. The last one is cut off. */
+function fit(element, texts, narrowest = 84, shares = [1]) {
+  if (shares.length > 1) element.style.fontSize = '';
+  const size = parseFloat(getComputedStyle(element).fontSize);
   for (const text of texts) {
     element.textContent = text;
-    for (let width = 100; width >= narrowest; width -= 2) {
-      element.style.fontStretch = width + '%';
-      if (fitting(element)) return true;
+    for (const share of shares) {
+      element.style.fontSize = size * share + 'px';
+      for (let width = 100; width >= narrowest; width -= 2) {
+        element.style.fontStretch = width + '%';
+        if (sizeOf(element).width <= element.getBoundingClientRect().width + 0.01) return true;
+      }
     }
   }
   return false;
 }
 
-/** What the tap on a tile is for, as far as that can be told. */
-function kindOf({ dataset: { action = '', intentPackage = '' } }) {
-  const [type, target = intentPackage] = action.split(/:(.*)/s);
-  const among = (kinds) => Object.keys(kinds).find((kind) => kinds[kind].test(target));
-  if (target.startsWith('@')) return target.slice(1);
-  if (type === 'app' || (type === 'intent' && target)) return among(APPS) || 'app';
-  if (type === 'url') return among(LINKS) || 'browser';
-  if (type === 'ha') return target.startsWith('light.') ? 'light' : 'home';
-  return type === 'refresh' ? 'refresh' : '';
-}
-
-/** What a tile shows by itself. One that was given another use in the editor is a mere button, like those put in there. */
-function contentOf(tile) {
-  const kind = kindOf(tile), isApp = tile.dataset.action?.startsWith('app:');
-  const given = kind && kind !== tile.id && (isApp || !tile.classList.contains('card'));
-  return tile.id in CONTENT && !given ? tile.id : '';
-}
-
-/** Puts the tiles into the cells of the launcher. A button takes one, and the tiles with more to show fill the rest. */
-function arrange(tiles, content) {
-  const { columns, rows, gapX, gapY } = widget.grid, cells = columns * rows;
-  const row = [[columns - 2, 1], [2, 1], [1, 1]];
-  const sizes = {
-    weather: rows > 1 ? [[columns, Math.max(2, rows - 2)], [Math.ceil(columns / 2), 2], [2, 2], [2, 1], [1, 1]] : [[1, 1]],
-    calendar: [[2, 2], [3, 1], [2, 1], [1, 1]],
-    clock: row,
-    notes: row,
-    '': [[1, 1]],
-  };
-  const sorted = (order) => [...tiles].sort((one, other) => order.indexOf(content.get(one)) - order.indexOf(content.get(other)));
-  const kept = sorted(['', 'calendar', 'clock', 'weather', 'notes']).slice(0, cells);
-  // Every way to give each tile one of its sizes, the larger ones first, and those of the weather before all others.
-  const ways = sorted(['weather', 'calendar', 'clock', 'notes', '']).filter((tile) => kept.includes(tile))
-    .reduce((all, tile) => all.flatMap((way) => sizes[content.get(tile)].map(([wide, high]) => [...way, { tile, wide, high }])), [[]]);
-  const filled = (way) => way.reduce((sum, { wide, high }) => sum + wide * high, 0);
-  const turn = (tile) => tiles.indexOf(tile) + (columns === 2 && content.get(tile) === 'weather' ? 2.5 : 0);
-  const fits = ways.filter((way) => way.every(({ wide }) => wide > 0) && filled(way) <= cells)
-    .reduce((best, way) => (filled(way) > filled(best) && placed(way.sort((one, other) => turn(one.tile) - turn(other.tile)))) || best, []);
-
-  /** Gives every tile the first free place, and a large one with the weather that at the right edge, if they fit together. */
-  function placed(way) {
-    const spots = [];
-    for (const { tile, wide, high } of way) {
-      const first = content.get(tile) === 'weather' && wide > 1 ? columns - wide : 0;
-      const free = (top, left) => top + high <= rows && left + wide <= columns
-        && spots.every((spot) => top >= spot.top + spot.high || spot.top >= top + high || left >= spot.left + spot.wide || spot.left >= left + wide);
-      let top = 0, left = first;
-      while (top < rows && !free(top, left)) [top, left] = left + wide < columns ? [top, left + 1] : [top + 1, first];
-      if (top === rows) return null;
-      spots.push({ tile, top, left, wide, high });
-    }
-    return spots;
+/** Breaks a text into so many lines at most, in letters in which its longest word fits on one. What is too long is cut off. */
+function wrap(element, text, lines, shares = [1, 0.92, 0.84]) {
+  element.style.fontSize = '';
+  const longest = text.split(/[ \n]+|(?<=-)/).reduce((a, b) => (b.length > a.length ? b : a));
+  const size = parseFloat(getComputedStyle(element).fontSize);
+  for (const share of shares) {
+    Object.assign(element.style, { fontSize: size * share + 'px', whiteSpace: 'nowrap' });
+    const isWhole = fit(element, [longest], 78);
+    Object.assign(element.style, { whiteSpace: 'normal', hyphens: isWhole ? 'manual' : 'auto', overflowWrap: 'break-word', overflow: 'visible' });
+    element.textContent = text;
+    if (isWhole && sizeOf(element).lines <= lines) return true;
   }
-
-  main.replaceChildren(...fits.map(({ tile, top, left, wide, high }) => {
-    tile.style.gridArea = `${top + 1} / ${left + 1} / span ${high} / span ${wide}`;
-    return tile;
-  }));
-  main.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
-  main.style.gap = `${Math.max(gapY, 8)}px ${Math.max(gapX, 8)}px`;
+  for (let length = text.length; length > 1 && sizeOf(element).lines > lines; length--) element.textContent = text.slice(0, length).trimEnd() + '…';
+  return false;
 }
 
-/** Fills a tile of one cell: two things one above the other, or side by side where it is low. Returns the text. */
-function small(tile, { width, height }, content, name = '') {
-  tile.innerHTML = `<div class="small ${name}">${content}</div>`;
-  const box = tile.firstElementChild;
-  box.classList.toggle('beside', height < 52);
-  box.style.zoom = clamp(Math.min(width, height) / 64, 1, 1.35);
-  return box.querySelector('b');
+/** Moves the first figure to the margin: every figure brings a different space of its own. */
+function flush(element) {
+  const context = document.createElement('canvas').getContext('2d'), { fontWeight, fontSize, fontFamily } = getComputedStyle(element);
+  context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  element.style.marginLeft = `${context.measureText(element.textContent).actualBoundingBoxLeft}px`;
 }
 
-/** Fills a tile of two cells or more with a line of small text, if there is room for it, and the first of the texts that fits below it. */
-function wide(tile, over, texts, image = '') {
-  if (tile.clientHeight < 44) over = '';
-  const lines = `<div class="lines">${over && '<div class="over"></div>'}<div class="under"></div></div>`;
-  tile.innerHTML = image ? `<div class="beside-symbol">${image}${lines}</div>` : lines;
-  if (tile.clientHeight < 52) tile.querySelector('.lines').style.paddingTop = 0;
-  if (over) fit(tile.querySelector('.over'), [over]);
-  const under = tile.querySelector('.under');
-  if (fit(under, texts.slice(0, -1), 96) || fit(under, texts.slice(-1), 86)) return;
-  under.classList.add('smaller');
-  fit(under, texts);
+/** In place of the content of an element: what is missing, and a tap that helps. */
+function message(parent, topic, titles, hint, word, icon, action) {
+  const element = box('message'), button = box('button'), heading = box('heading');
+  element.dataset.action = action;
+  element.setAttribute('aria-label', `${topic}: ${titles[0]}`);
+  parent.append(element);
+  button.innerHTML = icon;
+  const { width, height } = element.getBoundingClientRect(), isLow = height < 124, isSlim = width < 220;
+  if (width < 110) {
+    element.classList.add('small');
+    element.append(button.firstChild, box('word'));
+    fit(element.lastChild, [word], 76, [1, 0.92, 0.84]);
+    return;
+  }
+  element.classList.toggle('low', isLow);
+  element.append(...(isLow ? [] : [box('label', topic)]), heading, ...(isLow && isSlim ? [] : [box('hint', hint)]), button);
+  if (isLow) {
+    heading.style.marginRight = '48px';
+    if (!fit(heading, titles)) fit(heading, [word]);
+    return;
+  }
+  // On one line if it can be, and the rest clear of the button.
+  heading.style.whiteSpace = 'nowrap';
+  if (!fit(heading, [titles[0]], 92, isSlim ? [0.84] : [1, 0.92, 0.84])) titles.some((title) => wrap(heading, title, 2, isSlim ? [0.84, 0.76, 0.7] : [0.84]));
+  const last = element.querySelector('.hint'), isBelow = () => last.getBoundingClientRect().bottom > button.getBoundingClientRect().top - 4;
+  if (isBelow()) last.style.marginRight = '52px';
+  if (isBelow() && last.getBoundingClientRect().bottom > element.getBoundingClientRect().bottom - 14) last.remove();
 }
-
-const CONTENT = {
-  calendar(tile, size) {
-    tile.setAttribute('aria-label', format(now, { weekday: 'long', day: 'numeric', month: 'long' }));
-    // The calendar app wants a time in its address. Another action chosen in the editor stays as it is.
-    if (tile.dataset.action === 'url:content://com.android.calendar/time/') tile.dataset.action += now.getTime();
-    if (size.width < 110) {
-      small(tile, size, `<span>${dayOf(now)}</span><b>${now.getDate()}</b>`, 'date');
-      return;
-    }
-    const hour = now.getHours();
-    const greeting = T[hour < 5 || hour > 22 ? 'night' : hour < 11 ? 'morning' : hour < 18 ? 'day' : 'evening'];
-    if (size.height < 124) {
-      wide(tile, greeting, [['long', 'long'], ['short', 'long'], ['short', 'short']]
-        .map(([weekday, month]) => format(now, { weekday, day: 'numeric', month })));
-      return;
-    }
-    tile.innerHTML = '<div class="lines tall"><div class="over"></div><div class="number"></div><div class="title"></div><div class="more"></div></div>';
-    const [hello, number, title, more] = tile.firstElementChild.children;
-    fit(hello, [greeting]);
-    number.textContent = now.getDate();
-    fit(title, [format(now, { weekday: 'long' })]);
-    if (size.height < 150) more.remove();
-    else fit(more, [format(now, { month: 'long' })]);
-  },
-
-  weather(tile, size) {
-    const weather = widget.weather, location = widget.location, { width, height } = size;
-    if (!weather?.hourly.length) {
-      const [titles, hint, word, path] = location ? [T.noForecast, T.toLoad, T.load, SYMBOLS.refresh]
-        : [T.chooseLocation, T.toChoose, T.location, SYMBOLS.place];
-      tile.setAttribute('aria-label', `${T.kinds.weather}: ${titles[0]}`);
-      if (tile.dataset.action !== 'refresh') button(tile, size, 'weather');
-      else if (width < 110) fit(small(tile, size, `${symbol(path)}<b class="word"></b>`), [word]);
-      else message(tile, size, titles, hint, word, symbol(path));
-      if (!location && tile.dataset.action === 'refresh') tile.dataset.action = 'url:ginko://settings/location';
-      return;
-    }
-    // What was measured hours ago says less about now than the forecast for this hour.
-    const old = now - new Date(weather.updated) > 3 * 3600000;
-    const { temperature, apparentTemperature, condition, isDay, label } = old ? weather.hourly[0] : weather.current;
-    tile.setAttribute('aria-label', `${T.kinds.weather}: ${degrees(temperature)}, ${label}`);
-    const sight = (size) => sky(condition, isDay, size).replace('<svg', '<svg id="sky" aria-hidden="true"');
-    if (width < 110) {
-      small(tile, size, `${sight(27)}<b class="degrees">${degrees(temperature)}</b>`);
-      return;
-    }
-    const low = height < 124, worded = width >= 250;
-    const head = `<div class="head${low ? ' low' : ''}"><div class="number">${degrees(temperature)}</div>`
-      + `${worded ? '<div class="words"><div class="title"></div><div class="more"></div></div>' : ''}`
-      + `${sight(low ? Math.min(height * 0.6, 46) : width < 148 ? 34 : worded && width < 300 ? 38 : 44)}</div>`;
-    tile.innerHTML = low ? head : `<div class="forecast">${head}<svg id="chart" aria-hidden="true"></svg></div>`;
-    const number = tile.querySelector('.number'), drawing = byId('sky');
-    const tight = width < 148 || (worded && width < 300 && number.textContent.length > 3);
-    const fontSize = low ? clamp(height * 0.5625, 36, 52) : tight ? 45 : 52;
-    const beside = width - 2 * PAD - drawing.getBoundingClientRect().width - 4;
-    number.style.fontSize = fontSize + 'px';
-    if (!worded && number.offsetWidth > beside) number.style.fontSize = fontSize * beside / number.offsetWidth + 'px';
-    if (worded) {
-      const [title, more] = tile.querySelector('.words').children;
-      const feels = apparentTemperature === undefined || height < 46 ? '' : T.feelsLike(degrees(apparentTemperature));
-      const oneLineEach = () => {
-        title.classList.remove('two-lines');
-        return fit(title, [label]) && fit(more, [feels]);
-      };
-      const onTwoLines = () => {
-        more.textContent = '';
-        title.classList.add('two-lines');
-        return fit(title, [label]);
-      };
-      if (!oneLineEach() && !onTwoLines()) {
-        drawing.remove();
-        if (!oneLineEach()) onTwoLines();
-      }
-    }
-    if (low) return;
-    drawChart(weather.hourly, worded);
-  },
-
-  clock(tile, size) {
-    const alarm = widget.nextAlarm && new Date(widget.nextAlarm);
-    const time = alarm && (alarm - now > 86400000 ? `${dayOf(alarm)} ${timeOf(alarm)}` : timeOf(alarm));
-    tile.setAttribute('aria-label', alarm ? `${T.kinds.clock}: ${time}` : T.noAlarm);
-    if (size.width >= 136) {
-      wide(tile, time ? T.kinds.clock : '', time ? [time] : [T.noAlarm, T.kinds.clock], symbolOf('clock'));
-    } else if (time) {
-      const text = small(tile, size, `${symbolOf('clock')}<b></b>`);
-      if (fit(text, [time], 88)) return;
-      text.classList.add('smaller');
-      fit(text, [time, time.split('\xa0')[0]]);
-    } else {
-      button(tile, size, 'clock');
-    }
-  },
-
-  notes(tile, size) {
-    const open = openNotes();
-    tile.setAttribute('aria-label', [T.kinds.notes, open && T.open(open)].filter(Boolean).join(', '));
-    if (size.width >= 136) wide(tile, open ? T.kinds.notes : '', [open ? T.open(open) : T.kinds.notes], symbolOf('notes'));
-    else if (open) small(tile, size, `${symbolOf('notes')}<b>${open < 100 ? open : '99+'}</b>`);
-    else button(tile, size, 'notes');
-  },
+const degrees = (value) => (Math.round(value) || 0).toString().replace('-', '−') + '°';
+const percent = new Intl.NumberFormat(locale, { style: 'percent' });
+const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+const nameOf = (day) => weekday.format(new Date(day.date + 'T12:00:00')).replace('.', '');
+const halfDay = widget.hourCycle === 'h12';
+const inHalf = (hour, minutes = '') => `${hour % 12 || 12}${minutes}\xa0${hour < 12 ? 'AM' : 'PM'}`;
+const clock = (date) => {
+  const minutes = ':' + String(date.getMinutes()).padStart(2, '0');
+  return halfDay ? inHalf(date.getHours(), minutes) : date.getHours() + minutes;
 };
-
-function openNotes() {
-  if (!widget.homeAssistant) return 0;
-  try {
-    return JSON.parse(byId('ha').content.textContent).notes || 0;
-  } catch (error) {
-    console.warn('Home Assistant data unreadable: ' + error.message);
-    return 0;
-  }
-}
-
-const shown = new Set();
-/** The symbol for what a tap does. An app of a kind that is not known or already there is shown with its own icon. */
-function imageOf(tile, kind) {
-  const isApp = tile.dataset.action?.startsWith('app:');
-  const known = SYMBOLS[kind] && kind !== 'app' && !(isApp && shown.has(kind));
-  shown.add(kind);
-  if (known || !isApp) return symbolOf(SYMBOLS[kind] ? kind : 'app');
-  return `<img src="/app-icon/${tile.dataset.action.slice(4)}?tint=${hexOf(getComputedStyle(tile).color)}" alt="">`;
-}
-
-/** A computed color, which is written as rgb(0, 0, 0) or color(srgb 0 0 0), as six digits. */
-const hexOf = (color) => color.match(/[\d.]+/g).slice(0, 3)
-  .map((part) => Math.round(part * (color.startsWith('color') ? 255 : 1)).toString(16).padStart(2, '0')).join('');
-
-/** A tile with nothing but a symbol. */
-function button(tile, size, kind) {
-  tile.classList.remove('card');
-  small(tile, size, imageOf(tile, kind), 'alone');
-  tile.querySelector('img')?.addEventListener('error', () => small(tile, size, symbolOf('app'), 'alone'));
-}
-
-/** What the editor put in: a button, a value with its name, or a text. Anything else stays as it is. */
-function inserted(tile, size) {
-  const kind = kindOf(tile), [name, value] = tile.textContent.trim().split(/: (?=[^:]*$)/);
-  const switched = ['on', 'off'].includes(value);
-  if (!kind) tile.classList.add('card');
-  if (tile.querySelector(':not(img[src^="/app-icon/"])')) return;
-  if (kind && !name) {
-    button(tile, size, kind);
-  } else if (kind && (!value || switched)) {
-    const label = small(tile, size, `${imageOf(tile, kind)}<b class="word"></b>`, value === 'on' ? 'lit' : '');
-    if (!fit(label, [name]) && size.height >= 60) label.classList.add('two-lines');
-  } else if (value) {
-    const text = small(tile, size, '<span></span><b></b>', 'value');
-    text.previousElementSibling.textContent = name;
-    fit(text, [value]);
-  } else {
-    tile.innerHTML = '<div class="text"></div>';
-    if (!fit(tile.firstElementChild, [name], 90)) tile.firstElementChild.classList.add('long');
-  }
-}
-
-/** In place of the weather: what is missing, and that a tap helps. */
-function message(tile, { height }, titles, hint, word, image) {
-  const low = height < 124;
-  tile.innerHTML = `<div class="message${low ? ' low' : ''}"><div class="topic">${T.kinds.weather}</div><div class="heading"></div>`
-    + `${low ? '' : `<div class="more">${hint}</div><div class="button">${image}</div>`}</div>`;
-  fit(tile.querySelector('.heading'), [...titles, word]);
-  if (low) return;
-  const [more, sign] = ['.more', '.button'].map((name) => tile.querySelector(name));
-  const { bottom } = more.getBoundingClientRect();
-  if (bottom > tile.getBoundingClientRect().bottom - 12) more.remove();
-  else if (bottom > sign.getBoundingClientRect().top) sign.remove();
-}
-
 // Hours and days of a forecast are those at its location.
 const hourOf = ({ time }) => Number(time.slice(11, 13));
+const spoken = (hour) => (halfDay ? inHalf(hourOf(hour)) : T.hour(hourOf(hour)));
 const short = (hour) => (halfDay ? inHalf(hourOf(hour)) : String(hourOf(hour)));
 const KINDS = {
   'clear': 'clear', 'mostly-clear': 'partly', 'partly-cloudy': 'partly', 'overcast': 'overcast', 'fog': 'fog',
   'drizzle': 'rain', 'rain': 'rain', 'heavy-rain': 'rain', 'showers': 'rain', 'freezing-rain': 'sleet',
   'snow': 'snow', 'heavy-snow': 'snow', 'snow-showers': 'snow', 'thunderstorm': 'thunderstorm',
 };
-/** The symbol of a condition as large as in a font of [size] px, without the space around it. [x] is its center. */
-function sky(condition, isDay, size, { x = 0, top = 0 } = {}) {
+/** The symbol of a condition. In a drawing, [x] and [y] are its center. */
+function sky(condition, isDay, size, { x = 0, y = 0 } = {}) {
   const kind = KINDS[condition] || 'overcast';
   const id = kind === 'clear' || kind === 'partly' ? `${kind}-${isDay ? 'day' : 'night'}` : kind;
-  const box = byId(id).viewBox.baseVal, width = box.width * size / 960, height = box.height * size / 960;
-  return `<svg x="${x - width / 2}" y="${top}" width="${width}" height="${height}"><use href="#${id}"/></svg>`;
+  return `<svg x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"><use href="#${id}" width="${size}" height="${size}"/></svg>`;
 }
-const write = (x, y, content, name = '', anchor = 'middle') =>
-  `<text class="${name}" x="${x}" y="${y}" text-anchor="${anchor}">${content}</text>`;
+const write = (x, y, content, name = '') => `<text class="${name}" x="${x}" y="${y}" text-anchor="middle">${content}</text>`;
 
-function lengthOf(svg, content, name) {
-  svg.innerHTML = write(0, 0, content, name);
-  return svg.firstElementChild.getComputedTextLength();
-}
-
-/** The next hours: the temperature from now on, a stroke for every hour in which rain or snow is likely, and the time. */
-function drawChart(hourly, worded) {
-  const chart = byId('chart');
-  const { width, height } = chart.getBoundingClientRect();
-  const left = PAD + 3.5, right = width - PAD - 2;
-  // The first and the last time end at the margins, so the ones next to them need more room.
-  const widest = Math.max(...hourly.map((hour) => lengthOf(chart, short(hour)))) * 1.5 + 4;
-  const spans = [[21, 3], [18, 6], [12, 6], [12, 12]].slice(worded ? 0 : 1);
-  const [count, every] = spans.find(([hours, every]) => (right - left) * every / hours >= widest) || spans.at(-1);
-  const baseline = height - PAD, floor = baseline - 13;
-  if (floor < 38 || hourly.length <= count) {
-    chart.remove();
-    return;
-  }
-  const hours = hourly.slice(0, count + 1), temperatures = hours.map((hour) => hour.temperature);
-  const rain = clamp((floor - 14) * 0.35, 9, 30), top = clamp(floor * 0.35, 20.5, 26), bottom = floor - rain;
-  const high = Math.max(...temperatures), low = Math.min(...temperatures);
-  // The same difference looks the same in every size: a few degrees are no mountains.
-  const scale = (bottom - top) / Math.max(high - low, 5, (bottom - top) / 5.4);
-  const step = (right - left) / count;
-  const points = temperatures.map((value, index) => ({
-    x: left + index * step, y: (top + bottom) / 2 - (value - (high + low) / 2) * scale,
-  }));
-
-  const thickness = Math.min(3.5, step * 0.34);
-  const strokeOf = (index) => {
-    const chance = index >= 0 && index < count ? hours[index].precipitationProbability : 0;
-    return chance < 50 ? 0 : Math.max(thickness, (chance - 30) / 70 * rain);
-  };
-  const strokes = hours.map((_, index) => {
-    const length = strokeOf(index);
-    return length && `<rect class="wet" x="${left + (index + 0.5) * step - thickness / 2}" y="${floor - length}" width="${thickness}" height="${length}" rx="${thickness / 2}"/>`;
-  });
-
-  const marks = [];
-  const mark = (index, offset) => {
-    const text = degrees(temperatures[index]), half = lengthOf(chart, text, 'mark') / 2;
-    marks.push(write(clamp(points[index].x + 1.5, PAD + half, width - PAD - half), points[index].y + offset, text, 'mark'));
-  };
-  const highest = temperatures.indexOf(high), lowest = temperatures.indexOf(low);
-  if (degrees(high) !== degrees(low)) {
-    mark(highest, -8);
-    const { x, y } = points[lowest];
-    const below = y + 16 <= floor && [-2, -1, 0, 1].every((side) => strokeOf(lowest + side) < floor - y - 18);
-    if (below) mark(lowest, 16);
-    else if (lowest > 0 && Math.abs(points[highest].x - x) > 30) mark(lowest, -8);
-  }
-  const times = [];
-  for (let index = 0; index <= count; index += every) {
-    const [x, anchor] = index === 0 ? [PAD, 'start'] : index === count ? [width - PAD, 'end'] : [points[index].x, 'middle'];
-    times.push(write(x, baseline, short(hours[index]), '', anchor));
-  }
-  chart.innerHTML = `${strokes.filter(Boolean).join('')}<path class="line" d="${smooth(points)}"/>`
-    + `<circle class="dot" cx="${points[0].x}" cy="${points[0].y}" r="4"/>${marks.join('')}${times.join('')}`;
+/** What matters next: when rain starts or ends, or else what it is like now. Shorter versions follow. */
+function outlook(current, hourly) {
+  const wet = (hour) => hour.precipitationProbability >= 50;
+  const first = hourly.findIndex(wet);
+  if (first < 0) return [current.label];
+  const end = hourly.findIndex((hour, index) => index > first && !wet(hour));
+  const spell = hourly.slice(first, end < 0 ? undefined : end), start = spell[0];
+  const what = T[spell.map((hour) => KINDS[hour.condition]).find((kind) => kind in TEXTS.en)] || T.rain;
+  if (first === 0) return end < 0 ? [what] : [`${what} ${T.until(spoken(hourly[end]))}`, what];
+  const tomorrow = start.time.slice(0, 10) !== hourly[0].time.slice(0, 10);
+  if (tomorrow && hourOf(start) > 4) return [T.tomorrow(what), `${what} ${nameOf({ date: start.time.slice(0, 10) })}`];
+  return [`${what} ${T.from(spoken(start))}`, what];
 }
 
 /** A curve through the points that never goes beyond the highest and the lowest of them. */
@@ -693,21 +470,402 @@ function smooth(points) {
   }, `M${points[0].x} ${points[0].y}`);
 }
 
-addEventListener('DOMContentLoaded', () => document.fonts.load('400 52px "Google Sans Flex"').then(() => {
+/** The hours at which a clock with three hands would strike: 12, 15, 18 and so on, from now on. */
+const marksOf = (hourly) => hourly.map((hour, index) => ({ ...hour, index })).filter((hour) => hour.index > 0 && hourOf(hour) % 3 === 0);
+
+/** How high the line through the points is at [x]. */
+function heightAt(points, x) {
+  const next = Math.max(1, points.findIndex((point) => point.x >= x)), from = points[next - 1], to = points[next];
+  return from.y + clamp((x - from.x) / (to.x - from.x), 0, 1) * (to.y - from.y);
+}
+
+/** The next hours side by side: the time, the sky, how likely rain is, and the temperature on a curve. */
+function drawHours(svg, hourly) {
+  const { width, height } = svg.getBoundingClientRect();
+  const LABEL = halfDay ? 34 : 28, PITCH = halfDay ? 44 : 34, CAP = 8.6, [ICON, NEAR, ROOM] = height < 120 ? [22, 8, 26] : [24, 10, 32];
+  const shown = marksOf(hourly).slice(0, clamp(Math.floor((width - LABEL) / PITCH) + 1, 2, 7));
+  const step = (width - LABEL) / (shown.length - 1), [{ index: start }] = shown;
+  const xOf = (index) => LABEL / 2 + (index - start) / 3 * step;
+  const wet = shown.some((hour) => hour.precipitationProbability >= 30);
+  const below = CAP + NEAR + ICON + (wet ? 13 : 0), top = below + ROOM, bottom = height - 4;
+  // The curve runs on to both edges.
+  const from = Math.max(0, start - Math.ceil(LABEL / 2 / step * 3)), to = Math.min(hourly.length - 1, shown.at(-1).index + Math.ceil(LABEL / 2 / step * 3));
+  const hours = hourly.slice(from, to + 1), values = hours.map((hour) => hour.temperature);
+  const high = Math.max(...values), low = Math.min(...values), rise = (bottom - top) / Math.max(high - low, 7);
+  const points = values.map((value, index) => ({ x: xOf(from + index), y: bottom - (value - low) * rise - ((bottom - top) - (high - low) * rise) / 2 }));
+  const isCurve = bottom - top >= 18, path = smooth(points);
+  const curve = `<defs><linearGradient id="fade" x1="0" y1="${top}" x2="0" y2="${height}" gradientUnits="userSpaceOnUse"><stop stop-color="var(--accent)" stop-opacity="0.22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+    <clipPath id="edges"><path d="M0 0H${width}V${height}H0Z"/></clipPath></defs>
+    <g clip-path="url(#edges)"><path d="${path}V${height}H${points[0].x}Z" fill="url(#fade)"/><path class="curve" d="${path}"/></g>`;
+  svg.innerHTML = (isCurve ? curve : '') + shown.map((hour) => {
+    const x = xOf(hour.index), chance = hour.precipitationProbability;
+    // Above the curve, also where that climbs beside the number.
+    const y = isCurve ? Math.min(...[-15, -7, 0, 8, 17].map((side) => heightAt(points, x + side))) - 8 : height;
+    return write(x, CAP, short(hour)) + sky(hour.condition, hour.isDay, ICON, { x, y: CAP + NEAR + ICON / 2 })
+      + (chance >= 30 ? write(x, below, percent.format(chance / 100), 'wet') : '') + write(x + 2, y, degrees(hour.temperature), 'value');
+  }).join('');
+}
+
+/** The next hours as a table, with the sky in symbols of this size where there is room for it. */
+function hoursTable(hourly, count, size = 0) {
+  // A single column has no room for AM and PM.
+  const name = (hour) => (halfDay && VW < 110 ? hourOf(hour) % 12 || 12 : short(hour));
+  return `<div class="hours">${marksOf(hourly).slice(0, count)
+    .map((hour) => `<div><span>${name(hour)}</span>${size ? sky(hour.condition, hour.isDay, size) : ''}<b>${degrees(hour.temperature)}</b></div>`).join('')}</div>`;
+}
+
+/** The next days as rows: with the chance of rain and the range of the temperature where there is room. */
+function daysRows(days, count, height) {
+  const shown = days.slice(0, count), low = Math.min(...shown.map((day) => day.min)), high = Math.max(...shown.map((day) => day.max));
+  const at = (value) => (value - low) / Math.max(high - low, 1) * 100;
+  const kind = slim ? 'short' : VW < 300 ? 'chance' : 'full';
+  return `<div class="days ${kind}" style="height:${height}px">${shown.map((day) => {
+    const name = `<span>${day === today ? T.today : nameOf(day)}</span>${sky(day.condition, true, slim ? 21 : 24)}`, chance = day.precipitationProbability;
+    const rain = `<i>${chance >= 30 ? percent.format(chance / 100) : ''}</i>`;
+    return kind !== 'full' ? `${name}${slim ? '' : rain}<b>${degrees(day.max)}</b><b class="low">${degrees(day.min)}</b>`
+      : `${name}${rain}<b class="low">${degrees(day.min)}</b>
+        <div class="track"><u style="left:${at(day.min)}%;right:${100 - at(day.max)}%"></u></div><b>${degrees(day.max)}</b>`;
+  }).join('')}</div>`;
+}
+
+/** The next days side by side. */
+function week(days, count) {
+  return `<div class="week">${days.slice(0, count).map((day) => `<div><span>${day === today ? T.today : nameOf(day)}</span>${sky(day.condition, true, 26)}
+    <b>${degrees(day.max)}<u>${degrees(day.min)}</u></b></div>`).join('')}</div>`;
+}
+
+// Where the weather is drawn, how much space there is, and the first of its days.
+let stage, VW, VH, slim, isLow, today;
+
+const LAYOUTS = {
+  wide({ place, hero, title, range, hourly, daily }) {
+    const room = VH - 2 * PAD, ROW = 31, WEEK = 83, rows = Math.min(7, Math.floor((room - 141) / ROW));
+    const days = rows >= 4 ? rows * ROW + 13 : room >= 104 + WEEK ? WEEK : 0;
+    stage.innerHTML = `<div class="now"><div class="left"><div>${room - days < 118 ? '' : `<div class="label">${place}</div>`}${hero(38)}</div>
+      <div class="words"><div class="title">${title}</div><div class="more">${range}</div></div></div><svg id="hours" aria-hidden="true"></svg></div>`
+      + (rows >= 4 ? `<div style="height:22px"></div>${daysRows(daily, rows, rows * ROW - 9)}` : days ? `<div style="height:20px"></div>${week(daily, 6)}` : '');
+    drawHours(byId('hours'), hourly);
+  },
+
+  square({ hero, title, range, isOld, hourly, daily }) {
+    const room = VH - 2 * PAD, ROW = 27, HOURS = 26, DRAWN = 58, isDrawn = room >= 166 && room < 210 || room >= 300;
+    const rows = Math.min(6, Math.floor((room - 88 - 16 - (isDrawn ? DRAWN : HOURS) - 16) / ROW));
+    // Two of the three lines below the number in a low widget, and the age of the data before the hours.
+    stage.innerHTML = `${hero(isLow ? 42 : 46)}<div class="words"><div class="title">${title}</div>${isLow && !isOld ? '' : `<div class="more">${range}</div>`}</div>
+      ${isLow && isOld ? '' : hoursTable(hourly, Math.floor((VW - 2 * PAD + 8) / (halfDay ? 46 : 33)), isDrawn && 24)}${rows >= 2 ? daysRows(daily.slice(1), rows, rows * ROW - 7) : ''}`;
+  },
+
+  broad({ line, hourly, daily }) {
+    const ROW = 29, room = VH - 2 * PAD - 38, rows = Math.min(7, Math.floor((room - 88) / ROW));
+    if (rows < 2 && room >= 122) {
+      stage.innerHTML = line(38) + '<svg id="hours" aria-hidden="true"></svg>';
+      drawHours(byId('hours'), hourly);
+      return;
+    }
+    const size = isLow ? 22 : rows < 2 && room > 95 ? 28 : 24;
+    stage.innerHTML = `${line(isLow ? 34 : 38)}${hoursTable(hourly, Math.floor((VW - 2 * PAD + 10) / (halfDay ? 46 : 38)), size)}${rows >= 2 ? daysRows(daily, rows, rows * ROW - 6) : ''}`;
+  },
+
+  strip({ line }) {
+    stage.innerHTML = line(clamp(VH * 0.58, 30, 46));
+  },
+
+  tiny({ number, icon }) {
+    stage.innerHTML = (VH < 50 ? '' : icon(VH < 60 ? 22 : 26)) + number;
+  },
+
+  column({ number, icon, hourly, daily }) {
+    const ROW = 23, room = VH - 2 * PAD - 52 - 18 + ROW - 10, rows = Math.floor(room / ROW), days = Math.min(6, rows - 5);
+    stage.innerHTML = `<div class="top">${icon(28)}${number}</div>${hoursTable(hourly, days > 1 ? 4 : rows)}`
+      + (days > 1 ? `<div class="hours">${daily.slice(1, days + 1).map((day) => `<div><span>${nameOf(day).slice(0, 2)}</span><b>${degrees(day.max)}</b></div>`).join('')}</div>` : '');
+  },
+};
+
+/** Large figures leave less room for the symbol beside them. */
+function fitHero() {
+  const number = stage.querySelector('.degrees'), icon = stage.querySelector('.hero > svg');
+  if (VW < 110) return;
+  flush(number);
+  if (icon) {
+    const room = number.parentElement.clientWidth - sizeOf(number).width - 8, size = Number(icon.getAttribute('width'));
+    if (room < size) for (const each of [icon, icon.firstElementChild]) for (const side of ['width', 'height']) each.setAttribute(side, Math.max(room, 26));
+  }
+  // Below zero, the range goes before the letters of the temperature get small.
+  const line = stage.querySelector('.line');
+  if (line && line.scrollWidth > line.clientWidth) line.querySelector('.pair')?.remove();
+}
+
+/** Draws the weather into an element of this size, in the layout that suits it. */
+function showWeather(element, { width, height }, { place, current: measured, hourly, daily, updated: updatedAt }) {
+  [stage, VW, VH, slim, isLow, today] = [element, width, height, width < 220, height < 150, daily[0]];
+  const narrow = VW < 110, layout = VH < 124 ? (narrow ? 'tiny' : 'strip') : narrow ? 'column' : slim ? 'square' : VW < 300 ? 'broad' : 'wide';
+  stage.classList.add(layout);
+  stage.classList.toggle('dense', isLow);
+  const now = new Date(widget.now), updated = new Date(updatedAt), age = (now - updated) / 3600000, isOld = age > 3;
+  // What was measured hours ago says less about now than the forecast for this hour.
+  const current = isOld && hourly.length ? hourly[0] : measured;
+  const titles = outlook(current, hourly), [title] = titles, time = clock(updated), day = weekday.format(updated).replace('.', '');
+  const range = isOld ? T.asOf(age > 20 ? `${day} ${time}` : time) : `${degrees(today.max)} / ${degrees(today.min)}`;
+  const number = `<div class="degrees">${degrees(current.temperature)}</div>`, icon = (size) => sky(current.condition, current.isDay, size);
+  const hero = (size) => `<div class="hero">${number}${icon(size)}</div>`;
+  const pair = `<div class="pair"><b>${degrees(today.max)}</b><span>${degrees(today.min)}</span></div>`;
+  const line = (size) => `<div class="line">${icon(size)}${number}${slim ? '' : `<div class="words"><div class="title">${title}</div><div class="more">${VW < 300 || isOld ? range : current.label}</div></div>`}${slim || VW >= 300 ? pair : ''}</div>`;
+  LAYOUTS[layout]({ place, number, icon, hero, line, title, range, isOld, hourly, daily });
+  stage.setAttribute('aria-label', `${T.weather}: ${[degrees(current.temperature), title, isOld && range].filter(Boolean).join(', ')}`);
+  stage.querySelector('.more')?.classList.toggle('old', isOld);
+  for (const element of stage.querySelectorAll('.more, .label')) fit(element, [element.textContent], 84, [1, 0.93, 0.86]);
+  for (const element of stage.querySelectorAll('.title')) fit(element, titles, 78, [1, 0.93, 0.86, 0.8]);
+  fitHero();
+}
+
+const format = (date, options) => new Intl.DateTimeFormat(locale, options).format(date);
+const dayOf = (date) => format(date, { weekday: 'short' }).replace('.', '');
+/** The number of the week: the one that has the Thursday in it. */
+function weekOf(date) {
+  const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate() + 3 - (date.getDay() + 6) % 7));
+  return Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+}
+
+/** What the tap on a tile is for, as far as that can be told. */
+function kindOf({ dataset: { action = '', intentPackage = '' } }) {
+  const [type, target = intentPackage] = action.split(/:(.*)/s);
+  const among = (kinds) => Object.keys(kinds).find((kind) => kinds[kind].test(target));
+  if (target.startsWith('@')) return target.slice(1);
+  if (type === 'app' || (type === 'intent' && target)) return among(APPS) || 'app';
+  if (type === 'url') return among(LINKS) || 'browser';
+  if (type === 'ha') return target.startsWith('light.') ? 'light' : 'home';
+  return type === 'refresh' ? 'refresh' : '';
+}
+
+/** What a tile shows by itself. One that was given another use in the editor is a mere button, like those put in there. */
+function contentOf(tile) {
+  const kind = kindOf(tile), isApp = tile.dataset.action?.startsWith('app:');
+  const given = kind && kind !== tile.id && (isApp || !['calendar', 'weather'].includes(tile.id));
+  return tile.id in CONTENT && !given ? tile.id : '';
+}
+
+/** Puts the tiles into the cells of the launcher, closer together. A button takes one, and the tiles with more to show fill the rest. */
+function arrange(tiles, content) {
+  const { columns, rows } = widget.grid, cells = columns * rows;
+  const row = [[columns - 2, 1], [2, 1], [1, 1]];
+  const sizes = {
+    weather: rows > 1 ? [[columns, 2], [Math.max(2, Math.ceil(columns / 2)), 2], [2, 1], [1, 1]] : [[1, 1]],
+    calendar: [[2, 2], [3, 1], [2, 1], [1, 1]],
+    clock: row,
+    notes: row,
+    // Buttons are as wide as two cells if few of them have to fill the widget.
+    '': tiles.length > 6 ? [[1, 1]] : [[2, 1], [1, 1]],
+  };
+  const sorted = (order) => [...tiles].sort((one, other) => order.indexOf(content.get(one)) - order.indexOf(content.get(other)));
+  const kept = sorted(['', 'calendar', 'weather', 'clock', 'notes']).slice(0, cells);
+  // Every way to give each tile one of its sizes, the larger ones first, and those of the weather before all others.
+  const ways = sorted(['weather', 'calendar', 'clock', 'notes', '']).filter((tile) => kept.includes(tile))
+    .reduce((all, tile) => all.flatMap((way) => sizes[content.get(tile)].map(([wide, high]) => [...way, { tile, wide, high }])), [[]]);
+  const filled = (way) => way.reduce((sum, { wide, high }) => sum + wide * high, 0);
+  const fits = ways.filter((way) => way.every(({ wide }) => wide > 0) && filled(way) <= cells)
+    .reduce((best, way) => (filled(way) > filled(best) && placed(way.sort((one, other) => tiles.indexOf(one.tile) - tiles.indexOf(other.tile)))) || best, []);
+
+  /** Gives every tile the first free place, and a large one with the weather that at the right edge, if they fit together. */
+  function placed(way) {
+    const spots = [];
+    for (const { tile, wide, high } of way) {
+      const first = content.get(tile) === 'weather' && wide > 1 ? columns - wide : 0;
+      const free = (top, left) => top + high <= rows && left + wide <= columns
+        && spots.every((spot) => top >= spot.top + spot.high || spot.top >= top + high || left >= spot.left + spot.wide || spot.left >= left + wide);
+      let top = 0, left = first;
+      while (top < rows && !free(top, left)) [top, left] = left + wide < columns ? [top, left + 1] : [top + 1, first];
+      if (top === rows) return null;
+      spots.push({ tile, top, left, wide, high });
+    }
+    return spots;
+  }
+
+  main.replaceChildren(...fits.map(({ tile, top, left, wide, high }) => {
+    tile.style.gridArea = `${top + 1} / ${left + 1} / span ${high} / span ${wide}`;
+    return tile;
+  }));
+  // Rows without a tile leave their height to the others.
+  const used = Math.max(...fits.map(({ top, high }) => top + high));
+  main.style.gridTemplate = `repeat(${used}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`;
+}
+
+/** Fills a tile of one cell: a symbol, and below it a value or a name. */
+function small(tile, image, text, name = 'word') {
+  const line = box(name);
+  tile.classList.add('small');
+  tile.classList.toggle('low', tile.clientHeight < 60);
+  tile.innerHTML = image;
+  tile.append(line);
+  fit(line, [text].flat(), 76, [1, 0.92, 0.84]);
+  return line;
+}
+
+/** Fills a tile of two cells: a symbol or a number, and beside it a title and what it belongs to. */
+function pairwise(tile, image, titles, more) {
+  const title = box('title'), words = box('words', title);
+  tile.classList.add('pairwise');
+  tile.innerHTML = image;
+  tile.append(words);
+  if (more) words.append(box('more'));
+  fit(title, titles, 84, [1, 0.9]);
+  if (more) fit(words.lastChild, [more].flat());
+}
+
+const CONTENT = {
+  calendar(tile, { width, height }) {
+    tile.setAttribute('aria-label', format(now, { weekday: 'long', day: 'numeric', month: 'long' }));
+    // The calendar app wants a time in its address. Another action chosen in the editor stays as it is.
+    if (tile.dataset.action === 'url:content://com.android.calendar/time/') tile.dataset.action += now.getTime();
+    const day = now.getDate(), weekday = format(now, { weekday: 'long' }), month = format(now, { month: 'long' });
+    if (width < 110) {
+      tile.classList.add('small', 'date');
+      tile.classList.toggle('low', height < 60);
+      tile.append(box('label', dayOf(now)), box('figure', String(day)));
+      return;
+    }
+    if (height < 124) {
+      pairwise(tile, `<div class="degrees">${day}</div>`, [weekday, dayOf(now)], [month, format(now, { month: 'short' }).replace('.', '')]);
+      flush(tile.firstChild);
+      return;
+    }
+    const label = box('label', weekday), number = box('degrees', String(day)), week = T.week(weekOf(now)) || String(now.getFullYear());
+    tile.classList.add('day');
+    tile.append(box('', label, box('hero', number)), box('words', box('title', month), box('more', week)));
+    fit(label, [weekday]);
+    flush(number);
+  },
+
+  weather(tile, size) {
+    const weather = widget.weather, location = widget.location;
+    if (location && weather?.hourly.length) {
+      if (size.width < 110) {
+        const { temperature, condition, isDay, label } = weather.current;
+        small(tile, sky(condition, isDay, size.height < 60 ? 22 : 28), degrees(temperature), 'figure');
+        tile.classList.add('sky');
+        tile.setAttribute('aria-label', `${T.weather}: ${degrees(temperature)}, ${label}`);
+      } else {
+        showWeather(tile, size, weather);
+      }
+      return;
+    }
+    const [titles, hint, word, path, action] = location ? [T.noForecast, T.toLoad, T.load, SYMBOLS.refresh, 'refresh']
+      : [T.chooseLocation, T.toChoose, T.location, SYMBOLS.place, 'url:ginko://settings/location'];
+    if (tile.dataset.action === 'refresh') message(tile, T.weather, titles, hint, word, symbol(path), action);
+    else button(tile, 'weather', T.weather);
+  },
+
+  clock(tile, { width }) {
+    const alarm = widget.nextAlarm && new Date(widget.nextAlarm), isFar = alarm && alarm - now > 86400000;
+    const full = alarm && clock(alarm), brief = full?.split('\xa0')[0], day = isFar && dayOf(alarm);
+    const times = isFar ? [`${day} ${full}`, `${day} ${brief}`, `${day.slice(0, 2)} ${brief}`] : [full, brief], [time] = times;
+    tile.setAttribute('aria-label', alarm ? `${T.kinds.clock}: ${time}` : T.noAlarm);
+    if (width >= 128) pairwise(tile, symbolOf('clock'), time ? [time] : [T.noAlarm, T.kinds.clock], time && T.kinds.clock);
+    else if (time) {
+      const line = small(tile, symbolOf('clock'), times, 'figure');
+      // Smaller still rather than cut off: a late alarm of another day in the cells of a small phone.
+      if (sizeOf(line).width > line.clientWidth) fit(line, times.slice(-1), 76, [0.76, 0.7]);
+    } else button(tile, 'clock', T.kinds.clock);
+  },
+
+  notes(tile, { width }) {
+    const open = openNotes();
+    tile.setAttribute('aria-label', [T.kinds.notes, open && T.open(open)].filter(Boolean).join(', '));
+    if (width >= 128) pairwise(tile, symbolOf('notes'), [open ? T.open(open) : T.kinds.notes], open && T.kinds.notes);
+    else button(tile, 'notes', open ? T.open(open) : T.kinds.notes);
+  },
+};
+
+function openNotes() {
+  if (!widget.homeAssistant) return 0;
+  try {
+    return JSON.parse(byId('ha').content.textContent).notes || 0;
+  } catch (error) {
+    console.warn('Home Assistant data unreadable: ' + error.message);
+    return 0;
+  }
+}
+
+const shown = new Set();
+/** The symbol for what a tap does. An app of a kind that is not known or already there is shown with its own icon. */
+function imageOf(tile, kind) {
+  const isApp = tile.dataset.action?.startsWith('app:');
+  const known = SYMBOLS[kind] && kind !== 'app' && !(isApp && shown.has(kind));
+  shown.add(kind);
+  if (known || !isApp) return symbolOf(SYMBOLS[kind] ? kind : 'app');
+  tile.classList.add('app');
+  return `<img src="/app-icon/${tile.dataset.action.slice(4)}?tint=${tint()}" alt="">`;
+}
+
+/** The accent color as six digits. A computed one is written as rgb(0, 0, 0) or color(srgb 0 0 0). */
+function tint() {
+  const probe = box('');
+  probe.style.color = 'var(--accent)';
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color.match(/[\d.]+/g).slice(0, 3).map((part) => Math.round(part * (color.startsWith('color') ? 255 : 1)).toString(16).padStart(2, '0')).join('');
+}
+
+/** A tile to tap: the symbol for what it does, and its name if it has one. */
+function button(tile, kind, name = '') {
+  const image = imageOf(tile, kind), isWide = tile.clientWidth >= 128 && name, line = isWide ? null : small(tile, image, name);
+  if (isWide) {
+    pairwise(tile, image, [name]);
+  } else if (!name) {
+    line.remove();
+    tile.classList.add('alone');
+  } else if (sizeOf(line).width > line.getBoundingClientRect().width + 0.01 && tile.clientHeight >= 60) {
+    line.className = 'text';
+    wrap(line, name, 2, [1, 0.92]);
+  }
+  tile.querySelector('img')?.addEventListener('error', ({ target }) => {
+    target.outerHTML = symbolOf('app');
+    tile.classList.remove('app');
+  });
+}
+
+/** What the editor put in: a button, a value with its name, or a text. Anything else stays as it is. */
+function inserted(tile) {
+  const kind = kindOf(tile), [name, value] = tile.textContent.trim().split(/: (?=[^:]*$)/);
+  if (tile.querySelector(':not(img[src^="/app-icon/"])')) {
+    tile.classList.add('own');
+    return;
+  }
+  if (kind && (!value || ['on', 'off'].includes(value))) {
+    button(tile, kind, name);
+    tile.classList.toggle('on', value === 'on');
+  } else if (value) {
+    const over = box('over'), figure = box('figure');
+    tile.classList.add('small');
+    tile.replaceChildren(over, figure);
+    wrap(over, name, 2, [1]);
+    fit(figure, [value], 76);
+  } else {
+    const figure = box('figure');
+    tile.classList.add('small');
+    tile.replaceChildren(figure);
+    if (fit(figure, [name], 90)) return;
+    figure.className = 'text';
+    wrap(figure, name, 3);
+  }
+}
+
+addEventListener('DOMContentLoaded', () => document.fonts.load('600 57px "Google Sans Flex"').then(() => {
   // In a widget of one cell the editor puts new elements into the tile, as that fills the widget.
   main.append(...main.querySelectorAll('.tile > div'));
   const tiles = [...main.children], content = new Map(tiles.map((tile) => [tile, contentOf(tile)]));
   arrange(tiles, content);
   for (const tile of main.children) {
-    const { width, height } = tile.getBoundingClientRect(), size = { width, height }, shows = content.get(tile);
+    const shows = content.get(tile);
     if (shows) {
-      CONTENT[shows](tile, size);
+      CONTENT[shows](tile, tile.getBoundingClientRect());
       shown.add(shows);
     } else if (tile.id in CONTENT) {
-      button(tile, size, kindOf(tile));
-      tile.setAttribute('aria-label', T.kinds[kindOf(tile)] || T.kinds.app);
+      const kind = kindOf(tile), name = T.kinds[kind] || T.kinds.app;
+      button(tile, kind, kind === 'app' ? '' : name);
+      tile.setAttribute('aria-label', name);
     } else {
-      inserted(tile, size);
+      inserted(tile);
     }
   }
 }));

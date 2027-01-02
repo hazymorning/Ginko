@@ -242,15 +242,30 @@ enum class BuiltInTemplate(
     @param:StringRes val nameRes: Int,
     private val markers: List<String>,
 ) {
-    WEATHER("templates/weather.html", R.string.template_weather, listOf("id=\"now-icon\"", "id=\"condition\"")),
+    WEATHER(
+        "templates/weather.html",
+        R.string.template_weather,
+        listOf("degrees(current.temperature)", "hourly.findIndex(wet)"),
+    ),
     NEXT("templates/next.html", R.string.template_next, listOf("startOf(event)", "endOf(event)")),
-    HOME("templates/home.html", R.string.template_home, listOf("id=\"status\"", "<template id=\"ha\">")),
-    TILES("templates/tiles.html", R.string.template_tiles, listOf("id=\"calendar\"", "id=\"notes\"", "id=\"sky\"")),
+    HOME(
+        "templates/home.html",
+        R.string.template_home,
+        listOf("scene.ginko_lights_before", "<template id=\"ha\">"),
+    ),
+    TILES(
+        "templates/tiles.html",
+        R.string.template_tiles,
+        listOf("id=\"calendar\"", "id=\"notes\"", "notes_list"),
+    ),
     ;
 
     companion object {
-        /** By elements every version of a built-in has, for copies that kept no origin. */
+        /**
+         * By what every version of a built-in has, for copies that kept no origin. Tiles show the weather as well, so
+         * the last one that fits counts.
+         */
         fun recognize(source: String): BuiltInTemplate? =
-            entries.firstOrNull { builtIn -> builtIn.markers.all(source::contains) }
+            entries.lastOrNull { builtIn -> builtIn.markers.all(source::contains) }
     }
 }

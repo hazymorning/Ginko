@@ -6,8 +6,8 @@
 
 - **A new design** for Weather, Next up, Smart Home and Tiles, for every size from 1 × 1. Templates you have edited stay as they are.
 - **Weather** says what is coming, like "Rain from 3 PM".
-- **Next up** lists the next days and opens the route to an event or its video call.
-- **Smart Home** has a key for the lights in each room, also in small sizes, and one that turns them all off.
+- **Next up** lists the next days, shows the week at a glance and opens the route to an event or its video call.
+- **Smart Home** has a tile for the lights in each room, also in small sizes, and one that turns them all off.
 - **Tiles** show the date and your next alarm.
 - **Values from other apps**, like Tasker or MacroDroid, in your widgets. You turn this on in Settings.
 

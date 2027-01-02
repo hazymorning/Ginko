@@ -64,17 +64,10 @@ class CutOffTest {
         for (screen in SCREENS) {
             for (locale in LOCALES) {
                 val renderer = BuiltInRenderer(context, locale, LauncherGrid(screenWidthDp = screen))
-                for (asset in BuiltInRenderer.ASSETS) {
-                    val source = renderer.source(asset)
-                    for (cells in BuiltInRenderer.CELLS) {
-                        for (withData in listOf(true, false)) {
-                            assertWithMessage(
-                                "$asset in $cells cells on a $screen dp screen in $locale, sample data $withData",
-                            )
-                                .that(renderer.render(source, cells, withData).cut)
-                                .isEmpty()
-                        }
-                    }
+                renderer.forEachCase { asset, cells, withData ->
+                    assertWithMessage("$asset in $cells cells on a $screen dp screen in $locale, sample data $withData")
+                        .that(renderer.render(renderer.source(asset), cells, withData).cut)
+                        .isEmpty()
                 }
             }
         }
